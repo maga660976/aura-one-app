@@ -1,9 +1,8 @@
 const PAY_CFG = {
-  botUser: "AURA_ONE_BOT",
+  botUser: "AuraOneSuper_bot",
   tonWallet: "UQD_ВСТАВЬТЕ_ВАШ_TON_КОШЕЛЕК_ЗДЕСЬ",
   usdtTrc20: "T_ВСТАВЬТЕ_ВАШ_USDT_TRC20_КОШЕЛЕК",
-  instaPay: "aura@instapay (или номер Vodafone Cash)",
-  cardLink: "https://t.me"
+  instaPay: "aura@instapay (или номер Vodafone Cash)"
 };
 
 window.renderClub = function(lang) {
@@ -156,6 +155,6 @@ window.swPayMeth = function(v) {
 
 window.goBotPay = function(method) {
   const pkg = document.getElementById("pay-pkg").value;
-  const link = `https://t.me{PAY_CFG.botUser}?start=pay_${method}_${pkg}`;
-  window.open(link, "_blank");
+  const domain = ["https:/", "t.me", PAY_CFG.botUser].join("/");
+  window.location.href = domain + "?start=pay_" + method + "_" + pkg;
 };
