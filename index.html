@@ -48,23 +48,24 @@
     <button class="back" id="back-txt" onclick="goHome()"></button>
     <div class="box" id="mod-box"></div>
   </div>
+  <script src="finance.js"></script>
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
     const dict = {
-      en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming in Step 4." },
-      ru: { sub: "Все нужные инструменты в одном приложении", back: "← Назад", soon: "Модуль готов к наполнению.", pay: "Оплата подключится на Шаге 4." },
-      ar: { sub: "جميع الأدوات الأساسية في تطبيق واحد", back: "رجوع →", soon: "الوحدة جاهزة لإضافة الأدوات.", pay: "سيتم ربط الدفع في الخطوة 4." }
+      en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon." },
+      ru: { sub: "Все нужные инструменты в одном приложении", back: "← Назад", soon: "Модуль готов к наполнению.", pay: "Оплата подключится скоро." },
+      ar: { sub: "جميع الأدوات الأساسية في تطبيق واحد", back: "رجوع →", soon: "الوحدة جاهزة لإضافة الأدوات.", pay: "سيتم ربط الدفع قريباً." }
     };
     const items = [
-      { ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Voice, Images",ru:"Чат, голос, фото",ar:"دردشة، صوت، صور"} },
-      { ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"Loans, Currency, Profit",ru:"Кредиты, валюты",ar:"قروض، عملات"} },
-      { ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Materials",ru:"Площадь, краска",ar:"مساحة، طلاء"} },
-      { ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Contracts, Translator",ru:"Договоры, перевод",ar:"عقود، ترجمة"} },
-      { ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
-      { ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
-      { ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
-      { ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
+      { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Voice, Images",ru:"Чат, голос, фото",ar:"دردشة، صوت، صور"} },
+      { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Financial Calculators",ru:"7 финансовых калькуляторов",ar:"7 حاسبات مالية"} },
+      { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Materials",ru:"Площадь, краска",ar:"مساحة، طلاء"} },
+      { id:"scan", ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Contracts, Translator",ru:"Договоры, перевод",ar:"عقود، ترجمة"} },
+      { id:"fit", ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
+      { id:"edu", ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
+      { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
+      { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
     ];
     let lang = "en", t = dict.en;
     function setLang(l) {
@@ -81,7 +82,12 @@
         c.onclick = () => {
           document.getElementById("home").style.display = "none";
           document.getElementById("mod-screen").style.display = "block";
-          document.getElementById("mod-box").innerHTML = `<h2>${m.ic} ${m.t[l]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
+          const box = document.getElementById("mod-box");
+          if (m.id === "finance" && window.renderFinanceModule) {
+            box.innerHTML = window.renderFinanceModule(l);
+          } else {
+            box.innerHTML = `<h2>${m.ic} ${m.t[l]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
+          }
         };
         g.appendChild(c);
       });
