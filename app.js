@@ -1,6 +1,6 @@
 const dict = {
   en: {
-    sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon.", calc: "Calculate",
+    sub: "All 12 essential modules for life, work & AI", back: "← Back", calc: "Calculate",
     finT: "💰 Finance (7 Tools)", finM: ["1. Loan / Mortgage", "2. Deposit / Compound", "3. Margin & Profit", "4. Currency & Crypto", "5. Tax / Commission", "6. Savings Goal", "7. Break-Even Point"],
     amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price", tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month",
     mo: "Monthly payment:", tot: "Total payout:", ov: "Overpayment:", fin: "Final amount:", pr: "Profit:", mk: "Markup:", mg: "Margin:", ld: "Loading...", live: "● Live rate", off: "● Backup rate", fee: "Fee:", tm: "Time needed:", mos: "months", yrs: "yrs", be: "Break-Even Sales:", un: "units/mo", rev: "Revenue needed:",
@@ -9,7 +9,7 @@ const dict = {
     fl: "Floor / Ceiling:", per: "Perimeter:", wl: "Walls Area:", m2: "m²", m: "m", pt: "Paint needed", coats: "coats", res: "With +10% reserve:", L: "L", ar10: "Area (+10%):", pk: "Packs needed:", pcs: "pcs", mx: "Total Mix:", kg: "kg", bg25: "Bags (25 kg):", bgs: "bags", cv: "Concrete Volume:", m3: "m³", cm: "Cement (50kg bags):"
   },
   ru: {
-    sub: "Все нужные инструменты в одном приложении", back: "← Назад", soon: "Модуль готов к наполнению.", pay: "Оплата подключится скоро.", calc: "Рассчитать",
+    sub: "Все 12 модулей для жизни, работы и ИИ в одном месте", back: "← Назад", calc: "Рассчитать",
     finT: "💰 Финансы (7 калькуляторов)", finM: ["1. Кредит / Ипотека", "2. Вклад / Сложный %", "3. Наценка и Маржа", "4. Конвертер Валют и Крипты", "5. Налоги и Комиссии", "6. Цель накоплений", "7. Точка безубыточности"],
     amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи", tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес",
     mo: "Платёж в месяц:", tot: "Общая выплата:", ov: "Переплата:", fin: "Итоговая сумма:", pr: "Прибыль:", mk: "Наценка:", mg: "Маржа:", ld: "Загрузка курса...", live: "● Рыночный курс", off: "● Резервный курс", fee: "Сумма %:", tm: "Понадобится времени:", mos: "мес.", yrs: "лет", be: "Точка безубыточности:", un: "шт./мес", rev: "Нужная выручка:",
@@ -18,7 +18,7 @@ const dict = {
     fl: "Площадь пола / потолка:", per: "Периметр:", wl: "Площадь стен:", m2: "м²", m: "м", pt: "Расход краски", coats: "сл.", res: "С запасом +10%:", L: "л", ar10: "Площадь (с запасом +10%):", pk: "Нужно упаковок:", pcs: "шт.", mx: "Всего смеси:", kg: "кг", bg25: "Мешков (по 25 кг):", bgs: "меш.", cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент (мешки 50 кг):"
   },
   ar: {
-    sub: "جميع الأدوات الأساسية في تطبيق واحد", back: "رجوع →", soon: "الوحدة جاهزة لإضافة الأدوات.", pay: "سيتم ربط الدفع قريباً.", calc: "احسب",
+    sub: "جميع الوحدات الـ 12 الأساسية للحياة والعمل والذكاء", back: "رجوع →", calc: "احسب",
     finT: "💰 المالية (7 حاسبات)", finM: ["1. القروض والتمويل", "2. الادخار والفائدة المركبة", "3. هامش الربح", "4. محول العملات والكريبتو", "5. الضرائب والعمولات", "6. هدف الادخار", "7. نقطة التعادل"],
     amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع", tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً",
     mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:", fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:", ld: "جاري التحميل...", live: "● سعر السوق المباشر", off: "● سعر احتياطي", fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة", be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:",
@@ -28,14 +28,18 @@ const dict = {
   }
 };
 const items = [
-  { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Images, Voice, Text",ru:"Чат, картинки, голос, текст",ar:"دردشة، صور، صوت، نص"} },
-  { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Financial Calculators",ru:"7 финансовых калькуляторов",ar:"7 حاسبات مالية"} },
-  { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Materials",ru:"Площадь, краска, смеси",ar:"مساحة، طلاء، مواد"} },
-  { id:"scan", ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Translator, OCR, Contracts",ru:"Переводчик, фото, договоры",ar:"ترجمة، مسح ضوئي، عقود"} },
-  { id:"fit", ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
-  { id:"edu", ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
-  { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
-  { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"Moon, Planets, ISS, Storms",ru:"Луна, планеты, МКС, бури",ar:"القمر، الكواكب، الفضاء"} }
+  { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Images, Voice",ru:"Чат, картинки, голос",ar:"دردشة، صور، صوت"} },
+  { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Calculators & Rates",ru:"7 расчётов и валюты",ar:"7 حاسبات وعملات"} },
+  { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Concrete",ru:"Площадь, краска, бетон",ar:"مساحة، طلاء، خرسانة"} },
+  { id:"scan", ic:"📄", t:{en:"Translator & OCR",ru:"Перевод и Сканер",ar:"الترجمة والمسح"}, d:{en:"8 Languages, Photo, Docs",ru:"8 языков, фото, договоры",ar:"8 لغات، صور، عقود"} },
+  { id:"fit", ic:"💪", t:{en:"Fitness & Health",ru:"Фитнес и Здоровье",ar:"اللياقة والصحة"}, d:{en:"BMI, Calories, Water",ru:"ИМТ, калории, вода",ar:"الوزن، السعرات، الماء"} },
+  { id:"edu", ic:"🎓", t:{en:"Study & Languages",ru:"Учёба и Языки",ar:"الدراسة واللغات"}, d:{en:"Tutor, Phrasebook, Math",ru:"Репетитор, разговорник",ar:"معلم، محادثة، رياضيات"} },
+  { id:"food", ic:"🍽️", t:{en:"Food & Kitchen",ru:"Еда и Кухня",ar:"الطعام والمطبخ"}, d:{en:"AI Recipes, Shopping List",ru:"Рецепты, список покупок",ar:"وصفات، قائمة تسوق"} },
+  { id:"auto", ic:"🚗", t:{en:"Auto Helper",ru:"Авто-Помощник",ar:"مساعد السيارات"}, d:{en:"OBD Codes, Fuel, Check",ru:"Ошибки авто, топливо",ar:"أكواد الأعطال، الوقود"} },
+  { id:"qibla", ic:"🧭", t:{en:"Prayer & Qibla",ru:"Молитвы и Кибла",ar:"الصلاة والقبلة"}, d:{en:"Worldwide GPS & Cities",ru:"Весь мир по GPS и городам",ar:"لكل العالم GPS ومدن"} },
+  { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"Moon, Planets, ISS, Storms",ru:"Луна, планеты, МКС, бури",ar:"القمر، الكواكب، الفضاء"} },
+  { id:"club", ic:"🤝", t:{en:"Family Club",ru:"Клуб знакомств",ar:"نادي التعارف"}, d:{en:"Safe Moderated Club",ru:"Безопасное общение",ar:"تعارف جاد ومحترم"} },
+  { id:"wallet", ic:"💎", t:{en:"PRO & Balance",ru:"PRO и Баланс",ar:"الرصيد والاشتراك"}, d:{en:"Stars, Crypto, Cards",ru:"Stars, Крипта, Карты",ar:"نجوم، كريبتو، بطاقات"} }
 ];
 let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
 let activeMod = null;
@@ -54,6 +58,7 @@ function renderBld() {
 function swTab(pref, max, v, resId) {
   for (let i = 1; i <= max; i++) document.getElementById(pref + i).style.display = (i == v) ? "block" : "none";
   document.getElementById(resId).style.display = "none";
+  if (pref === "fdt-" && v == 2 && window.renderShop) renderShop();
 }
 async function runFin(id) {
   const R = dict[lang], out = document.getElementById("fin-res"); let h = "";
@@ -83,8 +88,13 @@ function openActive() {
   else if (activeMod.id === "build") box.innerHTML = renderBld();
   else if (activeMod.id === "scan" && window.renderScan) box.innerHTML = window.renderScan(lang);
   else if (activeMod.id === "fit" && window.renderFit) box.innerHTML = window.renderFit(lang);
+  else if (activeMod.id === "edu" && window.renderEdu) { box.innerHTML = window.renderEdu(lang); nextEduWord(); }
+  else if (activeMod.id === "food" && window.renderFood) box.innerHTML = window.renderFood(lang);
+  else if (activeMod.id === "auto" && window.renderAuto) box.innerHTML = window.renderAuto(lang);
+  else if (activeMod.id === "qibla" && window.renderQibla) box.innerHTML = window.renderQibla(lang);
   else if (activeMod.id === "space" && window.renderSpace) box.innerHTML = window.renderSpace(lang);
-  else box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${dict[lang].soon}</p>`;
+  else if (activeMod.id === "club" && window.renderClub) { box.innerHTML = window.renderClub(lang); renderClubFeed(); }
+  else if (activeMod.id === "wallet" && window.openWalletModal) openWalletModal(lang);
 }
 function setLang(l) {
   lang = l; localStorage.setItem("aura_lang", l);
@@ -106,5 +116,6 @@ document.getElementById("b-en").onclick = () => setLang("en");
 document.getElementById("b-ru").onclick = () => setLang("ru");
 document.getElementById("b-ar").onclick = () => setLang("ar");
 document.getElementById("back-txt").onclick = () => { activeMod = null; document.getElementById("mod-screen").style.display="none"; document.getElementById("home").style.display="block"; };
-document.getElementById("wallet-btn").onclick = () => alert(dict[lang].pay);
+document.getElementById("wallet-btn").onclick = () => { if(window.openWalletModal) openWalletModal(lang); };
+document.getElementById("wallet-btn").textContent = "💎 " + (localStorage.getItem("aura_gems") || "10");
 setLang(lang);
