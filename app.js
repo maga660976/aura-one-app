@@ -35,7 +35,7 @@ const items = [
   { id:"fit", ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
   { id:"edu", ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
   { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
-  { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
+  { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"Moon, Planets, ISS, Storms",ru:"Луна, планеты, МКС, бури",ar:"القمر، الكواكب، الفضاء"} }
 ];
 let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
 let activeMod = null;
@@ -81,6 +81,7 @@ function openActive() {
   if (activeMod.id === "finance") box.innerHTML = renderFin();
   else if (activeMod.id === "build") box.innerHTML = renderBld();
   else if (activeMod.id === "fit" && window.renderFit) box.innerHTML = window.renderFit(lang);
+  else if (activeMod.id === "space" && window.renderSpace) box.innerHTML = window.renderSpace(lang);
   else box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${dict[lang].soon}</p>`;
 }
 function setLang(l) {
