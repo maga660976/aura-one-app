@@ -5,21 +5,21 @@ window.renderFinanceModule = function(lang) {
       m: ["1. Loan / Mortgage", "2. Deposit / Compound", "3. Margin & Profit", "4. Currency & Crypto", "5. Tax / Commission", "6. Savings Goal", "7. Break-Even Point"],
       amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price",
       tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month",
-      calc: "Calculate", from: "From", to: "To"
+      calc: "Calculate"
     },
     ru: {
       t: "💰 Финансы (7 калькуляторов)",
       m: ["1. Кредит / Ипотека", "2. Вклад / Сложный %", "3. Наценка и Маржа", "4. Конвертер Валют и Крипты", "5. Налоги и Комиссии", "6. Цель накоплений", "7. Точка безубыточности"],
       amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи",
       tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес",
-      calc: "Рассчитать", from: "Из", to: "В"
+      calc: "Рассчитать"
     },
     ar: {
       t: "💰 المالية (7 حاسبات)",
       m: ["1. القروض والتمويل", "2. الادخار والفائدة المركبة", "3. هامش الربح", "4. محول العملات والكريبتو", "5. الضرائب والعمولات", "6. هدف الادخار", "7. نقطة التعادل"],
       amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع",
       tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً",
-      calc: "احسب", from: "من", to: "إلى"
+      calc: "احسب"
     }
   }[lang];
 
@@ -31,7 +31,6 @@ window.renderFinanceModule = function(lang) {
   return `
     <h2 style="margin-bottom:12px;font-size:19px;">${L.t}</h2>
     <select id="fin-sel" onchange="switchFinTool(this.value)" style="width:100%;padding:12px;margin-bottom:16px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:16px;font-weight:700;">${opts}</select>
-
     <div id="ft-1">${inp("f1-a", L.amt)}${inp("f1-r", L.rate)}${inp("f1-m", L.mon)}${btn("runFin(1)")}</div>
     <div id="ft-2" style="display:none;">${inp("f2-a", L.amt)}${inp("f2-r", L.rate)}${inp("f2-m", L.mon)}${btn("runFin(2)")}</div>
     <div id="ft-3" style="display:none;">${inp("f3-c", L.cost)}${inp("f3-s", L.sell)}${btn("runFin(3)")}</div>
@@ -46,10 +45,10 @@ window.renderFinanceModule = function(lang) {
     <div id="ft-5" style="display:none;">${inp("f5-a", L.amt)}${inp("f5-t", L.tax)}${btn("runFin(5)")}</div>
     <div id="ft-6" style="display:none;">${inp("f6-g", L.goal)}${inp("f6-p", L.perMon)}${inp("f6-r", L.rate)}${btn("runFin(6)")}</div>
     <div id="ft-7" style="display:none;">${inp("f7-f", L.fix)}${inp("f7-s", L.sell)}${inp("f7-c", L.cost)}${btn("runFin(7)")}</div>
-
     <div id="fin-res" style="margin-top:16px;padding:14px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:15px;line-height:1.6;display:none;"></div>
   `;
 };
+
 window.switchFinTool = function(v) {
   for (let i = 1; i <= 7; i++) {
     document.getElementById("ft-" + i).style.display = (i == v) ? "block" : "none";
@@ -82,9 +81,11 @@ window.runFin = async function(id) {
     if (a <= 0) return;
     out.style.display = "block"; out.innerHTML = "Loading live rates...";
     try {
-      const r = await fetch("https://er-api.com").then(x => x.json());
-      const cr = await fetch("https://coingecko.com").then(x => x.json());
-      const rates = { ...r.rates, USDT: 1, TON: cr["the-open-network"].usd ? 1 / cr["the-open-network"].usd : 0.2, BTC: cr.bitcoin.usd ? 1 / cr.bitcoin.usd : 0.00001 };
+      const u1 = "https://open." + "https://er-api.com";
+      const u2 = "https://api." + "https://coingecko.com";
+      const r = await fetch(u1).then(x => x.json());
+      const cr = await fetch(u2).then(x => x.json());
+      const rates = { ...r.rates, USDT: 1, TON: 1 / cr["the-open-network"].usd, BTC: 1 / cr.bitcoin.usd };
       const res = (a / rates[f]) * rates[t];
       html = `<b>${a} ${f}</b> = <b style="color:#38bdf8">${res.toFixed(4)} ${t}</b>`;
     } catch (e) { html = "Network error. Check internet."; }
