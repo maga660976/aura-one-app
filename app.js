@@ -80,6 +80,7 @@ function openActive() {
   const box = document.getElementById("mod-box");
   if (activeMod.id === "finance") box.innerHTML = renderFin();
   else if (activeMod.id === "build") box.innerHTML = renderBld();
+  else if (activeMod.id === "fit" && window.renderFit) box.innerHTML = window.renderFit(lang);
   else box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${dict[lang].soon}</p>`;
 }
 function setLang(l) {
