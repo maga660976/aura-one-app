@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>AURA ONE</title>
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --gold:#f59e0b; }
@@ -33,7 +34,7 @@
     <div class="controls">
       <div class="badge" onclick="alert(t.pay)">💎 10</div>
       <div class="langs">
-        <button class="lbtn active" id="b-en" onclick="setLang('en')">EN</button>
+        <button class="lbtn" id="b-en" onclick="setLang('en')">EN</button>
         <button class="lbtn" id="b-ru" onclick="setLang('ru')">RU</button>
         <button class="lbtn" id="b-ar" onclick="setLang('ar')">AR</button>
       </div>
@@ -47,8 +48,8 @@
     <button class="back" id="back-txt" onclick="goHome()"></button>
     <div class="box" id="mod-box"></div>
   </div>
-  <script src="finance.js?v=4"></script>
-  <script src="build.js?v=2"></script>
+  <script src="finance.js?v=5"></script>
+  <script src="build.js?v=5"></script>
   <script>
     const dict = {
       en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon." },
@@ -65,7 +66,8 @@
       { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
       { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
     ];
-    let lang = "en", t = dict.en, activeMod = null;
+    let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
+    let t = dict[lang], activeMod = null;
     function renderCurrentMod() {
       if (!activeMod) return;
       const box = document.getElementById("mod-box");
@@ -79,6 +81,7 @@
     }
     function setLang(l) {
       lang = l; t = dict[l];
+      localStorage.setItem("aura_lang", l);
       document.documentElement.dir = (l === "ar") ? "rtl" : "ltr";
       document.querySelectorAll(".lbtn").forEach(b => b.classList.remove("active"));
       document.getElementById("b-" + l).classList.add("active");
@@ -103,7 +106,7 @@
       document.getElementById("mod-screen").style.display = "none";
       document.getElementById("home").style.display = "block";
     }
-    setLang("en");
+    setLang(lang);
   </script>
 </body>
 </html>
