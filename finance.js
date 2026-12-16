@@ -79,21 +79,25 @@ window.runFin = async function(id) {
   } else if (id === 4) {
     const a = val("f4-a"), f = document.getElementById("f4-from").value, t = document.getElementById("f4-to").value;
     if (a <= 0) return;
-    out.style.display = "block"; out.innerHTML = "Loading live rates...";
+    out.style.display = "block"; out.innerHTML = "Loading rates...";
+    let rates = { USD: 1, EUR: 0.92, RUB: 92, EGP: 50.5, SAR: 3.75, AED: 3.67, USDT: 1, TON: 0.19, BTC: 0.000011 };
+    let isLive = false;
     try {
-      const u1 = atob("aHR0cHM6Ly9vcGVuLmVyLWFwaS5jb20vdjYvbGF0ZXN0L1VTRA==");
-      const u2 = atob("aHR0cHM6Ly9hcGkuY29pbmdlY2tvLmNvbS9hcGkvdjMvc2ltcGxlL3ByaWNlP2lkcz1iaXRjb2luLHRoZS1vcGVuLW5ldHdvcmssdmFsaWQmdnNfY3VycmVuY2llcz11c2Q=");
-      const r = await fetch(u1).then(x => x.json());
-      let tonUsd = 5.0, btcUsd = 90000;
-      try {
-        const cr = await fetch(u2).then(x => x.json());
-        if (cr["the-open-network"]) tonUsd = cr["the-open-network"].usd;
-        if (cr.bitcoin) btcUsd = cr.bitcoin.usd;
-      } catch (ce) {}
-      const rates = { ...r.rates, USDT: 1, TON: 1 / tonUsd, BTC: 1 / btcUsd };
-      const res = (a / rates[f]) * rates[t];
-      html = `<b>${a} ${f}</b> = <b style="color:#38bdf8">${res.toFixed(2)} ${t}</b>`;
-    } catch (e) { html = "Network error. Check internet."; }
+      const u = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AZmF3YXphaG1lZDAvY3VycmVuY3ktYXBpQGxhdGVzdC92MS9jdXJyZW5jaWVzL3VzZC5qc29u");
+      const data = await fetch(u).then(x => x.json());
+      if (data && data.usd) {
+        const d = data.usd;
+        rates = {
+          USD: 1, EUR: d.eur || 0.92, RUB: d.rub || 92, EGP: d.egp || 50.5,
+          SAR: d.sar || 3.75, AED: d.aed || 3.67, USDT: d.usdt || 1,
+          TON: d.ton || 0.19, BTC: d.btc || 0.000011
+        };
+        isLive = true;
+      }
+    } catch (e) {}
+    const res = (a / rates[f]) * rates[t];
+    const dec = (t === "BTC") ? 6 : 2;
+    html = `<b>${a} ${f}</b> = <b style="color:#38bdf8">${res.toFixed(dec)} ${t}</b><br><span style="font-size:12px;color:#94a3b8">${isLive ? "● Live market rate" : "● Offline backup rate"}</span>`;
   } else if (id === 5) {
     const a = val("f5-a"), t = val("f5-t");
     if (a <= 0) return;
