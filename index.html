@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ru" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>AURA ONE</title>
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --gold:#f59e0b; }
@@ -26,17 +25,20 @@
     #mod-screen { display:none; }
     .back { background:var(--card); border:1px solid #334155; color:var(--text); padding:10px 14px; border-radius:10px; font-size:14px; margin-bottom:16px; cursor:pointer; }
     .box { background:var(--card); border:1px solid #334155; border-radius:16px; padding:20px; }
+    .inp { width:100%; padding:12px; margin-bottom:10px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:16px; }
+    .cbtn { width:100%; padding:12px; border-radius:10px; border:none; background:#38bdf8; color:#0f172a; font-weight:800; font-size:16px; cursor:pointer; }
+    .resbox { margin-top:16px; padding:14px; border-radius:10px; background:#0f172a; border:1px solid #334155; font-size:15px; line-height:1.6; display:none; }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="brand">AURA ONE</div>
     <div class="controls">
-      <div class="badge" onclick="alert(t.pay)">💎 10</div>
+      <div class="badge" id="wallet-btn">💎 10</div>
       <div class="langs">
-        <button class="lbtn" id="b-en" onclick="setLang('en')">EN</button>
-        <button class="lbtn" id="b-ru" onclick="setLang('ru')">RU</button>
-        <button class="lbtn" id="b-ar" onclick="setLang('ar')">AR</button>
+        <button class="lbtn" id="b-en">EN</button>
+        <button class="lbtn" id="b-ru">RU</button>
+        <button class="lbtn" id="b-ar">AR</button>
       </div>
     </div>
   </div>
@@ -45,68 +47,9 @@
     <div class="grid" id="grid"></div>
   </div>
   <div id="mod-screen">
-    <button class="back" id="back-txt" onclick="goHome()"></button>
+    <button class="back" id="back-txt"></button>
     <div class="box" id="mod-box"></div>
   </div>
-  <script src="finance.js?v=5"></script>
-  <script src="build.js?v=5"></script>
-  <script>
-    const dict = {
-      en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon." },
-      ru: { sub: "Все нужные инструменты в одном приложении", back: "← Назад", soon: "Модуль готов к наполнению.", pay: "Оплата подключится скоро." },
-      ar: { sub: "جميع الأدوات الأساسية في تطبيق واحد", back: "رجوع →", soon: "الوحدة جاهزة لإضافة الأدوات.", pay: "سيتم ربط الدفع قريباً." }
-    };
-    const items = [
-      { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Voice, Images",ru:"Чат, голос, фото",ar:"دردشة، صوت، صور"} },
-      { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Financial Calculators",ru:"7 финансовых калькуляторов",ar:"7 حاسبات مالية"} },
-      { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Materials",ru:"Площадь, краска",ar:"مساحة، طلاء"} },
-      { id:"scan", ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Contracts, Translator",ru:"Договоры, перевод",ar:"عقود، ترجمة"} },
-      { id:"fit", ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
-      { id:"edu", ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
-      { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
-      { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
-    ];
-    let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
-    let t = dict[lang], activeMod = null;
-    function renderCurrentMod() {
-      if (!activeMod) return;
-      const box = document.getElementById("mod-box");
-      if (activeMod.id === "finance" && window.renderFinanceModule) {
-        box.innerHTML = window.renderFinanceModule(lang);
-      } else if (activeMod.id === "build" && window.renderBuildModule) {
-        box.innerHTML = window.renderBuildModule(lang);
-      } else {
-        box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
-      }
-    }
-    function setLang(l) {
-      lang = l; t = dict[l];
-      localStorage.setItem("aura_lang", l);
-      document.documentElement.dir = (l === "ar") ? "rtl" : "ltr";
-      document.querySelectorAll(".lbtn").forEach(b => b.classList.remove("active"));
-      document.getElementById("b-" + l).classList.add("active");
-      document.getElementById("sub-txt").textContent = t.sub;
-      document.getElementById("back-txt").textContent = t.back;
-      const g = document.getElementById("grid"); g.innerHTML = "";
-      items.forEach(m => {
-        const c = document.createElement("div"); c.className = "tile";
-        c.innerHTML = `<div class="icon">${m.ic}</div><div><div class="title">${m.t[l]}</div><div class="desc">${m.d[l]}</div></div>`;
-        c.onclick = () => {
-          activeMod = m;
-          document.getElementById("home").style.display = "none";
-          document.getElementById("mod-screen").style.display = "block";
-          renderCurrentMod();
-        };
-        g.appendChild(c);
-      });
-      renderCurrentMod();
-    }
-    function goHome() {
-      activeMod = null;
-      document.getElementById("mod-screen").style.display = "none";
-      document.getElementById("home").style.display = "block";
-    }
-    setLang(lang);
-  </script>
+  <script src="app.js?v=1"></script>
 </body>
 </html>
