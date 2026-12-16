@@ -1,3 +1,11 @@
+const PAY_CFG = {
+  botUser: "AURA_ONE_BOT",
+  tonWallet: "UQD_ВСТАВЬТЕ_ВАШ_TON_КОШЕЛЕК_ЗДЕСЬ",
+  usdtTrc20: "T_ВСТАВЬТЕ_ВАШ_USDT_TRC20_КОШЕЛЕК",
+  instaPay: "aura@instapay (или номер Vodafone Cash)",
+  cardLink: "https://t.me"
+};
+
 window.renderClub = function(lang) {
   const L = {
     en: {
@@ -55,14 +63,10 @@ window.submitClub = function(okMsg, badMsg) {
   const b = document.getElementById("cl-bio").value.trim();
   const out = document.getElementById("cl-res");
   if (!n || a < 18 || !c || !b) return;
-
   const full = (n + " " + c + " " + b).toLowerCase();
   const banned = /(http|www|\.ru|\.com|t\.me|@|sex|porn|nude|escort|хуй|пизд|бля|сук|еба|шлюх|секс|порно|интим|جنس|سكس|اباحي)/i;
   out.style.display = "block";
-  if (banned.test(full)) {
-    out.innerHTML = `<span style="color:#ef4444;font-weight:700;">${badMsg}</span>`;
-    return;
-  }
+  if (banned.test(full)) { out.innerHTML = `<span style="color:#ef4444;font-weight:700;">${badMsg}</span>`; return; }
   const list = JSON.parse(localStorage.getItem("aura_club") || "[]");
   list.unshift({ n, a, c, g, b });
   localStorage.setItem("aura_club", JSON.stringify(list));
@@ -87,25 +91,71 @@ window.renderClubFeed = function() {
 
 window.openWalletModal = function(lang) {
   const L = {
-    en: { t: "💎 AURA Balance & Top-Up", bal: "Current Balance:", sub: "Choose payment method to buy credits for PRO AI & VIP tools:", p1: "⭐ Telegram Stars (Instant)", p2: "🪙 Crypto (USDT / TON / BTC)", p3: "💳 Bank Cards (Visa / MC / MIR)" },
-    ru: { t: "💎 Баланс AURA и Пополнение", bal: "Ваш баланс:", sub: "Выберите способ пополнения кредитов для PRO-нейросетей и VIP-функций:", p1: "⭐ Telegram Stars (Мгновенно)", p2: "🪙 Криптовалюта (USDT / TON / BTC)", p3: "💳 Банковские карты (РФ / Мир / Visa)" },
-    ar: { t: "💎 رصيد AURA والشحن", bal: "رصيدك الحالي:", sub: "اختر طريقة الدفع لشحن الرصيد:", p1: "⭐ نجوم تيليجرام (فوري)", p2: "🪙 عملات رقمية (USDT / TON)", p3: "💳 البطاقات البنكية (Visa / MasterCard)" }
+    en: {
+      t: "💎 AURA PRO & Top-Up", bal: "Your Balance:", pkg: "Choose PRO Package:",
+      p: ["Starter: 100 💎 ($2 / 100 EGP / 190 ₽)", "PRO Unlimited: 500 💎 ($7 / 350 EGP / 650 ₽)", "VIP Lifetime: 2000 💎 ($20 / 1000 EGP / 1900 ₽)"],
+      m: ["⭐ Telegram Stars (Apple/Google Pay)", "🪙 Crypto (USDT TRC20 / TON)", "💳 Bank Cards (Visa / MC / MIR / SBP)", "🇪🇬 Local Transfer (InstaPay / Vodafone Cash)"],
+      copy: "📋 Copy", sendCheck: "✅ I Paid — Activate in Bot"
+    },
+    ru: {
+      t: "💎 Пополнение баланса и PRO", bal: "Ваш баланс:", pkg: "1. Выберите пакет:",
+      p: ["Старт: 100 💎 (190 ₽ / $2 / 100 EGP)", "PRO Безлимит: 500 💎 (650 ₽ / $7 / 350 EGP)", "VIP Навсегда: 2000 💎 (1900 ₽ / $20 / 1000 EGP)"],
+      m: ["⭐ Telegram Stars (Оплата в 1 клик)", "🪙 Криптовалюта (USDT TRC20 / TON)", "💳 Банковские карты (РФ / МИР / СБП / Visa)", "🇪🇬 Переводы Египет (InstaPay / Vodafone Cash)"],
+      copy: "📋 Скопировать", sendCheck: "✅ Я оплатил — Активировать в боте"
+    },
+    ar: {
+      t: "💎 شحن الرصيد والاشتراك الاحترافي", bal: "رصيدك الحالي:", pkg: "1. اختر الباقة:",
+      p: ["الباقة الأساسية: 100 💎 (100 ج.م / $2)", "باقة PRO بلا حدود: 500 💎 (350 ج.م / $7)", "باقة VIP مدى الحياة: 2000 💎 (1000 ج.م / $20)"],
+      m: ["⭐ نجوم تيليجرام (دفع فوري)", "🪙 عملات رقمية (USDT TRC20 / TON)", "💳 البطاقات البنكية (Visa / MasterCard / MIR)", "🇪🇬 تحويل محلي مصر (InstaPay / Vodafone Cash)"],
+      copy: "📋 نسخ", sendCheck: "✅ تم الدفع — تفعيل عبر البوت"
+    }
   }[lang];
+
   const cur = parseInt(localStorage.getItem("aura_gems") || "10");
+  const pOpts = L.p.map((x, i) => `<option value="${i}">${x}</option>`).join("");
+  const mOpts = L.m.map((x, i) => `<option value="${i+1}">${x}</option>`).join("");
+
   document.getElementById("home").style.display = "none";
   document.getElementById("mod-screen").style.display = "block";
   document.getElementById("mod-box").innerHTML = `
-    <h2 style="margin-bottom:10px;">${L.t}</h2>
-    <div style="font-size:16px;margin-bottom:12px;">${L.bal} <b style="color:#f59e0b;font-size:20px;">💎 ${cur}</b></div>
-    <p style="color:#94a3b8;font-size:13px;margin-bottom:14px;">${L.sub}</p>
-    <button class="cbtn" style="margin-bottom:8px;background:#f59e0b;" onclick="addDemoGems(50)">${L.p1} (+50 💎)</button>
-    <button class="cbtn" style="margin-bottom:8px;background:#22c55e;" onclick="addDemoGems(150)">${L.p2} (+150 💎)</button>
-    <button class="cbtn" style="background:#38bdf8;" onclick="addDemoGems(500)">${L.p3} (+500 💎)</button>`;
+    <h2 style="margin-bottom:10px;font-size:19px;">${L.t}</h2>
+    <div style="font-size:15px;margin-bottom:12px;">${L.bal} <b style="color:#f59e0b;font-size:20px;">💎 ${cur}</b></div>
+    <div style="font-size:13px;color:#94a3b8;margin-bottom:6px;">${L.pkg}</div>
+    <select id="pay-pkg" class="inp">${pOpts}</select>
+    <select id="pay-meth" class="inp" style="border-color:#38bdf8;font-weight:700;" onchange="swPayMeth(this.value)">${mOpts}</select>
+
+    <div id="pm-1" style="background:#0f172a;padding:14px;border-radius:12px;border:1px solid #334155;">
+      <button class="cbtn" style="background:#f59e0b;" onclick="goBotPay('stars')">⭐ Telegram Stars</button>
+    </div>
+
+    <div id="pm-2" style="display:none;background:#0f172a;padding:14px;border-radius:12px;border:1px solid #334155;font-size:13px;">
+      <div style="color:#94a3b8;">TON Network:</div>
+      <div style="word-break:break-all;color:#38bdf8;margin:4px 0 8px;">${PAY_CFG.tonWallet}</div>
+      <button class="cbtn" style="padding:8px;margin-bottom:12px;background:#334155;color:#fff;" onclick="navigator.clipboard.writeText('${PAY_CFG.tonWallet}')">${L.copy} TON</button>
+      <div style="color:#94a3b8;">USDT (TRC20):</div>
+      <div style="word-break:break-all;color:#22c55e;margin:4px 0 8px;">${PAY_CFG.usdtTrc20}</div>
+      <button class="cbtn" style="padding:8px;margin-bottom:12px;background:#334155;color:#fff;" onclick="navigator.clipboard.writeText('${PAY_CFG.usdtTrc20}')">${L.copy} USDT</button>
+      <button class="cbtn" onclick="goBotPay('crypto')">${L.sendCheck}</button>
+    </div>
+
+    <div id="pm-3" style="display:none;background:#0f172a;padding:14px;border-radius:12px;border:1px solid #334155;">
+      <button class="cbtn" style="background:#22c55e;" onclick="goBotPay('card')">💳 Visa / Mastercard / МИР / СБП</button>
+    </div>
+
+    <div id="pm-4" style="display:none;background:#0f172a;padding:14px;border-radius:12px;border:1px solid #334155;font-size:14px;">
+      <div style="color:#94a3b8;margin-bottom:4px;">InstaPay / Vodafone Cash:</div>
+      <div style="color:#38bdf8;font-weight:700;margin-bottom:10px;">${PAY_CFG.instaPay}</div>
+      <button class="cbtn" style="padding:8px;margin-bottom:10px;background:#334155;color:#fff;" onclick="navigator.clipboard.writeText('${PAY_CFG.instaPay}')">${L.copy}</button>
+      <button class="cbtn" onclick="goBotPay('local')">${L.sendCheck}</button>
+    </div>`;
 };
 
-window.addDemoGems = function(n) {
-  const cur = parseInt(localStorage.getItem("aura_gems") || "10") + n;
-  localStorage.setItem("aura_gems", cur);
-  document.getElementById("wallet-btn").textContent = "💎 " + cur;
-  openWalletModal(lang);
+window.swPayMeth = function(v) {
+  for (let i = 1; i <= 4; i++) document.getElementById("pm-" + i).style.display = (i == v) ? "block" : "none";
+};
+
+window.goBotPay = function(method) {
+  const pkg = document.getElementById("pay-pkg").value;
+  const link = `https://t.me{PAY_CFG.botUser}?start=pay_${method}_${pkg}`;
+  window.open(link, "_blank");
 };
