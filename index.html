@@ -47,8 +47,8 @@
     <button class="back" id="back-txt" onclick="goHome()"></button>
     <div class="box" id="mod-box"></div>
   </div>
-  <script src="finance.js?v=3"></script>
-  <script src="build.js?v=1"></script>
+  <script src="finance.js?v=4"></script>
+  <script src="build.js?v=2"></script>
   <script>
     const dict = {
       en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon." },
@@ -65,7 +65,18 @@
       { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
       { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"NASA & Astronomy",ru:"Астрономия NASA",ar:"علم الفلك"} }
     ];
-    let lang = "en", t = dict.en;
+    let lang = "en", t = dict.en, activeMod = null;
+    function renderCurrentMod() {
+      if (!activeMod) return;
+      const box = document.getElementById("mod-box");
+      if (activeMod.id === "finance" && window.renderFinanceModule) {
+        box.innerHTML = window.renderFinanceModule(lang);
+      } else if (activeMod.id === "build" && window.renderBuildModule) {
+        box.innerHTML = window.renderBuildModule(lang);
+      } else {
+        box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
+      }
+    }
     function setLang(l) {
       lang = l; t = dict[l];
       document.documentElement.dir = (l === "ar") ? "rtl" : "ltr";
@@ -78,21 +89,17 @@
         const c = document.createElement("div"); c.className = "tile";
         c.innerHTML = `<div class="icon">${m.ic}</div><div><div class="title">${m.t[l]}</div><div class="desc">${m.d[l]}</div></div>`;
         c.onclick = () => {
+          activeMod = m;
           document.getElementById("home").style.display = "none";
           document.getElementById("mod-screen").style.display = "block";
-          const box = document.getElementById("mod-box");
-          if (m.id === "finance" && window.renderFinanceModule) {
-            box.innerHTML = window.renderFinanceModule(l);
-          } else if (m.id === "build" && window.renderBuildModule) {
-            box.innerHTML = window.renderBuildModule(l);
-          } else {
-            box.innerHTML = `<h2>${m.ic} ${m.t[l]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
-          }
+          renderCurrentMod();
         };
         g.appendChild(c);
       });
+      renderCurrentMod();
     }
     function goHome() {
+      activeMod = null;
       document.getElementById("mod-screen").style.display = "none";
       document.getElementById("home").style.display = "block";
     }
