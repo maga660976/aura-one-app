@@ -64,9 +64,9 @@ window.runFoodRec = async function() {
 
   try {
     const host = ["text", "pollinations", "ai"].join(".");
-    const u = "https://" + host + "/" + encodeURIComponent(sys + q);
+    const u = "https://" + host + "/" + encodeURIComponent(sys + q) + "?model=openai";
     const ans = await fetch(u).then(r => r.text());
-    if (ans && ans.length > 15 && !ans.includes("404") && !ans.includes("Error")) {
+    if (ans && ans.length > 15 && !ans.trim().startsWith("{") && !ans.includes("404") && !ans.includes("BAD_REQUEST")) {
       out.innerHTML = ans.replace(/\n/g, "<br>");
     } else {
       out.innerHTML = fallback;
