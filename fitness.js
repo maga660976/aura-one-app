@@ -2,7 +2,7 @@ window.renderFit = function(lang) {
   const L = {
     en: {
       t: "💪 Fitness & Health (4 Tools)",
-      m: ["1. Body Mass Index (BMI) & Ideal Weight", "2. Daily Calories & Macros", "3. Daily Water Intake", "4. Workout Timer"],
+      m: ["1. BMI (Body Mass Index) & Ideal Weight", "2. Daily Calories & Macros", "3. Daily Water Intake", "4. Workout Timer"],
       w: "Weight (kg)", h: "Height (cm)", age: "Age (years)", calc: "Calculate",
       g: ["Male", "Female"], goal: ["Lose Weight (-15%)", "Maintain Weight", "Gain Muscle (+15%)"],
       act: ["Low Activity", "Medium Activity (3x/wk)", "High Activity (Daily)"],
@@ -10,7 +10,7 @@ window.renderFit = function(lang) {
     },
     ru: {
       t: "💪 Фитнес и Здоровье (4 инструмента)",
-      m: ["1. Индекс массы тела (ИМТ)", "2. Норма калорий и БЖУ", "3. Норма воды в день", "4. Таймер тренировки"],
+      m: ["1. ИМТ (индекс массы тела) и вес", "2. Норма калорий и БЖУ", "3. Норма воды в день", "4. Таймер тренировки"],
       w: "Вес (кг)", h: "Рост (см)", age: "Возраст (лет)", calc: "Рассчитать",
       g: ["Мужчина", "Женщина"], goal: ["Похудение (-15%)", "Поддержание веса", "Набор массы (+15%)"],
       act: ["Низкая активность", "Средняя (3 трен./нед)", "Высокая (каждый день)"],
@@ -42,12 +42,11 @@ window.renderFit = function(lang) {
     </div>
     <div id="fit-res" class="resbox"></div>`;
 };
-
 window.runFit = function(id) {
   const out = document.getElementById("fit-res");
   const R = {
-    en: { bmi:"Your Body Mass Index (BMI):", cat:["Underweight","Normal weight","Overweight","Obesity"], idl:"Healthy weight range:", kg:"kg", cal:"Daily Calories:", kcal:"kcal", mac:"Protein / Fat / Carbs:", g:"g", wat:"Daily Water:", l:"L / day" },
-    ru: { bmi:"Ваш индекс массы тела (ИМТ):", cat:["Дефицит веса","Нормальный вес","Избыточный вес","Ожирение"], idl:"Здоровый диапазон веса:", kg:"кг", cal:"Норма в день:", kcal:"ккал", mac:"Белки / Жиры / Углеводы:", g:"г", wat:"Норма воды:", l:"л / день" },
+    en: { bmi:"Your BMI (Body Mass Index):", cat:["Underweight","Normal weight","Overweight","Obesity"], idl:"Healthy weight range:", kg:"kg", cal:"Daily Calories:", kcal:"kcal", mac:"Protein / Fat / Carbs:", g:"g", wat:"Daily Water:", l:"L / day" },
+    ru: { bmi:"Ваш ИМТ (индекс массы тела):", cat:["Дефицит веса","Нормальный вес","Избыточный вес","Ожирение"], idl:"Здоровый диапазон веса:", kg:"кг", cal:"Норма в день:", kcal:"ккал", mac:"Белки / Жиры / Углеводы:", g:"г", wat:"Норма воды:", l:"л / день" },
     ar: { bmi:"مؤشر كتلة الجسم:", cat:["نقص الوزن","وزن طبيعي","زيادة وزن","سمنة"], idl:"الوزن الصحي المثالي:", kg:"كجم", cal:"السعرات اليومية:", kcal:"سعرة", mac:"بروتين / دهون / كربوهيدرات:", g:"جم", wat:"كمية الماء اليومية:", l:"لتر / يوم" }
   }[lang];
 
