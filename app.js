@@ -31,7 +31,7 @@ const items = [
   { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Images, Voice, Text",ru:"Чат, картинки, голос, текст",ar:"دردشة، صور، صوت، نص"} },
   { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Financial Calculators",ru:"7 финансовых калькуляторов",ar:"7 حاسبات مالية"} },
   { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Materials",ru:"Площадь, краска, смеси",ar:"مساحة، طلاء، مواد"} },
-  { id:"scan", ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Contracts, Translator",ru:"Договоры, перевод",ar:"عقود، ترجمة"} },
+  { id:"scan", ic:"📄", t:{en:"Doc Scanner",ru:"Сканер и Перевод",ar:"ماسح المستندات"}, d:{en:"Translator, OCR, Contracts",ru:"Переводчик, фото, договоры",ar:"ترجمة، مسح ضوئي، عقود"} },
   { id:"fit", ic:"💪", t:{en:"Fitness",ru:"Фитнес",ar:"اللياقة"}, d:{en:"Calories, Workouts",ru:"Калории, тренировки",ar:"سعرات، تمارين"} },
   { id:"edu", ic:"🎓", t:{en:"Education",ru:"Учёба",ar:"الدراسة"}, d:{en:"School, Languages",ru:"Школа, языки",ar:"دروس، لغات"} },
   { id:"club", ic:"🤝", t:{en:"Safe Club",ru:"Знакомства",ar:"نادي التعارف"}, d:{en:"Moderated Community",ru:"Общение по нормам",ar:"تعارف آمن"} },
@@ -81,6 +81,7 @@ function openActive() {
   if (activeMod.id === "ai" && window.renderAI) box.innerHTML = window.renderAI(lang);
   else if (activeMod.id === "finance") box.innerHTML = renderFin();
   else if (activeMod.id === "build") box.innerHTML = renderBld();
+  else if (activeMod.id === "scan" && window.renderScan) box.innerHTML = window.renderScan(lang);
   else if (activeMod.id === "fit" && window.renderFit) box.innerHTML = window.renderFit(lang);
   else if (activeMod.id === "space" && window.renderSpace) box.innerHTML = window.renderSpace(lang);
   else box.innerHTML = `<h2>${activeMod.ic} ${activeMod.t[lang]}</h2><p style="color:#94a3b8;margin-top:10px">${dict[lang].soon}</p>`;
