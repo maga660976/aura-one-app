@@ -330,4 +330,20 @@
       document.getElementById("home-screen").style.display = "block";
     }
 
-    
+        function openWallet() {
+      alert(i18n[currentLang].walletMsg);
+    }
+
+    (function init() {
+      const userLang = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) 
+                       || navigator.language.slice(0, 2);
+      if (userLang === "ru" || userLang === "ar") {
+        setLang(userLang);
+      } else {
+        setLang("en");
+      }
+    })();
+  </script>
+</body>
+</html>
+
