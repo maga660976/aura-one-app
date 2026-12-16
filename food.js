@@ -52,21 +52,21 @@ window.runFoodRec = async function() {
 
   const sys = {
     en: "Write a short, delicious step-by-step recipe in English using these ingredients: ",
-    ru: "Напиши вкусный, понятный пошаговый рецепт на русском языке из этих продуктов: ",
+    ru: "Напиши грамотный, вкусный пошаговый рецепт на русском языке из этих продуктов: ",
     ar: "اكتب وصفة لذيذة وسهلة خطوة بخطوة باللغة العربية باستخدام هذه المكونات: "
   }[lang];
 
   const fallback = {
-    en: `<b>Quick Homemade Dish (${q})</b><br><br>1. Wash and chop <b>${q}</b> into bite-sized pieces.<br>2. Heat 1 tbsp of olive oil in a pan over medium heat.<br>3. Saute the ingredients for 10–15 minutes until tender, adding salt, black pepper, and garlic to taste.<br>4. Simmer covered for 5 minutes and serve hot!`,
-    ru: `<b>Быстрое домашнее блюдо (${q})</b><br><br>1. Подготовьте и нарежьте <b>${q}</b> удобными кусочками.<br>2. Разогрейте сковороду с 1–2 ст. ложками растительного или сливочного масла.<br>3. Обжарьте ингредиенты на среднем огне 10–15 минут до румяной корочки, добавив соль, перец и любимые специи.<br>4. Накройте крышкой и потомите на слабом огне ещё 5–7 минут. Подавайте горячим!`,
-    ar: `<b>طبق منزلي سريع ولذيذ (${q})</b><br><br>1. اغسل وقطّع <b>${q}</b> إلى قطع متوسطة الحجم.<br>2. سخّن ملعقة كبيرة من الزيت في مقلاة على نار متوسطة.<br>3. قلّب المكونات لمدة 10–15 دقيقة مع إضافة الملح والفلفل والبهارات حسب الرغبة.<br>4. غطِّ المقلاة واتركها على نار هادئة لمدة 5 دقائق، ثم قدّمها ساخنة!`
+    en: `<b>Quick Homemade Dish</b><br><i>Ingredients: ${q}</i><br><br>1. Wash and prepare all selected ingredients, cutting large pieces into bite-sized portions.<br>2. Heat 1–2 tbsp of olive or vegetable oil in a pan over medium heat.<br>3. Cook the ingredients for 10–15 minutes until tender, adding salt, pepper, and spices to taste.<br>4. Simmer covered on low heat for 5–7 minutes. Serve hot!`,
+    ru: `<b>Быстрое домашнее блюдо</b><br><i>Ингредиенты: ${q}</i><br><br>1. Подготовьте и промойте выбранные продукты, при необходимости нарежьте их удобными кусочками.<br>2. Разогрейте сковороду с 1–2 ст. ложками растительного или сливочного масла.<br>3. Обжарьте ингредиенты на среднем огне 10–15 минут до румяной корочки, добавив соль, перец и любимые специи.<br>4. Накройте крышкой и потомите на слабом огне ещё 5–7 минут (если в составе есть крупа, добавьте немного воды). Подавайте горячим!`,
+    ar: `<b>طبق منزلي سريع ولذيذ</b><br><i>المكونات: ${q}</i><br><br>1. اغسل وجهّز المكونات المختارة وقطّعها إلى قطع متوسطة الحجم.<br>2. سخّن ملعقة أو ملعقتين من الزيت في مقلاة على نار متوسطة.<br>3. قلّب المكونات لمدة 10–15 دقيقة مع إضافة الملح والفلفل والبهارات حسب الرغبة.<br>4. غطِّ المقلاة واتركها على نار هادئة لمدة 5–7 دقائق، ثم قدّمها ساخنة!`
   }[lang];
 
   try {
     const host = ["text", "pollinations", "ai"].join(".");
     const u = "https://" + host + "/" + encodeURIComponent(sys + q) + "?model=openai";
     const ans = await fetch(u).then(r => r.text());
-    if (ans && ans.length > 15 && !ans.trim().startsWith("{") && !ans.includes("404") && !ans.includes("BAD_REQUEST")) {
+    if (ans && ans.length > 20 && !ans.trim().startsWith("{") && !ans.includes("404") && !ans.includes("BAD_REQUEST")) {
       out.innerHTML = ans.replace(/\n/g, "<br>");
     } else {
       out.innerHTML = fallback;
