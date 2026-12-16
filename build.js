@@ -1,4 +1,6 @@
+window.bldLang = "en";
 window.renderBuildModule = function(lang) {
+  window.bldLang = lang;
   const L = {
     en: {
       t: "🏗️ Construction & Repair (5 Tools)",
@@ -46,36 +48,59 @@ window.switchBldTool = function(v) {
 window.runBld = function(id) {
   const out = document.getElementById("bld-res");
   const val = (el) => parseFloat(document.getElementById(el).value) || 0;
-  let html = "";
+  const R = {
+    en: {
+      fl: "Floor / Ceiling:", per: "Perimeter:", wl: "Walls Area:", m2: "m²", m: "m",
+      pt: "Paint needed", coats: "coats", res: "With +10% reserve:", L: "L",
+      ar10: "Area (+10% cut reserve):", pk: "Packs needed:", pcs: "pcs",
+      mx: "Total Mix:", kg: "kg", bg25: "Bags (25 kg):", bgs: "bags",
+      cv: "Concrete Volume:", m3: "m³", cm: "Cement (~M250, 50kg bags):"
+    },
+    ru: {
+      fl: "Площадь пола / потолка:", per: "Периметр:", wl: "Площадь стен:", m2: "м²", m: "м",
+      pt: "Расход краски", coats: "сл.", res: "С запасом +10%:", L: "л",
+      ar10: "Площадь (с запасом +10%):", pk: "Нужно упаковок:", pcs: "шт.",
+      mx: "Всего смеси:", kg: "кг", bg25: "Мешков (по 25 кг):", bgs: "меш.",
+      cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент (~М250, мешки 50 кг):"
+    },
+    ar: {
+      fl: "مساحة الأرضية / السقف:", per: "المحيط:", wl: "مساحة الجدران:", m2: "م²", m: "متر",
+      pt: "كمية الطلاء", coats: "طبقات", res: "مع احتياطي +10%:", L: "لتر",
+      ar10: "المساحة (+10% احتياطي القص):", pk: "عدد الكراتين:", pcs: "كرتون",
+      mx: "إجمالي الخليط:", kg: "كجم", bg25: "عدد الأكياس (25 كجم):", bgs: "كيس",
+      cv: "حجم الخرسانة:", m3: "م³", cm: "الأسمنت (أكياس 50 كجم):"
+    }
+  }[window.bldLang || "en"];
 
+  let html = "";
   if (id === 1) {
     const l = val("b1-l"), w = val("b1-w"), h = val("b1-h");
     if (l <= 0 || w <= 0) return;
     const floor = l * w, perim = 2 * (l + w), walls = perim * h;
-    html = `Floor / Ceiling: <b style="color:#38bdf8">${floor.toFixed(2)} m²</b><br>Perimeter: <b>${perim.toFixed(2)} m</b>` + (h > 0 ? `<br>Walls Area: <b style="color:#22c55e">${walls.toFixed(2)} m²</b>` : "");
+    html = `${R.fl} <b style="color:#38bdf8">${floor.toFixed(2)} ${R.m2}</b><br>${R.per} <b>${perim.toFixed(2)} ${R.m}</b>` + (h > 0 ? `<br>${R.wl} <b style="color:#22c55e">${walls.toFixed(2)} ${R.m2}</b>` : "");
   } else if (id === 2) {
     const a = val("b2-a"), layers = val("b2-l") || 2;
     if (a <= 0) return;
     const liters = a * layers * 0.13;
-    html = `Paint needed (${layers} coats): <b style="color:#38bdf8">${liters.toFixed(1)} L</b><br>With 10% reserve: <b style="color:#22c55e">${(liters * 1.1).toFixed(1)} L</b>`;
+    html = `${R.pt} (${layers} ${R.coats}): <b style="color:#38bdf8">${liters.toFixed(1)} ${R.L}</b><br>${R.res} <b style="color:#22c55e">${(liters * 1.1).toFixed(1)} ${R.L}</b>`;
   } else if (id === 3) {
     const a = val("b3-a"), p = val("b3-p");
     if (a <= 0) return;
     const totalA = a * 1.1;
     const packs = p > 0 ? Math.ceil(totalA / p) : 0;
-    html = `Area + 10% cut reserve: <b style="color:#38bdf8">${totalA.toFixed(2)} m²</b>` + (packs > 0 ? `<br>Packs needed: <b style="color:#22c55e">${packs} pcs</b>` : "");
+    html = `${R.ar10} <b style="color:#38bdf8">${totalA.toFixed(2)} ${R.m2}</b>` + (packs > 0 ? `<br>${R.pk} <b style="color:#22c55e">${packs} ${R.pcs}</b>` : "");
   } else if (id === 4) {
     const a = val("b4-a"), t = val("b4-t");
     if (a <= 0 || t <= 0) return;
     const kg = a * t * 1.2;
     const bags = Math.ceil(kg / 25);
-    html = `Total Mix: <b style="color:#38bdf8">${kg.toFixed(1)} kg</b><br>Bags (25 kg): <b style="color:#22c55e">${bags} bags</b>`;
+    html = `${R.mx} <b style="color:#38bdf8">${kg.toFixed(1)} ${R.kg}</b><br>${R.bg25} <b style="color:#22c55e">${bags} ${R.bgs}</b>`;
   } else if (id === 5) {
     const l = val("b5-l"), w = val("b5-w"), t = val("b5-t");
     if (l <= 0 || w <= 0 || t <= 0) return;
     const vol = l * w * (t / 1000);
     const cementBags = Math.ceil((vol * 320) / 50);
-    html = `Concrete Volume: <b style="color:#38bdf8">${vol.toFixed(2)} m³</b><br>Cement (~M250, 50kg bags): <b style="color:#22c55e">${cementBags} bags</b>`;
+    html = `${R.cv} <b style="color:#38bdf8">${vol.toFixed(2)} ${R.m3}</b><br>${R.cm} <b style="color:#22c55e">${cementBags} ${R.bgs}</b>`;
   }
   out.style.display = "block";
   out.innerHTML = html;
