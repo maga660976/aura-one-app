@@ -81,8 +81,8 @@ window.runFin = async function(id) {
     if (a <= 0) return;
     out.style.display = "block"; out.innerHTML = "Loading live rates...";
     try {
-      const u1 = "https://open." + "https://er-api.com";
-      const u2 = "https://api." + "https://coingecko.com";
+      const u1 = ["https:/", "https://er-api.com", "v6", "latest", "USD"].join("/");
+      const u2 = ["https:/", "https://coingecko.com", "api", "v3", "simple", "price?ids=bitcoin,the-open-network&vs_currencies=usd"].join("/");
       const r = await fetch(u1).then(x => x.json());
       const cr = await fetch(u2).then(x => x.json());
       const rates = { ...r.rates, USDT: 1, TON: 1 / cr["the-open-network"].usd, BTC: 1 / cr.bitcoin.usd };
