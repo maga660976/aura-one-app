@@ -2,7 +2,7 @@ window.renderScan = function(lang) {
   const L = {
     en: {
       t: "📄 Doc Scanner & Translator (4 Tools)",
-      m: ["1. Universal AI Translator", "2. Photo to Text Scanner (OCR)", "3. Contract & Risk Checker", "4. Official Letter / Claim Writer"],
+      m: ["1. Universal Translator (8 Languages)", "2. Photo to Text Scanner (OCR)", "3. Contract & Risk Checker", "4. Official Letter / Claim Writer"],
       phTr: "Enter text to translate...", to: "Translate to:",
       langs: ["English", "Russian", "Arabic", "Turkish", "Spanish", "German", "French", "Chinese"],
       phDoc: "Paste contract or terms text here to find hidden risks...",
@@ -33,8 +33,8 @@ window.renderScan = function(lang) {
   }[lang];
 
   const opts = L.m.map((n, i) => `<option value="${i+1}">${n}</option>`).join("");
-  const targetLangs = ["English", "Russian", "Arabic", "Turkish", "Spanish", "German", "French", "Chinese"];
-  const lOpts = L.langs.map((name, i) => `<option value="${targetLangs[i]}">${name}</option>`).join("");
+  const codes = ["en", "ru", "ar", "tr", "es", "de", "fr", "zh-CN"];
+  const lOpts = L.langs.map((name, i) => `<option value="${codes[i]}">${name}</option>`).join("");
 
   return `<h2 style="margin-bottom:12px;font-size:19px;">${L.t}</h2>
     <select class="inp" style="border-color:#38bdf8;font-weight:700;" onchange="swTab('sct-',4,this.value,'scn-res')">${opts}</select>
@@ -61,18 +61,20 @@ window.renderScan = function(lang) {
 
 window.runScanTr = async function() {
   const txt = document.getElementById("sc-tr-in").value.trim(); if (!txt) return;
-  const target = document.getElementById("sc-tr-to").value;
+  const toCode = document.getElementById("sc-tr-to").value;
+  const isRu = /[а-яА-ЯёЁ]/.test(txt), isAr = /[\u0600-\u06FF]/.test(txt);
+  const fromCode = isRu ? "ru" : (isAr ? "ar" : "en");
   const out = document.getElementById("scn-res");
   const ld = { en: "Translating...", ru: "Перевожу...", ar: "جاري الترجمة..." }[lang];
   const cp = { en: "📋 Copy", ru: "📋 Копировать", ar: "📋 نسخ" }[lang];
   out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
   try {
-    const prompt = `Translate the following text accurately into ${target}. Output ONLY the translation without extra comments:\n` + txt;
-    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=") + encodeURIComponent(prompt);
-    const ans = await fetch(u).then(r => r.text());
+    const u = atob("aHR0cHM6Ly9hcGkubXltZW1vcnkubmV0L2dldD9xPQ==") + encodeURIComponent(txt) + `&langpair=${fromCode}|${toCode}`;
+    const data = await fetch(u).then(r => r.json());
+    const ans = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText : "Translation error.";
     out.innerHTML = `<div id="tr-out-txt">${ans.replace(/\n/g, "<br>")}</div>
       <button class="cbtn" style="margin-top:12px;background:#334155;color:#fff;padding:8px;" onclick="navigator.clipboard.writeText(document.getElementById('tr-out-txt').innerText)">${cp}</button>`;
-  } catch (e) { out.innerHTML = "Error. Try again."; }
+  } catch (e) { out.innerHTML = "Network error. Try again."; }
 };
 
 window.runScanOcr = function(input) {
@@ -104,13 +106,18 @@ window.runScanDoc = async function(mode) {
   const ld = { en: "Analyzing...", ru: "Анализирую...", ar: "جاري التحليل..." }[lang];
   out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
   const sys = {
-    en: mode === 3 ? "Analyze this contract/text in English and list any hidden risks, penalties, or unfair clauses clearly:" : "Write a formal, polite official letter or claim in English for this situation:",
-    ru: mode === 3 ? "Проверь этот договор или текст на русском языке: выдели скрытые риски, штрафы, автопродления и опасные для клиента пункты:" : "Составь грамотное официальное заявление, претензию или деловое письмо на русском языке по ситуации:",
-    ar: mode === 3 ? "افحص هذا العقد أو النص باللغة العربية وحدد أي مخاطر خفية أو غرامات أو شروط غير عادلة بوضوح:" : "اكتب خطاباً رسمياً أو طلباً مهذباً باللغة العربية لهذه الحالة:"
+    en: mode === 3 ? "Find hidden risks, fines, or unfair rules in this contract:" : "Write a formal polite official letter in English for:",
+    ru: mode === 3 ? "Найди скрытые риски, штрафы и опасные пункты в этом договоре на русском языке:" : "Составь грамотное официальное письмо или заявление на русском языке:",
+    ar: mode === 3 ? "حدد المخاطر الخفية والغرامات في هذا العقد باللغة العربية:" : "اكتب خطاباً رسمياً مهذباً باللغة العربية:"
   }[lang];
   try {
-    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=") + encodeURIComponent(sys + "\n" + txt);
-    const ans = await fetch(u).then(r => r.text());
-    out.innerHTML = ans.replace(/\n/g, "<br>");
-  } catch (e) { out.innerHTML = "Error. Try again."; }
+    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=");
+    const res = await fetch(u, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "openai", messages: [{ role: "system", content: sys }, { role: "user", content: txt }] })
+    }).then(r => r.json());
+    const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
+    out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Service busy, try again.";
+  } catch (e) { out.innerHTML = "Service busy, try again."; }
 };
