@@ -7,7 +7,7 @@ window.renderScan = function(lang) {
       langs: ["English", "Russian", "Arabic", "Turkish", "Spanish", "German", "French", "Chinese"],
       phDoc: "Paste contract or terms text here to find hidden risks...",
       phLet: "Describe your situation (e.g. refund request, landlord notice)...",
-      btnTr: "Translate", btnChk: "Check Risks", btnLet: "Write Document", copy: "📋 Copy", speak: "🔊 Listen",
+      btnTr: "Translate", btnChk: "Check Risks", btnLet: "Write Document",
       ocrHint: "Select photo of text (English / Russian / Arabic):"
     },
     ru: {
@@ -17,7 +17,7 @@ window.renderScan = function(lang) {
       langs: ["Русский", "Английский", "Арабский", "Турецкий", "Испанский", "Немецкий", "Французский", "Китайский"],
       phDoc: "Вставьте текст договора или правил мелким шрифтом...",
       phLet: "Опишите ситуацию (например: претензия на возврат денег или письмо арендодателю)...",
-      btnTr: "Перевести", btnChk: "Проверить риски", btnLet: "Составить документ", copy: "📋 Копировать", speak: "🔊 Озвучить",
+      btnTr: "Перевести", btnChk: "Проверить риски", btnLet: "Составить документ",
       ocrHint: "Выберите фото документа или вывески:"
     },
     ar: {
@@ -27,7 +27,7 @@ window.renderScan = function(lang) {
       langs: ["العربية", "الإنجليزية", "الروسية", "التركية", "الإسبانية", "الألمانية", "الفرنسية", "الصينية"],
       phDoc: "الصق نص العقد أو الشروط لفحصها...",
       phLet: "اشرح طلبك (مثلاً: رسالة للمالك أو طلب استرجاع مبلغ)...",
-      btnTr: "ترجمة", btnChk: "فحص المخاطر", btnLet: "كتابة المستند", copy: "📋 نسخ", speak: "🔊 استماع",
+      btnTr: "ترجمة", btnChk: "فحص المخاطر", btnLet: "كتابة المستند",
       ocrHint: "اختر صورة تحتوي على نص:"
     }
   }[lang];
@@ -58,63 +58,59 @@ window.renderScan = function(lang) {
     </div>
     <div id="scn-res" class="resbox"></div>`;
 };
-<!DOCTYPE html>
-<html lang="ru" dir="ltr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AURA ONE</title>
-  <style>
-    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --gold:#f59e0b; }
-    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
-    body { background:var(--bg); color:var(--text); padding:16px; min-height:100vh; }
-    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid #334155; }
-    .brand { font-size:20px; font-weight:800; color:var(--accent); }
-    .controls { display:flex; gap:8px; align-items:center; }
-    .badge { background:#292524; border:1px solid var(--gold); color:var(--gold); padding:5px 10px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
-    .langs { display:flex; background:var(--card); border-radius:8px; padding:2px; }
-    .lbtn { background:none; border:none; color:var(--muted); padding:5px 8px; font-size:12px; font-weight:700; border-radius:6px; cursor:pointer; }
-    .lbtn.active { background:var(--accent); color:#0f172a; }
-    .sub { font-size:14px; color:var(--muted); margin-bottom:16px; }
-    .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
-    .tile { background:var(--card); border:1px solid #334155; border-radius:16px; padding:16px; min-height:115px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; }
-    .tile:active { transform:scale(0.97); }
-    .icon { font-size:28px; margin-bottom:8px; }
-    .title { font-size:15px; font-weight:700; margin-bottom:4px; }
-    .desc { font-size:12px; color:var(--muted); }
-    #mod-screen { display:none; }
-    .back { background:var(--card); border:1px solid #334155; color:var(--text); padding:10px 14px; border-radius:10px; font-size:14px; margin-bottom:16px; cursor:pointer; }
-    .box { background:var(--card); border:1px solid #334155; border-radius:16px; padding:20px; }
-    .inp { width:100%; padding:12px; margin-bottom:10px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:16px; }
-    .cbtn { width:100%; padding:12px; border-radius:10px; border:none; background:#38bdf8; color:#0f172a; font-weight:800; font-size:16px; cursor:pointer; }
-    .resbox { margin-top:16px; padding:14px; border-radius:10px; background:#0f172a; border:1px solid #334155; font-size:15px; line-height:1.6; display:none; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="brand">AURA ONE</div>
-    <div class="controls">
-      <div class="badge" id="wallet-btn">💎 10</div>
-      <div class="langs">
-        <button class="lbtn" id="b-en">EN</button>
-        <button class="lbtn" id="b-ru">RU</button>
-        <button class="lbtn" id="b-ar">AR</button>
-      </div>
-    </div>
-  </div>
-  <div id="home">
-    <p class="sub" id="sub-txt"></p>
-    <div class="grid" id="grid"></div>
-  </div>
-  <div id="mod-screen">
-    <button class="back" id="back-txt"></button>
-    <div class="box" id="mod-box"></div>
-  </div>
-  <script src="app.js?v=5"></script>
-  <script src="fitness.js?v=3"></script>
-  <script src="space.js?v=2"></script>
-  <script src="ai.js?v=3"></script>
-  <script src="scan.js?v=1"></script>
-</body>
-</html>
-          
+
+window.runScanTr = async function() {
+  const txt = document.getElementById("sc-tr-in").value.trim(); if (!txt) return;
+  const target = document.getElementById("sc-tr-to").value;
+  const out = document.getElementById("scn-res");
+  const ld = { en: "Translating...", ru: "Перевожу...", ar: "جاري الترجمة..." }[lang];
+  const cp = { en: "📋 Copy", ru: "📋 Копировать", ar: "📋 نسخ" }[lang];
+  out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
+  try {
+    const prompt = `Translate the following text accurately into ${target}. Output ONLY the translation without extra comments:\n` + txt;
+    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=") + encodeURIComponent(prompt);
+    const ans = await fetch(u).then(r => r.text());
+    out.innerHTML = `<div id="tr-out-txt">${ans.replace(/\n/g, "<br>")}</div>
+      <button class="cbtn" style="margin-top:12px;background:#334155;color:#fff;padding:8px;" onclick="navigator.clipboard.writeText(document.getElementById('tr-out-txt').innerText)">${cp}</button>`;
+  } catch (e) { out.innerHTML = "Error. Try again."; }
+};
+
+window.runScanOcr = function(input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  const out = document.getElementById("scn-res");
+  const ld = { en: "Scanning image text (5-15 sec)...", ru: "Распознаю текст с фото (5-15 сек)...", ar: "جاري استخراج النص من الصورة..." }[lang];
+  const cp = { en: "📋 Copy Text", ru: "📋 Скопировать текст", ar: "📋 نسخ النص" }[lang];
+  out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
+  const doOcr = () => {
+    const ocrLang = lang === "ru" ? "rus+eng" : (lang === "ar" ? "ara+eng" : "eng");
+    window.Tesseract.recognize(file, ocrLang).then(({ data: { text } }) => {
+      const clean = text.trim() || "No text found.";
+      out.innerHTML = `<div id="ocr-out">${clean.replace(/\n/g, "<br>")}</div>
+        <button class="cbtn" style="margin-top:12px;background:#334155;color:#fff;padding:8px;" onclick="navigator.clipboard.writeText(document.getElementById('ocr-out').innerText)">${cp}</button>`;
+    }).catch(() => { out.innerHTML = "Scan failed. Try clearer photo."; });
+  };
+  if (window.Tesseract) { doOcr(); }
+  else {
+    const s = document.createElement("script");
+    s.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=");
+    s.onload = doOcr;
+    document.head.appendChild(s);
+  }
+};
+
+window.runScanDoc = async function(mode) {
+  const txt = document.getElementById(mode === 3 ? "sc-chk-in" : "sc-let-in").value.trim(); if (!txt) return;
+  const out = document.getElementById("scn-res");
+  const ld = { en: "Analyzing...", ru: "Анализирую...", ar: "جاري التحليل..." }[lang];
+  out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
+  const sys = {
+    en: mode === 3 ? "Analyze this contract/text in English and list any hidden risks, penalties, or unfair clauses clearly:" : "Write a formal, polite official letter or claim in English for this situation:",
+    ru: mode === 3 ? "Проверь этот договор или текст на русском языке: выдели скрытые риски, штрафы, автопродления и опасные для клиента пункты:" : "Составь грамотное официальное заявление, претензию или деловое письмо на русском языке по ситуации:",
+    ar: mode === 3 ? "افحص هذا العقد أو النص باللغة العربية وحدد أي مخاطر خفية أو غرامات أو شروط غير عادلة بوضوح:" : "اكتب خطاباً رسمياً أو طلباً مهذباً باللغة العربية لهذه الحالة:"
+  }[lang];
+  try {
+    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=") + encodeURIComponent(sys + "\n" + txt);
+    const ans = await fetch(u).then(r => r.text());
+    out.innerHTML = ans.replace(/\n/g, "<br>");
+  } catch (e) { out.innerHTML = "Error. Try again."; }
+};
