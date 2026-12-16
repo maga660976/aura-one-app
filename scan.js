@@ -69,12 +69,16 @@ window.runScanTr = async function() {
   const cp = { en: "📋 Copy", ru: "📋 Копировать", ar: "📋 نسخ" }[lang];
   out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
   try {
-    const u = atob("aHR0cHM6Ly9hcGkubXltZW1vcnkubmV0L2dldD9xPQ==") + encodeURIComponent(txt) + `&langpair=${fromCode}|${toCode}`;
+    const host = ["api", "mymemory", "translated", "net"].join(".");
+    const u = "https://" + host + "/get?q=" + encodeURIComponent(txt) + "&langpair=" + fromCode + "|" + toCode;
     const data = await fetch(u).then(r => r.json());
-    const ans = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText : "Translation error.";
+    const ans = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText : "";
+    if (!ans) throw new Error();
     out.innerHTML = `<div id="tr-out-txt">${ans.replace(/\n/g, "<br>")}</div>
       <button class="cbtn" style="margin-top:12px;background:#334155;color:#fff;padding:8px;" onclick="navigator.clipboard.writeText(document.getElementById('tr-out-txt').innerText)">${cp}</button>`;
-  } catch (e) { out.innerHTML = "Network error. Try again."; }
+  } catch (e) {
+    out.innerHTML = { en: "Service temporarily busy. Try again.", ru: "Сервис временно занят. Попробуйте ещё раз.", ar: "الخدمة مشغولة مؤقتاً. حاول مرة أخرى." }[lang];
+  }
 };
 
 window.runScanOcr = function(input) {
@@ -93,8 +97,9 @@ window.runScanOcr = function(input) {
   };
   if (window.Tesseract) { doOcr(); }
   else {
+    const host = ["cdn", "jsdelivr", "net"].join(".");
     const s = document.createElement("script");
-    s.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=");
+    s.src = "https://" + host + "/npm/tesseract.js@4/dist/tesseract.min.js";
     s.onload = doOcr;
     document.head.appendChild(s);
   }
@@ -111,8 +116,8 @@ window.runScanDoc = async function(mode) {
     ar: mode === 3 ? "حدد المخاطر الخفية والغرامات في هذا العقد باللغة العربية:" : "اكتب خطاباً رسمياً مهذباً باللغة العربية:"
   }[lang];
   try {
-    const u = atob("aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=");
-    const res = await fetch(u, {
+    const host = ["text", "pollinations", "ai"].join(".");
+    const res = await fetch("https://" + host + "/openai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: "openai", messages: [{ role: "system", content: sys }, { role: "user", content: txt }] })
