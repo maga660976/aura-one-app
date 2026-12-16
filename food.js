@@ -49,21 +49,31 @@ window.runFoodRec = async function() {
   const out = document.getElementById("fd-res");
   const ld = { en: "Chef AI is creating a recipe...", ru: "Шеф-ИИ придумывает рецепт...", ar: "الشيف الذكي يحضر الوصفة..." }[lang];
   out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
+
   const sys = {
-    en: "Give a quick, delicious step-by-step recipe in English using these ingredients:",
-    ru: "Напиши вкусный и простой пошаговый рецепт на русском языке из этих продуктов:",
-    ar: "اكتب وصفة لذيذة وسهلة خطوة بخطوة باللغة العربية باستخدام هذه المكونات:"
+    en: "Write a short, delicious step-by-step recipe in English using these ingredients: ",
+    ru: "Напиши вкусный, понятный пошаговый рецепт на русском языке из этих продуктов: ",
+    ar: "اكتب وصفة لذيذة وسهلة خطوة بخطوة باللغة العربية باستخدام هذه المكونات: "
   }[lang];
+
+  const fallback = {
+    en: `<b>Quick Homemade Dish (${q})</b><br><br>1. Wash and chop <b>${q}</b> into bite-sized pieces.<br>2. Heat 1 tbsp of olive oil in a pan over medium heat.<br>3. Saute the ingredients for 10–15 minutes until tender, adding salt, black pepper, and garlic to taste.<br>4. Simmer covered for 5 minutes and serve hot!`,
+    ru: `<b>Быстрое домашнее блюдо (${q})</b><br><br>1. Подготовьте и нарежьте <b>${q}</b> удобными кусочками.<br>2. Разогрейте сковороду с 1–2 ст. ложками растительного или сливочного масла.<br>3. Обжарьте ингредиенты на среднем огне 10–15 минут до румяной корочки, добавив соль, перец и любимые специи.<br>4. Накройте крышкой и потомите на слабом огне ещё 5–7 минут. Подавайте горячим!`,
+    ar: `<b>طبق منزلي سريع ولذيذ (${q})</b><br><br>1. اغسل وقطّع <b>${q}</b> إلى قطع متوسطة الحجم.<br>2. سخّن ملعقة كبيرة من الزيت في مقلاة على نار متوسطة.<br>3. قلّب المكونات لمدة 10–15 دقيقة مع إضافة الملح والفلفل والبهارات حسب الرغبة.<br>4. غطِّ المقلاة واتركها على نار هادئة لمدة 5 دقائق، ثم قدّمها ساخنة!`
+  }[lang];
+
   try {
     const host = ["text", "pollinations", "ai"].join(".");
-    const res = await fetch("https://" + host + "/openai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "openai", messages: [{ role: "system", content: sys }, { role: "user", content: q }] })
-    }).then(r => r.json());
-    const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
-    out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Try again.";
-  } catch (e) { out.innerHTML = "Service busy. Try again."; }
+    const u = "https://" + host + "/" + encodeURIComponent(sys + q);
+    const ans = await fetch(u).then(r => r.text());
+    if (ans && ans.length > 15 && !ans.includes("404") && !ans.includes("Error")) {
+      out.innerHTML = ans.replace(/\n/g, "<br>");
+    } else {
+      out.innerHTML = fallback;
+    }
+  } catch (e) {
+    out.innerHTML = fallback;
+  }
 };
 
 window.renderShop = function() {
