@@ -1,4 +1,6 @@
+window.finLang = "en";
 window.renderFinanceModule = function(lang) {
+  window.finLang = lang;
   const L = {
     en: {
       t: "💰 Finance Suite (7 Tools)",
@@ -59,27 +61,50 @@ window.switchFinTool = function(v) {
 window.runFin = async function(id) {
   const out = document.getElementById("fin-res");
   const val = (el) => parseFloat(document.getElementById(el).value) || 0;
-  let html = "";
+  const R = {
+    en: {
+      mo: "Monthly payment:", tot: "Total payout:", ov: "Overpayment:",
+      fin: "Final amount:", pr: "Profit:", mk: "Markup:", mg: "Margin:",
+      ld: "Loading rates...", live: "● Live market rate", off: "● Backup rate",
+      fee: "Fee:", tm: "Time needed:", mos: "months", yrs: "yrs",
+      be: "Break-Even Sales:", un: "units/mo", rev: "Revenue needed:"
+    },
+    ru: {
+      mo: "Платёж в месяц:", tot: "Общая выплата:", ov: "Переплата:",
+      fin: "Итоговая сумма:", pr: "Прибыль:", mk: "Наценка:", mg: "Маржа:",
+      ld: "Загрузка курса...", live: "● Актуальный рыночный курс", off: "● Резервный курс",
+      fee: "Сумма %:", tm: "Понадобится времени:", mos: "мес.", yrs: "лет",
+      be: "Точка безубыточности:", un: "шт./мес", rev: "Нужная выручка:"
+    },
+    ar: {
+      mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:",
+      fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:",
+      ld: "جاري تحميل الأسعار...", live: "● سعر السوق المباشر", off: "● سعر احتياطي",
+      fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة",
+      be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:"
+    }
+  }[window.finLang || "en"];
 
+  let html = "";
   if (id === 1) {
     const P = val("f1-a"), r = val("f1-r") / 100 / 12, n = val("f1-m");
     if (P <= 0 || n <= 0) return;
     const pay = (r === 0) ? P / n : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    html = `Monthly: <b style="color:#38bdf8">${pay.toFixed(2)}</b><br>Total: <b>${(pay * n).toFixed(2)}</b><br>Overpayment: <b style="color:#f59e0b">${(pay * n - P).toFixed(2)}</b>`;
+    html = `${R.mo} <b style="color:#38bdf8">${pay.toFixed(2)}</b><br>${R.tot} <b>${(pay * n).toFixed(2)}</b><br>${R.ov} <b style="color:#f59e0b">${(pay * n - P).toFixed(2)}</b>`;
   } else if (id === 2) {
     const P = val("f2-a"), r = val("f2-r") / 100 / 12, n = val("f2-m");
     if (P <= 0 || n <= 0) return;
     const tot = P * Math.pow(1 + r, n);
-    html = `Final: <b style="color:#38bdf8">${tot.toFixed(2)}</b><br>Profit: <b style="color:#22c55e">+${(tot - P).toFixed(2)}</b>`;
+    html = `${R.fin} <b style="color:#38bdf8">${tot.toFixed(2)}</b><br>${R.pr} <b style="color:#22c55e">+${(tot - P).toFixed(2)}</b>`;
   } else if (id === 3) {
     const c = val("f3-c"), s = val("f3-s");
     if (c <= 0 || s <= 0) return;
     const p = s - c;
-    html = `Profit: <b style="color:#22c55e">${p.toFixed(2)}</b><br>Markup: <b>${((p / c) * 100).toFixed(1)}%</b> | Margin: <b>${((p / s) * 100).toFixed(1)}%</b>`;
+    html = `${R.pr} <b style="color:#22c55e">${p.toFixed(2)}</b><br>${R.mk} <b>${((p / c) * 100).toFixed(1)}%</b> | ${R.mg} <b>${((p / s) * 100).toFixed(1)}%</b>`;
   } else if (id === 4) {
     const a = val("f4-a"), f = document.getElementById("f4-from").value, t = document.getElementById("f4-to").value;
     if (a <= 0) return;
-    out.style.display = "block"; out.innerHTML = "Loading rates...";
+    out.style.display = "block"; out.innerHTML = R.ld;
     let rates = { USD: 1, EUR: 0.92, RUB: 92, EGP: 50.5, SAR: 3.75, AED: 3.67, USDT: 1, TON: 0.19, BTC: 0.000011 };
     let isLive = false;
     try {
@@ -97,23 +122,23 @@ window.runFin = async function(id) {
     } catch (e) {}
     const res = (a / rates[f]) * rates[t];
     const dec = (t === "BTC") ? 6 : 2;
-    html = `<b>${a} ${f}</b> = <b style="color:#38bdf8">${res.toFixed(dec)} ${t}</b><br><span style="font-size:12px;color:#94a3b8">${isLive ? "● Live market rate" : "● Offline backup rate"}</span>`;
+    html = `<b>${a} ${f}</b> = <b style="color:#38bdf8">${res.toFixed(dec)} ${t}</b><br><span style="font-size:12px;color:#94a3b8">${isLive ? R.live : R.off}</span>`;
   } else if (id === 5) {
     const a = val("f5-a"), t = val("f5-t");
     if (a <= 0) return;
     const fee = a * (t / 100);
-    html = `+${t}%: <b style="color:#38bdf8">${(a + fee).toFixed(2)}</b> (Fee: ${fee.toFixed(2)})<br>-${t}%: <b style="color:#f59e0b">${(a - fee).toFixed(2)}</b>`;
+    html = `+${t}%: <b style="color:#38bdf8">${(a + fee).toFixed(2)}</b> (${R.fee} ${fee.toFixed(2)})<br>-${t}%: <b style="color:#f59e0b">${(a - fee).toFixed(2)}</b>`;
   } else if (id === 6) {
     const g = val("f6-g"), p = val("f6-p"), r = val("f6-r") / 100 / 12;
     if (g <= 0 || p <= 0) return;
     let sum = 0, m = 0;
     while (sum < g && m < 600) { sum = (sum + p) * (1 + r); m++; }
-    html = `Time needed: <b style="color:#38bdf8">${m} months</b> (${(m / 12).toFixed(1)} yrs)`;
+    html = `${R.tm} <b style="color:#38bdf8">${m} ${R.mos}</b> (${(m / 12).toFixed(1)} ${R.yrs})`;
   } else if (id === 7) {
     const f = val("f7-f"), s = val("f7-s"), c = val("f7-c");
     if (f <= 0 || s <= c) return;
     const units = Math.ceil(f / (s - c));
-    html = `Break-Even Sales: <b style="color:#38bdf8">${units} units/mo</b><br>Revenue needed: <b>${(units * s).toFixed(2)}</b>`;
+    html = `${R.be} <b style="color:#38bdf8">${units} ${R.un}</b><br>${R.rev} <b>${(units * s).toFixed(2)}</b>`;
   }
   out.style.display = "block";
   out.innerHTML = html;
