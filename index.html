@@ -48,6 +48,7 @@
     <div class="box" id="mod-box"></div>
   </div>
   <script src="finance.js?v=3"></script>
+  <script src="build.js?v=1"></script>
   <script>
     const dict = {
       en: { sub: "All essential tools in one app", back: "← Back", soon: "Module ready for tools.", pay: "Payments coming soon." },
@@ -82,6 +83,8 @@
           const box = document.getElementById("mod-box");
           if (m.id === "finance" && window.renderFinanceModule) {
             box.innerHTML = window.renderFinanceModule(l);
+          } else if (m.id === "build" && window.renderBuildModule) {
+            box.innerHTML = window.renderBuildModule(l);
           } else {
             box.innerHTML = `<h2>${m.ic} ${m.t[l]}</h2><p style="color:#94a3b8;margin-top:10px">${t.soon}</p>`;
           }
