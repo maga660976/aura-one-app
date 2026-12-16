@@ -62,22 +62,21 @@ window.renderScan = function(lang) {
 window.runScanTr = async function() {
   const txt = document.getElementById("sc-tr-in").value.trim(); if (!txt) return;
   const toCode = document.getElementById("sc-tr-to").value;
-  const isRu = /[а-яА-ЯёЁ]/.test(txt), isAr = /[\u0600-\u06FF]/.test(txt);
-  const fromCode = isRu ? "ru" : (isAr ? "ar" : "en");
   const out = document.getElementById("scn-res");
   const ld = { en: "Translating...", ru: "Перевожу...", ar: "جاري الترجمة..." }[lang];
   const cp = { en: "📋 Copy", ru: "📋 Копировать", ar: "📋 نسخ" }[lang];
   out.style.display = "block"; out.innerHTML = `<span style="color:#38bdf8">${ld}</span>`;
   try {
-    const host = ["api", "mymemory", "translated", "net"].join(".");
-    const u = "https://" + host + "/get?q=" + encodeURIComponent(txt) + "&langpair=" + fromCode + "|" + toCode;
+    const host = ["translate", "googleapis", "com"].join(".");
+    const u = "https://" + host + "/translate_a/single?client=gtx&sl=auto&tl=" + toCode + "&dt=t&q=" + encodeURIComponent(txt);
     const data = await fetch(u).then(r => r.json());
-    const ans = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText : "";
+    const ans = (data && data[0]) ? data[0].map(item => item[0]).join("") : "";
     if (!ans) throw new Error();
-    out.innerHTML = `<div id="tr-out-txt">${ans.replace(/\n/g, "<br>")}</div>
+    const dir = (toCode === "ar") ? "rtl" : "ltr";
+    out.innerHTML = `<div id="tr-out-txt" dir="${dir}" style="font-size:17px;">${ans.replace(/\n/g, "<br>")}</div>
       <button class="cbtn" style="margin-top:12px;background:#334155;color:#fff;padding:8px;" onclick="navigator.clipboard.writeText(document.getElementById('tr-out-txt').innerText)">${cp}</button>`;
   } catch (e) {
-    out.innerHTML = { en: "Service temporarily busy. Try again.", ru: "Сервис временно занят. Попробуйте ещё раз.", ar: "الخدمة مشغولة مؤقتاً. حاول مرة أخرى." }[lang];
+    out.innerHTML = { en: "Translation error. Check connection.", ru: "Ошибка перевода. Проверьте интернет.", ar: "خطأ في الترجمة. تحقق من الاتصال." }[lang];
   }
 };
 
@@ -126,3 +125,4 @@ window.runScanDoc = async function(mode) {
     out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Service busy, try again.";
   } catch (e) { out.innerHTML = "Service busy, try again."; }
 };
+
