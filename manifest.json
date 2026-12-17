@@ -10,10 +10,16 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "https://github.io",
+      "src": "/aura-one-app/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/aura-one-app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
