@@ -1,3 +1,5 @@
+const GROQ_KEY = "ВСТАВЬТЕ_КЛЮЧ_GROQ_СЮДА";
+
 window.renderAI = function(lang) {
   const L = {
     en: { t: "🤖 AI Studio (7 Tools)", m: ["1. AI Chat (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: ["Ask AI...", "Describe image...", "Text to speak...", "Paste long text...", "Product to sell...", "Text to fix..."], btn: ["Ask (1 💎)", "Draw (2 💎)", "Speak", "Summarize (1 💎)", "Write (1 💎)", "Fix (1 💎)"], stop: "Stop", rec: "🎤 Start", stp: "⏹ Stop", cp: "📋 Copy" },
@@ -32,41 +34,48 @@ window.copyStt = function() { const b = document.getElementById("ai-stt"); if (b
 
 window.runAIText = async function(mode) {
   const q = document.getElementById("ai-q" + mode).value.trim(); if (!q) return;
-  if (window.spendGems && !spendGems(1)) return;
-  const out = document.getElementById("ai-res"); out.style.display = "block"; out.innerHTML = "<span style='color:#38bdf8'>Working...</span>";
+  const out = document.getElementById("ai-res"); out.style.display = "block";
+  if (!GROQ_KEY || GROQ_KEY.startsWith("ВСТАВЬТЕ")) {
+    out.innerHTML = "<span style='color:#f59e0b'>Вставьте бесплатный API-ключ Groq в первую строку файла ai.js (https://groq.com)</span>";
+    return;
+  }
+  out.innerHTML = "<span style='color:#38bdf8'>Думаю...</span>";
   const prompts = {
     en: { 1: "Answer clearly in English:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
-    ru: { 1: "Отвечай грамотно на русском языке:", 5: "Сделай выжимку из 5 пунктов на русском:", 6: "Напиши продающее объявление на русском:", 7: "Исправь ошибки на русском:" },
-    ar: { 1: "أجب بالعربية:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً:", 7: "صحح الأخطاء:" }
+    ru: { 1: "Отвечай грамотно, кратко и по делу на русском языке:", 5: "Сделай выжимку из 5 главных пунктов на русском языке:", 6: "Напиши продающее объявление на русском языке:", 7: "Исправь ошибки и улучши текст на русском языке:" },
+    ar: { 1: "أجب بوضوح بالعربية:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً تسويقياً:", 7: "صحح الأخطاء اللغوية:" }
   }[lang];
   try {
-    const u = "https://" + ["text", "pollinations", "ai"].join(".") + "/" + encodeURIComponent(prompts[mode] + "\n" + q) + "?model=openai";
-    const ans = await fetch(u).then(r => r.text());
-    out.innerHTML = (ans && !ans.trim().startsWith("{")) ? ans.replace(/\n/g, "<br>") : "Service busy, try again.";
-  } catch (e) { out.innerHTML = "Service busy, try again."; }
+    const api = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
+    const res = await fetch(api, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + GROQ_KEY },
+      body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
+    }).then(r => r.json());
+    const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
+    if (!ans) throw new Error();
+    if (window.spendGems) spendGems(1);
+    out.innerHTML = ans.replace(/\n/g, "<br>");
+  } catch (e) {
+    out.innerHTML = "<span style='color:#ef4444'>Ошибка ключа или сети. Проверьте ключ Groq.</span>";
+  }
 };
 
 window.runAIImg = async function(charge) {
   const raw = document.getElementById("ai-p").value.trim(); if (!raw) return;
   if (charge && window.spendGems && !spendGems(2)) return;
-  const out = document.getElementById("ai-res");
-  const ld = { en: "Drawing image (5-10 sec)...", ru: "Рисую картинку (5-10 сек)...", ar: "جاري رسم الصورة..." }[lang];
-  const retry = { en: "🔄 Retry Free (if busy)", ru: "🔄 Обновить бесплатно (если сервер занят)", ar: "🔄 إعادة المحاولة مجاناً" }[lang];
-  out.style.display = "block";
-  out.innerHTML = "<div id='img-ld' style='color:#38bdf8;margin-bottom:8px;'>" + ld + "</div>";
-
+  const out = document.getElementById("ai-res"); out.style.display = "block";
+  out.innerHTML = "<div id='img-ld' style='color:#38bdf8;margin-bottom:8px;'>Рисую...</div>";
   let enPrompt = raw;
   try {
     const trU = "https://" + ["translate", "googleapis", "com"].join(".") + "/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=" + encodeURIComponent(raw);
     const trD = await fetch(trU).then(r => r.json());
     if (trD && trD[0]) enPrompt = trD[0].map(x => x[0]).join("");
   } catch (e) {}
-
   const seed = Math.floor(Math.random() * 999999);
-  const imgUrl = "https://" + ["image", "pollinations", "ai"].join(".") + "/prompt/" + encodeURIComponent(enPrompt + ", realistic high quality photo") + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
-  out.innerHTML = "<div id='img-ld' style='color:#38bdf8;margin-bottom:8px;'>" + ld + "</div>" +
-    "<img src='" + imgUrl + "' style='width:100%;border-radius:12px;display:none;' onload=\"this.style.display='block';document.getElementById('img-ld').style.display='none';\" />" +
-    "<button class='cbtn' style='margin-top:10px;background:#334155;color:#fff;padding:8px;font-size:14px;' onclick='runAIImg(false)'>" + retry + "</button>";
+  const imgUrl = "https://" + ["image", "pollinations", "ai"].join(".") + "/prompt/" + encodeURIComponent(enPrompt) + "?width=768&height=768&model=flux&nologo=true&seed=" + seed;
+  out.innerHTML = "<div id='img-ld' style='color:#38bdf8;margin-bottom:8px;'>Рисую...</div>" +
+    "<img src='" + imgUrl + "' style='width:100%;border-radius:12px;display:none;' onload=\"this.style.display='block';document.getElementById('img-ld').style.display='none';\" />";
 };
 
 window.runAITts = function() {
