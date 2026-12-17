@@ -1,75 +1,27 @@
 <!DOCTYPE html>
 <html>
-<body style="background:#000;color:#fff;text-align:center;font-family:sans-serif;padding:20px;">
-  <h3 style="color:#38bdf8;">Демонстрационный GIF (640×360) для @BotFather</h3>
-  <canvas id="cv" width="640" height="360" style="width:100%;max-width:340px;border-radius:12px;border:1px solid #334155;"></canvas>
+<body style="background:#000;color:#fff;text-align:center;font-family:sans-serif;padding:30px;">
+  <h3 style="color:#38bdf8;">Иконка 512×512 для Android (icon-512.png)</h3>
+  <canvas id="c" width="512" height="512" style="width:220px;height:220px;border-radius:24px;"></canvas>
   <br><br>
-  <button id="btn" onclick="makeGif()" style="background:#f59e0b;color:#0f172a;border:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;">🎬 Создать и скачать GIF (640×360)</button>
-  <div id="st" style="margin-top:12px;color:#38bdf8;font-size:14px;"></div>
+  <a id="dl" download="icon-512.png" style="background:#38bdf8;color:#0f172a;padding:15px 30px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;display:inline-block;">📥 Скачать icon-512.png</a>
   <script>
-    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-    const slides = [
-      { ic: "🤖", t: "AI Studio & Voice", s: "Chat, Images, Speech-to-Text" },
-      { ic: "💰", t: "Finance & Crypto", s: "7 Calculators & Live Market Rates" },
-      { ic: "🏗️", t: "Construction & Auto", s: "Materials, Area, OBD-II Diagnostics" },
-      { ic: "🧭", t: "Prayer, Qibla & Cosmos", s: "Worldwide GPS, Moon & ISS Tracker" },
-      { ic: "📄", t: "Translator & Study", s: "8 Languages, OCR Photo Scan, Tutor" }
-    ];
-    let step = 0;
-    function drawFrame(idx) {
-      const bg = ctx.createLinearGradient(0,0,640,360);
-      bg.addColorStop(0,'#0f172a'); bg.addColorStop(1,'#1e293b');
-      ctx.fillStyle = bg; ctx.fillRect(0,0,640,360);
-
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
-      ctx.strokeRect(18,18,604,324);
-
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText('AURA ONE', 42, 62);
-      ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText('EN • RU • AR', 598, 60);
-
-      const sl = slides[idx % slides.length];
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(42, 95, 556, 210);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-      ctx.strokeRect(42, 95, 556, 210);
-
-      ctx.textAlign = 'center'; ctx.font = '54px sans-serif';
-      ctx.fillText(sl.ic, 320, 165);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(sl.t, 320, 215);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '19px sans-serif';
-      ctx.fillText(sl.s, 320, 252);
-
-      for (let i = 0; i < slides.length; i++) {
-        ctx.fillStyle = (i === idx % slides.length) ? '#38bdf8' : '#334155';
-        ctx.beginPath(); ctx.arc(280 + i*20, 285, 5, 0, Math.PI*2); ctx.fill();
-      }
-    }
-    drawFrame(0);
-    setInterval(() => { step++; drawFrame(step); }, 1000);
-
-    async function makeGif() {
-      const st = document.getElementById('st');
-      st.textContent = "Генерация GIF (3 секунды)...";
-      const s = document.createElement('script');
-      const host = ["cdn", "jsdelivr", "net"].join(".");
-      s.src = "https://" + host + "/npm/gifshot@0.4.5/dist/gifshot.min.js";
-      s.onload = () => {
-        const imgs = [];
-        for (let i = 0; i < slides.length; i++) { drawFrame(i); imgs.push(cv.toDataURL('image/png')); }
-        window.gifshot.createGIF({ images: imgs, gifWidth: 640, gifHeight: 360, interval: 0.9, numFrames: 5 }, (obj) => {
-          if (!obj.error) {
-            const a = document.createElement('a');
-            a.href = obj.image; a.download = 'aura-demo-640x360.gif';
-            document.body.appendChild(a); a.click(); a.remove();
-            st.textContent = "✅ Готово! Файл aura-demo-640x360.gif скачан.";
-          } else { st.textContent = "Ошибка сборки GIF."; }
-        });
-      };
-      document.head.appendChild(s);
-    }
+    const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0,512,512);
+    const g = ctx.createLinearGradient(80,80,432,432);
+    g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#f59e0b');
+    ctx.strokeStyle = g; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.arc(256,256,190,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(256,120); ctx.lineTo(355,360); ctx.lineTo(308,360);
+    ctx.lineTo(286,302); ctx.lineTo(226,302); ctx.lineTo(204,360);
+    ctx.lineTo(157,360); ctx.closePath();
+    ctx.moveTo(256,190); ctx.lineTo(238,262); ctx.lineTo(274,262); ctx.closePath();
+    ctx.fill('evenodd');
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(256,92,12,0,Math.PI*2); ctx.fill();
+    document.getElementById('dl').href = cv.toDataURL('image/png');
   </script>
 </body>
 </html>
