@@ -1,35 +1,48 @@
 <!DOCTYPE html>
 <html>
 <body style="background:#000;color:#fff;text-align:center;font-family:sans-serif;padding:20px;">
-  <canvas id="c" width="1024" height="1024" style="width:280px;height:280px;border-radius:50%;box-shadow:0 0 30px #38bdf866;"></canvas>
+  <h3 style="color:#38bdf8;">1. Баннер 640×360 для Mini App (/newapp)</h3>
+  <canvas id="c2" width="640" height="360" style="width:100%;max-width:340px;border-radius:12px;border:1px solid #334155;"></canvas>
   <br><br>
-  <a id="dl" download="aura-logo.png" style="background:#38bdf8;color:#0f172a;padding:15px 30px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;display:inline-block;">📥 Скачать PNG для бота</a>
+  <a id="dl2" download="aura-banner-640x360.png" style="background:#22c55e;color:#0f172a;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:bold;display:inline-block;">📥 Скачать 640×360 PNG</a>
+  <hr style="border-color:#334155;margin:24px 0;">
+  <h3 style="color:#f59e0b;">2. Круглая аватарка 1024×1024 для бота</h3>
+  <canvas id="c" width="1024" height="1024" style="width:180px;height:180px;border-radius:50%;"></canvas>
+  <br><br>
+  <a id="dl" download="aura-avatar.png" style="background:#38bdf8;color:#0f172a;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:bold;display:inline-block;">📥 Скачать Аватар PNG</a>
   <script>
+    function drawLogo(ctx, cx, cy, scale) {
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
+      const g2 = ctx.createLinearGradient(-350,-350,350,350);
+      g2.addColorStop(0,'#38bdf8'); g2.addColorStop(1,'#f59e0b');
+      ctx.strokeStyle = g2; ctx.lineWidth = 36;
+      ctx.beginPath(); ctx.arc(0,0,380,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(0,-272); ctx.lineTo(198,208); ctx.lineTo(103,208);
+      ctx.lineTo(60,93); ctx.lineTo(-60,93); ctx.lineTo(-103,208);
+      ctx.lineTo(-198,208); ctx.closePath();
+      ctx.moveTo(0,-132); ctx.lineTo(-36,13); ctx.lineTo(36,13); ctx.closePath();
+      ctx.fill('evenodd');
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(0,-327,22,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
     const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-    const g1 = ctx.createRadialGradient(512,512,50,512,512,512);
-    g1.addColorStop(0,'#1e293b'); g1.addColorStop(1,'#0f172a');
-    ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(512,512,512,0,Math.PI*2); ctx.fill();
-
-    const g2 = ctx.createLinearGradient(150,150,874,874);
-    g2.addColorStop(0,'#38bdf8'); g2.addColorStop(1,'#f59e0b');
-    ctx.strokeStyle = g2; ctx.lineWidth = 36;
-    ctx.beginPath(); ctx.arc(512,512,380,0,Math.PI*2); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(56,189,248,0.3)'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(512,512,310,0,Math.PI*2); ctx.stroke();
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(512,240); ctx.lineTo(710,720); ctx.lineTo(615,720);
-    ctx.lineTo(572,605); ctx.lineTo(452,605); ctx.lineTo(409,720);
-    ctx.lineTo(314,720); ctx.closePath();
-    ctx.moveTo(512,380); ctx.lineTo(476,525); ctx.lineTo(548,525); ctx.closePath();
-    ctx.fill('evenodd');
-
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath(); ctx.arc(512,185,22,0,Math.PI*2); ctx.fill();
-
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0,1024,1024);
+    drawLogo(ctx, 512, 512, 1);
     document.getElementById('dl').href = cv.toDataURL('image/png');
+
+    const cv2 = document.getElementById('c2'), ctx2 = cv2.getContext('2d');
+    const bg = ctx2.createLinearGradient(0,0,640,360);
+    bg.addColorStop(0,'#0f172a'); bg.addColorStop(1,'#1e293b');
+    ctx2.fillStyle = bg; ctx2.fillRect(0,0,640,360);
+    drawLogo(ctx2, 180, 180, 0.28);
+    ctx2.fillStyle = '#38bdf8'; ctx2.font = 'bold 44px sans-serif';
+    ctx2.fillText('AURA ONE', 310, 175);
+    ctx2.fillStyle = '#94a3b8'; ctx2.font = '20px sans-serif';
+    ctx2.fillText('12-in-1 SuperApp & AI', 312, 215);
+    document.getElementById('dl2').href = cv2.toDataURL('image/png');
   </script>
 </body>
 </html>
