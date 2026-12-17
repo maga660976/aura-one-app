@@ -1,4 +1,4 @@
-const GROQ_KEY = "ВСТАВЬТЕ_КЛЮЧ_GROQ_СЮДА";
+const GROQ_KEY = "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";
 
 window.renderAI = function(lang) {
   const L = {
