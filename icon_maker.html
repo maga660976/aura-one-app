@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<body style="background:#000;color:#fff;text-align:center;font-family:sans-serif;padding:30px;">
+  <h3 style="color:#38bdf8;">Иконка 512×512 для Android</h3>
+  <canvas id="c" width="512" height="512" style="width:220px;height:220px;border-radius:24px;"></canvas>
+  <br><br>
+  <a id="dl" download="icon-512.png" style="background:#38bdf8;color:#0f172a;padding:15px 30px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;display:inline-block;">📥 Скачать icon-512.png</a>
+  <script>
+    const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0,512,512);
+    const g = ctx.createLinearGradient(80,80,432,432);
+    g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#f59e0b');
+    ctx.strokeStyle = g; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.arc(256,256,190,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(256,120); ctx.lineTo(355,360); ctx.lineTo(308,360);
+    ctx.lineTo(286,302); ctx.lineTo(226,302); ctx.lineTo(204,360);
+    ctx.lineTo(157,360); ctx.closePath();
+    ctx.moveTo(256,190); ctx.lineTo(238,262); ctx.lineTo(274,262); ctx.closePath();
+    ctx.fill('evenodd');
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(256,92,12,0,Math.PI*2); ctx.fill();
+    document.getElementById('dl').href = cv.toDataURL('image/png');
+  </script>
+</body>
+</html>
