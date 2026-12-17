@@ -81,6 +81,26 @@ window.openWalletModal = function(lang) {
 window.swPayMeth = function(v) { for (let i = 1; i <= 4; i++) document.getElementById("pm-" + i).style.display = (i == v) ? "block" : "none"; };
 window.goBotPay = function(m) { window.location.href = ["https:/", "t.me", PAY_CFG.botUser].join("/") + "?start=pay_" + m + "_" + document.getElementById("pay-pkg").value; };
 window.applyPromo = function() {
+  const code = document.getElementById("promo-in").value.trim().toUpperCase();
+  const codes = { "AURA100": 100, "AURA500": 500, "AURAVIP": 2000 };
+  const msg = document.getElementById("promo-msg");
+  const used = JSON.parse(localStorage.getItem("aura_used_codes") || "[]");
+  if (!codes[code]) {
+    msg.innerHTML = "<span style='color:#ef4444'>" + { en: "Invalid code", ru: "Неверный код", ar: "كود غير صحيح" }[lang] + "</span>";
+    return;
+  }
+  if (used.includes(code)) {
+    msg.innerHTML = "<span style='color:#f59e0b'>" + { en: "Code already used", ru: "Этот код уже активирован", ar: "تم استخدام هذا الكود مسبقاً" }[lang] + "</span>";
+    return;
+  }
+  used.push(code);
+  localStorage.setItem("aura_used_codes", JSON.stringify(used));
+  const cur = (parseInt(localStorage.getItem("aura_gems"), 10) || 0) + codes[code];
+  localStorage.setItem("aura_gems", String(cur));
+  document.getElementById("wallet-btn").textContent = "💎 " + cur;
+  openWalletModal(lang);
+};
+
   const code = document.getElementById("promo-in").value.trim().toUpperCase(), codes = { "AURA100": 100, "AURA500": 500, "AURAVIP": 2000 };
   if (!codes[code]) { document.getElementById("promo-msg").innerHTML = "<span style='color:#ef4444'>Invalid code</span>"; return; }
   const cur = parseInt(localStorage.getItem("aura_gems") || "10") + codes[code];
