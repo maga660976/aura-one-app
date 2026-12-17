@@ -3,40 +3,45 @@ let qiblaAngle = 0;
 window.renderQibla = function(lang) {
   const L = {
     en: {
-      t: "🕌 Islamic Center (9 Tools)",
-      m: ["1. Prayer Times (GPS & Cities)", "2. Live Qibla Compass", "3. Holy Quran & Audio Reciters", "4. Hijri Calendar & Islamic Dates", "5. Zakat Calculator (2.5%)", "6. Fortress of the Muslim (Azkar)", "7. 99 Names of Allah", "8. Hadiths & Digital Tasbih", "9. Islamic Greeting Cards"],
-      gps: "📍 Detect My GPS", cityPh: "City (Mecca, Cairo, Riyadh, Moscow)...", btnCity: "Show",
-      reciters: ["Mishary Rashid Alafasy", "Abdul Basit Abdus Samad", "Maher Al Muaiqly"],
+      t: "🕌 Islamic Center", backMenu: "← All 9 Sections",
+      tiles: [["🕌","Prayer Times"],["🧭","Live Qibla"],["📖","Holy Quran"],["📅","Hijri Calendar"],["💰","Zakat 2.5%"],["🤲","Azkar"],["✨","99 Names"],["📿","Hadith & Tasbih"],["💌","Eid Cards"]],
+      gps: "📍 Detect My GPS", cityPh: "City (Mecca, Cairo, Riyadh)...", btnCity: "Show",
+      reciters: ["Mishary Rashid Alafasy", "Abdul Basit Abdus Samad (Mujawwad)", "Maher Al Muaiqly"],
       zkCash: "Cash & Bank Savings", zkGold: "Gold & Silver Value", zkTrade: "Business Goods Value", zkDebt: "Debts to Subtract", zkNisab: "Current Nisab Threshold", zkBtn: "Calculate Zakat (2.5%)",
       hadithBtn: "Next Hadith ➔", reset: "Reset"
     },
     ru: {
-      t: "🕌 Исламский центр (9 разделов)",
-      m: ["1. Время намаза (GPS и Города)", "2. Живой компас Киблы", "3. Священный Коран и Чтецы", "4. Исламский календарь Хиджры", "5. Калькулятор Закята (2.5%)", "6. Крепость мусульманина (Азкары)", "7. 99 Прекрасных Имён Аллаха", "8. Хадисы и Электронный Тасбих", "9. Исламские поздравительные открытки"],
-      gps: "📍 Определить по GPS", cityPh: "Город (Мекка, Каир, Махачкала, Москва)...", btnCity: "Найти",
-      reciters: ["Мишари Рашид аль-Афаси", "Абдул-Басит Абдус-Самад", "Махер аль-Муайкли"],
+      t: "🕌 Исламский центр", backMenu: "← Все 9 разделов",
+      tiles: [["🕌","Время намаза"],["🧭","Живая Кибла"],["📖","Коран и Чтецы"],["📅","Календарь Хиджры"],["💰","Расчёт Закята"],["🤲","Азкары"],["✨","99 Имён Аллаха"],["📿","Хадисы и Тасбих"],["💌","Открытки"]],
+      gps: "📍 Определить по GPS", cityPh: "Город (Мекка, Каир, Махачкала)...", btnCity: "Найти",
+      reciters: ["Мишари Рашид аль-Афаси", "Абдул-Басит Абдус-Самад (Муджаввад)", "Махер аль-Муайкли"],
       zkCash: "Наличные и деньги на счетах", zkGold: "Стоимость золота и серебра", zkTrade: "Стоимость товаров для торговли", zkDebt: "Долги (вычитаются)", zkNisab: "Текущий порог Нисаба", zkBtn: "Рассчитать Закят (2.5%)",
       hadithBtn: "Следующий хадис ➔", reset: "Сбросить"
     },
     ar: {
-      t: "🕌 المركز الإسلامي الشامل (9 أقسام)",
-      m: ["1. مواقيت الصلاة (GPS والمدن)", "2. بوصلة القبلة الحية", "3. القرآن الكريم والقراء (صوت)", "4. التقويم الهجري والمناسبات", "5. حاسبة الزكاة الشرعية (2.5%)", "6. حصن المسلم (أذكار الصباح والمساء)", "7. أسماء الله الحسنى", "8. الأحاديث والمسبحة الإلكترونية", "9. بطاقات التهنئة الإسلامية"],
+      t: "🕌 المركز الإسلامي", backMenu: "كل الأقسام (9) →",
+      tiles: [["🕌","مواقيت الصلاة"],["🧭","بوصلة القبلة"],["📖","القرآن الكريم"],["📅","التقويم الهجري"],["💰","حاسبة الزكاة"],["🤲","حصن المسلم"],["✨","أسماء الله الحسنى"],["📿","أحاديث ومسبحة"],["💌","بطاقات تهنئة"]],
       gps: "📍 تحديد موقعي GPS", cityPh: "المدينة (مكة، القاهرة، الرياض)...", btnCity: "عرض",
-      reciters: ["مشاري راشد العفاسي", "عبد الباسط عبد الصمد", "ماهر المعيقلي"],
+      reciters: ["مشاري راشد العفاسي", "عبد الباسط عبد الصمد (مجود)", "ماهر المعيقلي"],
       zkCash: "النقد والمدخرات البنكية", zkGold: "قيمة الذهب والفضة", zkTrade: "عروض التجارة والبضائع", zkDebt: "الديون المستحقة عليك", zkNisab: "نصاب الزكاة الحالي", zkBtn: "احسب الزكاة (2.5%)",
       hadithBtn: "الحديث التالي ➔", reset: "تصفير"
     }
   }[lang];
 
-  const opts = L.m.map((n, i) => "<option value='" + (i + 1) + "'>" + n + "</option>").join("");
+  const gridHtml = L.tiles.map((item, i) =>
+    "<div onclick='openIslCard(" + (i + 1) + ")' style='background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;'>" +
+    "<div style='font-size:28px;margin-bottom:6px;'>" + item[0] + "</div>" +
+    "<div style='font-size:14px;font-weight:700;color:#f8fafc;line-height:1.2;'>" + item[1] + "</div></div>"
+  ).join("");
+
   const recOpts = L.reciters.map((r, i) => "<option value='" + i + "'>" + r + "</option>").join("");
+  setTimeout(() => { initQuranList(lang); renderHijriCal(lang); renderAzkar(lang); renderNames99(lang); showHadith(lang, 0); }, 50);
 
-  setTimeout(() => { initQuranList(lang); renderHijriCal(lang); renderAzkar(lang); renderNames99(lang); showHadith(lang, 0); if (window.drawIslamicCard) drawIslamicCard(lang); }, 50);
+  return "<h2 style='margin-bottom:14px;font-size:22px;'>" + L.t + "</h2>" +
+    "<div id='isl-grid' style='display:grid;grid-template-columns:repeat(3,1fr);gap:10px;'>" + gridHtml + "</div>" +
+    "<button id='isl-back-btn' class='cbtn' style='display:none;background:#334155;color:#fff;margin-bottom:14px;padding:10px;font-size:15px;' onclick='backIslGrid()'>" + L.backMenu + "</button>" +
 
-  return "<h2 style='margin-bottom:12px;font-size:21px;'>" + L.t + "</h2>" +
-    "<select class='inp' style='border-color:#38bdf8;font-weight:700;' onchange=\"swIslamicTab(this.value)\">" + opts + "</select>" +
-
-    "<div id='isl-1'>" +
+    "<div id='isl-1' style='display:none'>" +
       "<button class='cbtn' style='background:#22c55e;margin-bottom:10px;' onclick='loadPrayerGPS()'>" + L.gps + "</button>" +
       "<div style='display:flex;gap:8px;'><input id='isl-city' class='inp' style='margin:0;' placeholder='" + L.cityPh + "'><button class='cbtn' style='width:auto;padding:0 16px;' onclick='loadPrayerCity()'>" + L.btnCity + "</button></div>" +
       "<div id='isl-p-res' class='resbox' style='display:block;margin-top:12px;'></div>" +
@@ -56,7 +61,7 @@ window.renderQibla = function(lang) {
       "<select id='qr-reciter' class='inp' onchange='playSurahAudio()'>" + recOpts + "</select>" +
       "<select id='qr-surah' class='inp' style='border-color:#f59e0b;' onchange='loadSurahText()'></select>" +
       "<audio id='qr-audio' controls style='width:100%;margin-bottom:12px;border-radius:10px;'></audio>" +
-      "<div id='qr-text' class='resbox' style='display:block;max-height:360px;overflow-y:auto;'></div>" +
+      "<div id='qr-text' class='resbox' style='display:block;max-height:380px;overflow-y:auto;'></div>" +
     "</div>" +
 
     "<div id='isl-4' style='display:none'><div id='hijri-box' class='resbox' style='display:block;margin-top:0;'></div></div>" +
@@ -85,13 +90,24 @@ window.renderQibla = function(lang) {
 
     "<div id='isl-9' style='display:none'>" + (window.renderEidCards ? renderEidCards(lang) : "") + "</div>";
 };
-window.swIslamicTab = function(v) {
+window.openIslCard = function(v) {
+  document.getElementById("isl-grid").style.display = "none";
+  document.getElementById("isl-back-btn").style.display = "block";
   for (let i = 1; i <= 9; i++) {
     const el = document.getElementById("isl-" + i);
     if (el) el.style.display = (i == v) ? "block" : "none";
   }
   if (v == 1 && !document.getElementById("isl-p-res").innerHTML) loadPrayerCity("Mecca");
   if (v == 9 && window.drawIslamicCard) drawIslamicCard(lang);
+};
+
+window.backIslGrid = function() {
+  for (let i = 1; i <= 9; i++) {
+    const el = document.getElementById("isl-" + i);
+    if (el) el.style.display = "none";
+  }
+  document.getElementById("isl-back-btn").style.display = "none";
+  document.getElementById("isl-grid").style.display = "grid";
 };
 
 function calcQiblaBearing(lat, lon) {
@@ -207,9 +223,9 @@ window.loadSurahText = async function() {
     if (d && d.data && d.data.length >= 2) {
       const arAyahs = d.data[0].ayahs, trAyahs = d.data[1].ayahs;
       box.innerHTML = arAyahs.map((a, i) =>
-        "<div style='padding:10px 0;border-bottom:1px solid #1e293b;'>" +
-        "<div style='font-size:22px;text-align:right;color:#f8fafc;line-height:1.8;margin-bottom:6px;'>" + a.text + " <span style='color:#f59e0b;font-size:15px;'>(" + a.numberInSurah + ")</span></div>" +
-        (lang !== "ar" ? "<div style='font-size:15px;color:#cbd5e1;line-height:1.5;'>" + trAyahs[i].text + "</div>" : "") + "</div>"
+        "<div style='padding:14px 0;border-bottom:1px solid #1e293b;'>" +
+        "<div style='font-family:\"Amiri Quran\",serif;font-size:28px;text-align:right;color:#fde68a;line-height:2.2;margin-bottom:8px;direction:rtl;'>" + a.text + " <span style='color:#38bdf8;font-size:18px;font-family:sans-serif;'>﴿" + a.numberInSurah + "﴾</span></div>" +
+        (lang !== "ar" ? "<div style='font-size:16px;color:#e2e8f0;line-height:1.55;'>" + trAyahs[i].text + "</div>" : "") + "</div>"
       ).join("");
     }
   } catch (e) { box.innerHTML = "Error loading surah."; }
@@ -220,7 +236,7 @@ window.playSurahAudio = function() {
   const rec = document.getElementById("qr-reciter").value;
   const servers = [
     "https://" + ["server8", "mp3quran", "net"].join(".") + "/afs/" + num + ".mp3",
-    "https://" + ["server7", "mp3quran", "net"].join(".") + "/basit/" + num + ".mp3",
+    "https://" + ["server7", "mp3quran", "net"].join(".") + "/basit/Almusshaf-Al-Mojawwad/" + num + ".mp3",
     "https://" + ["server12", "mp3quran", "net"].join(".") + "/maher/" + num + ".mp3"
   ];
   const au = document.getElementById("qr-audio");
