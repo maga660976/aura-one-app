@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<body style="background:#000;color:#fff;text-align:center;font-family:sans-serif;padding:20px;">
+  <canvas id="c" width="1024" height="1024" style="width:280px;height:280px;border-radius:50%;box-shadow:0 0 30px #38bdf866;"></canvas>
+  <br><br>
+  <a id="dl" download="aura-logo.png" style="background:#38bdf8;color:#0f172a;padding:15px 30px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;display:inline-block;">📥 Скачать PNG для бота</a>
+  <script>
+    const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+    const g1 = ctx.createRadialGradient(512,512,50,512,512,512);
+    g1.addColorStop(0,'#1e293b'); g1.addColorStop(1,'#0f172a');
+    ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(512,512,512,0,Math.PI*2); ctx.fill();
+
+    const g2 = ctx.createLinearGradient(150,150,874,874);
+    g2.addColorStop(0,'#38bdf8'); g2.addColorStop(1,'#f59e0b');
+    ctx.strokeStyle = g2; ctx.lineWidth = 36;
+    ctx.beginPath(); ctx.arc(512,512,380,0,Math.PI*2); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(56,189,248,0.3)'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(512,512,310,0,Math.PI*2); ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(512,240); ctx.lineTo(710,720); ctx.lineTo(615,720);
+    ctx.lineTo(572,605); ctx.lineTo(452,605); ctx.lineTo(409,720);
+    ctx.lineTo(314,720); ctx.closePath();
+    ctx.moveTo(512,380); ctx.lineTo(476,525); ctx.lineTo(548,525); ctx.closePath();
+    ctx.fill('evenodd');
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(512,185,22,0,Math.PI*2); ctx.fill();
+
+    document.getElementById('dl').href = cv.toDataURL('image/png');
+  </script>
+</body>
+</html>
