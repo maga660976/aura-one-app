@@ -46,6 +46,21 @@ let activeMod = null;
 const inp = (id, ph) => `<input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}">`;
 const btn = (fn) => `<button class="cbtn" onclick="${fn}">${dict[lang].calc}</button>`;
 const val = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+window.getGems = function() {
+  const raw = localStorage.getItem("aura_gems");
+  if (raw === null) { localStorage.setItem("aura_gems", "10"); return 10; }
+  return Math.max(0, parseInt(raw, 10) || 0);
+};
+window.takeGems = function(cost) {
+  const cur = getGems();
+  if (cur < cost) { if (window.openWalletModal) openWalletModal(lang); return false; }
+  const next = cur - cost;
+  localStorage.setItem("aura_gems", String(next));
+  const badge = document.getElementById("wallet-btn");
+  if (badge) badge.textContent = "💎 " + next;
+  return true;
+};
 function renderFin() {
   const L = dict[lang], opts = L.finM.map((n, i) => `<option value="${i+1}">${n}</option>`).join("");
   const curs = ["USD","EUR","RUB","EGP","SAR","AED","USDT","TON","BTC"].map(c => `<option value="${c}">${c}</option>`).join("");
@@ -117,5 +132,5 @@ document.getElementById("b-ru").onclick = () => setLang("ru");
 document.getElementById("b-ar").onclick = () => setLang("ar");
 document.getElementById("back-txt").onclick = () => { activeMod = null; document.getElementById("mod-screen").style.display="none"; document.getElementById("home").style.display="block"; };
 document.getElementById("wallet-btn").onclick = () => { if(window.openWalletModal) openWalletModal(lang); };
-document.getElementById("wallet-btn").textContent = "💎 " + (localStorage.getItem("aura_gems") || "10");
+document.getElementById("wallet-btn").textContent = "💎 " + getGems();
 setLang(lang);
