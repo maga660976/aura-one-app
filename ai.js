@@ -1,5 +1,3 @@
-const GROQ_KEY = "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;
-
 window.renderAI = function(lang) {
   const L = {
     en: { t: "🤖 AI Studio", m: ["1. AI Chat & Voice (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: "Type or tap 🎤...", btn: "Send", mic: "🎤", wiki: "📖 More on Wikipedia" },
@@ -92,7 +90,7 @@ window.renderAI = function(lang) {
       out.style.display = "block";
       out.textContent = "Ищу точные данные и думаю...";
 
-      const key = (typeof GROQ_KEY !== "undefined" ? GROQ_KEY : "").trim();
+      const key = (window.AURA_GROQ_KEY || "").trim();
       const wiki = (mode === 1 && window.fetchWikiFact) ? await fetchWikiFact(q, lang) : null;
       const sysMap = {
         en: { 1: "Answer accurately in English using the reference if relevant:", 4: "Clean up this voice transcript:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
@@ -110,7 +108,7 @@ window.renderAI = function(lang) {
           body: JSON.stringify({ model: modelId, temperature: 0.2, messages: [{ role: "system", content: sysMap[mode] || sysMap[1] }, { role: "user", content: wiki ? (q + "\n\n" + wiki.text) : q }] })
         }).then(r => r.json());
         const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
-        out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Ошибка ответа ИИ.";
+        out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Ошибка ответа ИИ. Проверьте ключ Groq в index.html.";
         if (wiki && wiki.url) {
           const wrap = document.createElement("div");
           wrap.style.cssText = "margin-top:14px;padding-top:10px;border-top:1px solid #334155;";
