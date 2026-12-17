@@ -18,7 +18,6 @@ window.renderAI = function(lang) {
     "<div id='ait-7' style='display:none'><textarea id='ai-q7' class='inp' rows='3' placeholder='" + L.ph[5] + "'></textarea><button class='cbtn' onclick='runAIText(7)'>" + L.btn[5] + "</button></div>" +
     "<div id='ai-res' class='resbox'></div>";
 };
-
 let sttRec = null;
 window.startStt = function() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById("ai-res");
@@ -32,6 +31,16 @@ window.startStt = function() {
 };
 window.stopStt = function() { if (sttRec) { sttRec.stop(); sttRec = null; } };
 window.copyStt = function() { const b = document.getElementById("ai-stt"); if (b.value) navigator.clipboard.writeText(b.value); };
+
+let cachedGroqModel = "";
+async function getGroqModel(key) {
+  if (cachedGroqModel) return cachedGroqModel;
+  const u = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models";
+  const d = await fetch(u, { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
+  const list = (d && d.data) ? d.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai")) : [];
+  cachedGroqModel = list.find(id => id.includes("llama") && id.includes("70b")) || list.find(id => id.includes("llama") || id.includes("qwen") || id.includes("gemma") || id.includes("gpt")) || list[0] || "llama-3.1-8b-instant";
+  return cachedGroqModel;
+}
 
 window.runAIText = async function(mode) {
   const q = document.getElementById("ai-q" + mode).value.trim(); if (!q) return;
@@ -48,11 +57,12 @@ window.runAIText = async function(mode) {
     ar: { 1: "أجب بوضوح بالعربية:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً تسويقياً:", 7: "صحح الأخطاء اللغوية:" }
   }[lang];
   try {
+    const modelId = await getGroqModel(key);
     const api = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
     const res = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
+      body: JSON.stringify({ model: modelId, messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
     }).then(r => r.json());
     if (res && res.error) {
       out.innerHTML = "<span style='color:#ef4444'>Groq: " + res.error.message + "</span>";
@@ -63,7 +73,7 @@ window.runAIText = async function(mode) {
     if (window.spendGems) spendGems(1);
     out.innerHTML = ans.replace(/\n/g, "<br>");
   } catch (e) {
-    out.innerHTML = "<span style='color:#ef4444'>Ошибка сети: " + (e.message || "проверьте интернет или VPN") + "</span>";
+    out.innerHTML = "<span style='color:#ef4444'>Ошибка сети: " + (e.message || "проверьте интернет") + "</span>";
   }
 };
 
