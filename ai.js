@@ -7,10 +7,10 @@ window.renderAI = function(lang) {
     ar: { t: "🤖 استوديو الذكاء (7 أدوات)", m: ["1. محادثة صوتية ونصية (1 💎)", "2. توليد الصور (2 💎)", "3. النص لصوت (مجاني)", "4. الصوت لنص (مجاني)", "5. تلخيص (1 💎)", "6. إعلانات (1 💎)", "7. تصحيح (1 💎)"], ph: ["اكتب أو اضغط 🎤 للتحدث...", "صف الصورة...", "النص...", "النص الطويل...", "المنتج...", "النص للتصحيح..."], btn: ["إرسال (1 💎)", "رسم (2 💎)", "نطق", "تلخيص (1 💎)", "كتابة (1 💎)", "تصحيح (1 💎)"], stop: "إيقاف", rec: "🎤 تسجيل", stp: "⏹ إيقاف", cp: "📋 نسخ" }
   }[lang];
   const opts = L.m.map((n, i) => "<option value='" + (i+1) + "'>" + n + "</option>").join("");
-  return "<h2 style='margin-bottom:12px;font-size:19px;'>" + L.t + "</h2>" +
+  return "<h2 style='margin-bottom:14px;font-size:22px;'>" + L.t + "</h2>" +
     "<select class='inp' style='border-color:#38bdf8;font-weight:700;' onchange=\"swTab('ait-',7,this.value,'ai-res')\">" + opts + "</select>" +
     "<div id='ait-1'><textarea id='ai-q1' class='inp' rows='3' placeholder='" + L.ph[0] + "'></textarea>" +
-    "<div style='display:flex;gap:8px;'><button class='cbtn' style='width:auto;padding:0 18px;background:#22c55e;' onclick='voiceToChat()'>🎤</button><button class='cbtn' onclick='runAIText(1)'>" + L.btn[0] + "</button></div></div>" +
+    "<div style='display:flex;gap:8px;'><button class='cbtn' style='width:auto;padding:0 20px;background:#22c55e;' onclick='voiceToChat()'>🎤</button><button class='cbtn' onclick='runAIText(1)'>" + L.btn[0] + "</button></div></div>" +
     "<div id='ait-2' style='display:none'><textarea id='ai-p' class='inp' rows='3' placeholder='" + L.ph[1] + "'></textarea><button class='cbtn' onclick='runAIImg()'>" + L.btn[1] + "</button></div>" +
     "<div id='ait-3' style='display:none'><textarea id='ai-v' class='inp' rows='3' placeholder='" + L.ph[2] + "'></textarea><div style='display:flex;gap:8px;'><button class='cbtn' onclick='runAITts()'>" + L.btn[2] + "</button><button class='cbtn' style='background:#ef4444;color:#fff;' onclick='window.speechSynthesis.cancel()'>" + L.stop + "</button></div></div>" +
     "<div id='ait-4' style='display:none'><div style='display:flex;gap:8px;margin-bottom:10px;'><button class='cbtn' onclick='startStt()'>" + L.rec + "</button><button class='cbtn' style='background:#ef4444;color:#fff;' onclick='stopStt()'>" + L.stp + "</button></div><textarea id='ai-stt' class='inp' rows='4' readonly></textarea><button class='cbtn' style='background:#334155;color:#fff;' onclick='copyStt()'>" + L.cp + "</button></div>" +
@@ -48,8 +48,8 @@ async function pickGroqModel(key) {
   if (activeGroqModel) return activeGroqModel;
   const u = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models";
   const d = await fetch(u, { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
-  const list = (d && d.data) ? d.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai")) : [];
-  activeGroqModel = list[0] || "";
+  const list = (d && d.data) ? d.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai") && !id.includes("8b")) : [];
+  activeGroqModel = list.find(id => id.includes("70b") || id.includes("120b") || id.includes("qwen") || id.includes("gpt") || id.includes("scout") || id.includes("maverick")) || list[0] || "";
   return activeGroqModel;
 }
 
@@ -60,9 +60,9 @@ window.runAIText = async function(mode) {
   const key = (typeof GROQ_KEY !== "undefined" ? GROQ_KEY : "").trim();
   out.innerHTML = "<span style='color:#38bdf8'>Думаю...</span>";
   const prompts = {
-    en: { 1: "Answer clearly in English:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
-    ru: { 1: "Отвечай грамотно, кратко и по делу на русском языке:", 5: "Сделай выжимку из 5 главных пунктов на русском языке:", 6: "Напиши продающее объявление на русском языке:", 7: "Исправь ошибки и улучши текст на русском языке:" },
-    ar: { 1: "أجب بوضوح بالعربية:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً تسويقياً:", 7: "صحح الأخطاء اللغوية:" }
+    en: { 1: "Answer clearly and accurately in flawless English:", 5: "Summarize in 5 clear points:", 6: "Write a compelling sales ad:", 7: "Fix grammar and polish:" },
+    ru: { 1: "Отвечай безупречно грамотным литературным русским языком, без опечаток и выдуманных слов, точно по фактам:", 5: "Сделай краткую грамотную выжимку из 5 пунктов на русском языке:", 6: "Напиши грамотное продающее объявление на русском языке:", 7: "Исправь все орфографические и стилистические ошибки на русском языке:" },
+    ar: { 1: "أجب بلغة عربية فصحى سليمة وواضحة تماماً بدون أي أخطاء إملائية:", 5: "لخص في 5 نقاط واضحة:", 6: "اكتب إعلاناً تسويقياً احترافياً:", 7: "صحح الأخطاء اللغوية والإملائية:" }
   }[lang];
   try {
     const modelId = await pickGroqModel(key);
@@ -70,9 +70,9 @@ window.runAIText = async function(mode) {
     const res = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: modelId, messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
+      body: JSON.stringify({ model: modelId, temperature: 0.3, messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
     }).then(r => r.json());
-    if (res && res.error) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сервиса ИИ: проверьте доступ к моделям в https://groq.com</span>"; return; }
+    if (res && res.error) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сервиса ИИ: проверьте доступ к моделям в Groq.</span>"; return; }
     const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
     out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Пустой ответ от сервера.";
   } catch (e) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сети. Проверьте интернет.</span>"; }
