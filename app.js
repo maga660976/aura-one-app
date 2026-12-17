@@ -1,51 +1,3 @@
-const dict = {
-  en: {
-    sub: "All 12 essential modules for life, work & AI", back: "← Back", calc: "Calculate",
-    finT: "💰 Finance (7 Tools)", finM: ["1. Loan / Mortgage", "2. Deposit / Compound", "3. Margin & Profit", "4. Currency & Crypto", "5. Tax / Commission", "6. Savings Goal", "7. Break-Even Point"],
-    amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price", tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month",
-    mo: "Monthly payment:", tot: "Total payout:", ov: "Overpayment:", fin: "Final amount:", pr: "Profit:", mk: "Markup:", mg: "Margin:", ld: "Loading...", live: "● Live rate", off: "● Backup rate", fee: "Fee:", tm: "Time needed:", mos: "months", yrs: "yrs", be: "Break-Even Sales:", un: "units/mo", rev: "Revenue needed:",
-    bldT: "🏗️ Construction (5 Tools)", bldM: ["1. Room Area & Walls", "2. Paint Calculator", "3. Tiles / Laminate (+10%)", "4. Plaster / Putty (25kg)", "5. Concrete / Screed"],
-    len: "Length (m)", wid: "Width (m)", hei: "Height (m)", area: "Area (m²)", layers: "Coats", pack: "Pack Size (m²)", thick: "Thickness (mm)",
-    fl: "Floor / Ceiling:", per: "Perimeter:", wl: "Walls Area:", m2: "m²", m: "m", pt: "Paint needed", coats: "coats", res: "With +10% reserve:", L: "L", ar10: "Area (+10%):", pk: "Packs needed:", pcs: "pcs", mx: "Total Mix:", kg: "kg", bg25: "Bags (25 kg):", bgs: "bags", cv: "Concrete Volume:", m3: "m³", cm: "Cement (50kg bags):"
-  },
-  ru: {
-    sub: "Все 12 модулей для жизни, работы и ИИ в одном месте", back: "← Назад", calc: "Рассчитать",
-    finT: "💰 Финансы (7 калькуляторов)", finM: ["1. Кредит / Ипотека", "2. Вклад / Сложный %", "3. Наценка и Маржа", "4. Конвертер Валют и Крипты", "5. Налоги и Комиссии", "6. Цель накоплений", "7. Точка безубыточности"],
-    amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи", tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес",
-    mo: "Платёж в месяц:", tot: "Общая выплата:", ov: "Переплата:", fin: "Итоговая сумма:", pr: "Прибыль:", mk: "Наценка:", mg: "Маржа:", ld: "Загрузка курса...", live: "● Рыночный курс", off: "● Резервный курс", fee: "Сумма %:", tm: "Понадобится времени:", mos: "мес.", yrs: "лет", be: "Точка безубыточности:", un: "шт./мес", rev: "Нужная выручка:",
-    bldT: "🏗️ Строительство (5 расчётов)", bldM: ["1. Площадь пола и стен", "2. Расчёт краски", "3. Плитка / Ламинат (+10%)", "4. Штукатурка / Шпаклёвка", "5. Бетон и Стяжка пола"],
-    len: "Длина (м)", wid: "Ширина (м)", hei: "Высота потолка (м)", area: "Площадь (м²)", layers: "Количество слоёв", pack: "В 1 упаковке (м²)", thick: "Толщина слоя (мм)",
-    fl: "Площадь пола / потолка:", per: "Периметр:", wl: "Площадь стен:", m2: "м²", m: "м", pt: "Расход краски", coats: "сл.", res: "С запасом +10%:", L: "л", ar10: "Площадь (с запасом +10%):", pk: "Нужно упаковок:", pcs: "шт.", mx: "Всего смеси:", kg: "кг", bg25: "Мешков (по 25 кг):", bgs: "меш.", cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент (мешки 50 кг):"
-  },
-  ar: {
-    sub: "جميع الوحدات الـ 12 الأساسية للحياة والعمل والذكاء", back: "رجوع →", calc: "احسب",
-    finT: "💰 المالية (7 حاسبات)", finM: ["1. القروض والتمويل", "2. الادخار والفائدة المركبة", "3. هامش الربح", "4. محول العملات والكريبتو", "5. الضرائب والعمولات", "6. هدف الادخار", "7. نقطة التعادل"],
-    amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع", tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً",
-    mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:", fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:", ld: "جاري التحميل...", live: "● سعر السوق المباشر", off: "● سعر احتياطي", fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة", be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:",
-    bldT: "🏗️ البناء والترميم (5 حاسبات)", bldM: ["1. مساحة الأرضية والجدران", "2. حاسبة الطلاء", "3. البلاط / الباركيه (+10%)", "4. اللياسة والمعجون (25 كجم)", "5. الخرسانة وصبة الأرضية"],
-    len: "الطول (متر)", wid: "العرض (متر)", hei: "ارتفاع السقف (متر)", area: "المساحة (م²)", layers: "عدد الطبقات", pack: "مساحة الكرتون (م²)", thick: "السماكة (ملم)",
-    fl: "مساحة الأرضية / السقف:", per: "المحيط:", wl: "مساحة الجدران:", m2: "م²", m: "متر", pt: "كمية الطلاء", coats: "طبقات", res: "مع احتياطي +10%:", L: "لتر", ar10: "المساحة (+10%):", pk: "عدد الكراتين:", pcs: "كرتون", mx: "إجمالي الخليط:", kg: "كجم", bg25: "عدد الأكياس (25 كجم):", bgs: "كيس", cv: "حجم الخرسانة:", m3: "م³", cm: "الأسمنت (أكياس 50 كجم):"
-  }
-};
-const items = [
-  { id:"ai", ic:"🤖", t:{en:"AI Studio",ru:"ИИ-Студия",ar:"استوديو الذكاء"}, d:{en:"Chat, Images, Voice",ru:"Чат, картинки, голос",ar:"دردشة، صور، صوت"} },
-  { id:"finance", ic:"💰", t:{en:"Finance",ru:"Финансы",ar:"المالية"}, d:{en:"7 Calculators & Rates",ru:"7 расчётов и валюты",ar:"7 حاسبات وعملات"} },
-  { id:"build", ic:"🏗️", t:{en:"Construction",ru:"Строительство",ar:"البناء"}, d:{en:"Area, Paint, Concrete",ru:"Площадь, краска, бетон",ar:"مساحة، طلاء، خرسانة"} },
-  { id:"scan", ic:"📄", t:{en:"Translator & OCR",ru:"Перевод и Сканер",ar:"الترجمة والمسح"}, d:{en:"8 Languages, Photo, Docs",ru:"8 языков, фото, договоры",ar:"8 لغات، صور، عقود"} },
-  { id:"fit", ic:"💪", t:{en:"Fitness & Health",ru:"Фитнес и Здоровье",ar:"اللياقة والصحة"}, d:{en:"BMI, Calories, Water",ru:"ИМТ, калории, вода",ar:"الوزن، السعرات، الماء"} },
-  { id:"edu", ic:"🎓", t:{en:"Study & Languages",ru:"Учёба и Языки",ar:"الدراسة واللغات"}, d:{en:"Tutor, Phrasebook, Math",ru:"Репетитор, разговорник",ar:"معلم، محادثة، رياضيات"} },
-  { id:"food", ic:"🍽️", t:{en:"Food & Kitchen",ru:"Еда и Кухня",ar:"الطعام والمطبخ"}, d:{en:"AI Recipes, Shopping List",ru:"Рецепты, список покупок",ar:"وصفات، قائمة تسوق"} },
-  { id:"auto", ic:"🚗", t:{en:"Auto Helper",ru:"Авто-Помощник",ar:"مساعد السيارات"}, d:{en:"OBD Codes, Fuel, Check",ru:"Ошибки авто, топливо",ar:"أكواد الأعطال، الوقود"} },
-  { id:"qibla", ic:"🧭", t:{en:"Prayer & Qibla",ru:"Молитвы и Кибла",ar:"الصلاة والقبلة"}, d:{en:"Worldwide GPS & Cities",ru:"Весь мир по GPS и городам",ar:"لكل العالم GPS ومدن"} },
-  { id:"space", ic:"🌌", t:{en:"Cosmos",ru:"Космос",ar:"الفضاء"}, d:{en:"Moon, Planets, ISS, Storms",ru:"Луна, планеты, МКС, бури",ar:"القمر، الكواكب، الفضاء"} },
-  { id:"club", ic:"🤝", t:{en:"Family Club",ru:"Клуб знакомств",ar:"نادي التعارف"}, d:{en:"Safe Moderated Club",ru:"Безопасное общение",ar:"تعارف جاد ومحترم"} },
-  { id:"wallet", ic:"💎", t:{en:"PRO & Balance",ru:"PRO и Баланс",ar:"الرصيد والاشتراك"}, d:{en:"Stars, Crypto, Cards",ru:"Stars, Крипта, Карты",ar:"نجوم، كريبتو، بطاقات"} }
-];
-let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
-let activeMod = null;
-const inp = (id, ph) => `<input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}">`;
-const btn = (fn) => `<button class="cbtn" onclick="${fn}">${dict[lang].calc}</button>`;
-const val = (id) => parseFloat(document.getElementById(id).value) || 0;
 function renderFin() {
   const L = dict[lang], opts = L.finM.map((n, i) => `<option value="${i+1}">${n}</option>`).join("");
   const curs = ["USD","EUR","RUB","EGP","SAR","AED","USDT","TON","BTC"].map(c => `<option value="${c}">${c}</option>`).join("");
@@ -85,6 +37,7 @@ function openActive() {
   const box = document.getElementById("mod-box");
   if (activeMod.id === "ai" && window.renderAI) box.innerHTML = window.renderAI(lang);
   else if (activeMod.id === "finance") box.innerHTML = renderFin();
+  else if (activeMod.id === "biz" && window.renderBiz) box.innerHTML = window.renderBiz(lang);
   else if (activeMod.id === "build") box.innerHTML = renderBld();
   else if (activeMod.id === "scan" && window.renderScan) box.innerHTML = window.renderScan(lang);
   else if (activeMod.id === "fit" && window.renderFit) box.innerHTML = window.renderFit(lang);
@@ -92,7 +45,6 @@ function openActive() {
   else if (activeMod.id === "food" && window.renderFood) box.innerHTML = window.renderFood(lang);
   else if (activeMod.id === "auto" && window.renderAuto) box.innerHTML = window.renderAuto(lang);
   else if (activeMod.id === "qibla" && window.renderQibla) box.innerHTML = window.renderQibla(lang);
-  else if (activeMod.id === "space" && window.renderSpace) box.innerHTML = window.renderSpace(lang);
   else if (activeMod.id === "club" && window.renderClub) { box.innerHTML = window.renderClub(lang); renderClubFeed(); }
   else if (activeMod.id === "wallet" && window.openWalletModal) openWalletModal(lang);
 }
