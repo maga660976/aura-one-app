@@ -1,5 +1,7 @@
 const GROQ_KEY = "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;
 
+const GROQ_KEY = "ВСТАВЬТЕ_КЛЮЧ_GROQ_СЮДА";
+
 window.renderAI = function(lang) {
   const L = {
     en: { t: "🤖 AI Studio (7 Tools)", m: ["1. AI Chat & Voice (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: ["Type or tap 🎤 to ask AI...", "Describe image...", "Text to speak...", "Paste long text...", "Product to sell...", "Text to fix..."], btn: ["Ask (1 💎)", "Draw (2 💎)", "Speak", "Summarize (1 💎)", "Write (1 💎)", "Fix (1 💎)"], stop: "Stop", rec: "🎤 Start", stp: "⏹ Stop", cp: "📋 Copy" },
@@ -19,6 +21,7 @@ window.renderAI = function(lang) {
     "<div id='ait-7' style='display:none'><textarea id='ai-q7' class='inp' rows='3' placeholder='" + L.ph[5] + "'></textarea><button class='cbtn' onclick='runAIText(7)'>" + L.btn[5] + "</button></div>" +
     "<div id='ai-res' class='resbox'></div>";
 };
+
 window.voiceToChat = function() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById("ai-res");
   if (!SR) { out.style.display = "block"; out.innerHTML = "Откройте в Chrome."; return; }
@@ -42,42 +45,22 @@ window.startStt = function() {
 window.stopStt = function() { if (sttRec) { sttRec.stop(); sttRec = null; } };
 window.copyStt = function() { const b = document.getElementById("ai-stt"); if (b.value) navigator.clipboard.writeText(b.value); };
 
-let activeGroqModel = "";
-async function pickGroqModel(key) {
-  if (activeGroqModel) return activeGroqModel;
-  const u = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models";
-  const d = await fetch(u, { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
-  const list = (d && d.data) ? d.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai") && !id.includes("8b")) : [];
-  activeGroqModel = list.find(id => id.includes("70b") || id.includes("120b") || id.includes("qwen") || id.includes("gpt")) || list[0] || "";
-  return activeGroqModel;
-}
-async function fetchWikiFact(query, lng) {
-  try {
-    const clean = query.replace(/^(где находится|что такое|кто такой|расскажи про|расскажи о|where is|what is|who is|أين تقع|ما هو)\s+/i, "").replace(/[?.,!]/g, "").trim();
-    const host = lng + "." + ["wikipedia", "org"].join(".");
-    const sData = await fetch("https://" + host + "/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(clean) + "&format=json&origin=*").then(r => r.json());
-    if (!sData.query || !sData.query.search || !sData.query.search[0]) return null;
-    const title = sData.query.search[0].title;
-    const sumData = await fetch("https://" + host + "/api/rest_v1/page/summary/" + encodeURIComponent(title)).then(r => r.json());
-    const pageUrl = (sumData && sumData.content_urls && sumData.content_urls.desktop) ? sumData.content_urls.desktop.page : ("https://" + host + "/wiki/" + encodeURIComponent(title.replace(/ /g, "_")));
-    return sumData && sumData.extract ? { text: "Справка из Википедии (" + title + "): " + sumData.extract, url: pageUrl, title: title } : null;
-  } catch (e) { return null; }
-}
-
 window.runAIText = async function(mode) {
   const q = document.getElementById("ai-q" + mode).value.trim(); if (!q) return;
   if (!window.useAuraGems(1)) return;
   const out = document.getElementById("ai-res"); out.style.display = "block";
   const key = (typeof GROQ_KEY !== "undefined" ? GROQ_KEY : "").trim();
-  out.innerHTML = "<span style='color:#38bdf8'>Ищу точные данные и думаю...</span>";
-  const wiki = (mode === 1) ? await fetchWikiFact(q, lang) : null;
+  out.innerHTML = "<span style='color:#38bdf8'>Думаю...</span>";
+  const wiki = (mode === 1 && window.fetchWikiFact) ? await fetchWikiFact(q, lang) : null;
   const prompts = {
-    en: { 1: "Answer accurately in English using the reference if relevant:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
+    en: { 1: "Answer accurately in English:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
     ru: { 1: "Отвечай грамотным русским языком, опираясь на справку ниже:", 5: "Сделай выжимку из 5 пунктов:", 6: "Напиши продающее объявление:", 7: "Исправь ошибки в тексте:" },
-    ar: { 1: "أجب بالعربية الفصحى بالاعتماد على المعلومة أدناه:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً:", 7: "صحح الأخطاء:" }
+    ar: { 1: "أجب بالعربية الفصحى:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً:", 7: "صحح الأخطاء:" }
   }[lang];
   try {
-    const modelId = await pickGroqModel(key);
+    const mRes = await fetch("https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models", { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
+    const list = (mRes && mRes.data) ? mRes.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai") && !id.includes("8b")) : [];
+    const modelId = list.find(id => id.includes("70b") || id.includes("120b") || id.includes("qwen") || id.includes("gpt")) || list[0] || "";
     const res = await fetch("https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
@@ -93,26 +76,4 @@ window.runAIText = async function(mode) {
       out.appendChild(btn);
     }
   } catch (e) { out.innerHTML = "Ошибка сети."; }
-};
-
-window.runAIImg = async function() {
-  const raw = document.getElementById("ai-p").value.trim(); if (!raw) return;
-  if (!window.useAuraGems(2)) return;
-  const out = document.getElementById("ai-res"); out.style.display = "block"; out.innerHTML = "Рисую...";
-  let enPrompt = raw;
-  try {
-    const trD = await fetch("https://" + ["translate", "googleapis", "com"].join(".") + "/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=" + encodeURIComponent(raw)).then(r => r.json());
-    if (trD && trD[0]) enPrompt = trD[0].map(x => x[0]).join("");
-  } catch (e) {}
-  const img = document.createElement("img");
-  img.src = "https://" + ["image", "pollinations", "ai"].join(".") + "/prompt/" + encodeURIComponent(enPrompt) + "?width=768&height=768&model=flux&nologo=true&seed=" + Math.floor(Math.random() * 999999);
-  img.style.cssText = "width:100%;border-radius:12px;";
-  img.onload = () => { out.innerHTML = ""; out.appendChild(img); };
-};
-
-window.runAITts = function() {
-  const txt = document.getElementById("ai-v").value.trim(); if (!txt) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(txt); u.lang = lang === "ru" ? "ru-RU" : (lang === "ar" ? "ar-SA" : "en-US");
-  window.speechSynthesis.speak(u);
 };
