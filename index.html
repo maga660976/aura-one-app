@@ -56,11 +56,20 @@
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
     }
+    window.useAuraGems = function(n) {
+      let cur = localStorage.getItem("aura_gems");
+      cur = (cur === null) ? 10 : Math.max(0, parseInt(cur, 10) || 0);
+      if (cur < n) { if (window.openWalletModal) openWalletModal(lang); return false; }
+      cur = cur - n;
+      localStorage.setItem("aura_gems", String(cur));
+      document.getElementById("wallet-btn").textContent = "💎 " + cur;
+      return true;
+    };
   </script>
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=35"></script>
   <script src="fitness.js?v=9"></script>
   <script src="biz.js?v=1"></script>
-  <script src="ai.js?v=30"></script>
+  <script src="ai.js?v=35"></script>
   <script src="scan.js?v=12"></script>
   <script src="edu.js?v=2"></script>
   <script src="food.js?v=4"></script>
