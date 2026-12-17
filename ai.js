@@ -22,9 +22,9 @@ window.renderAI = function(lang) {
 
 window.voiceToChat = function() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById("ai-res");
-  if (!SR) { out.style.display = "block"; out.innerHTML = "Open in Chrome for voice."; return; }
+  if (!SR) { out.style.display = "block"; out.innerHTML = "Откройте в Chrome для голосового ввода."; return; }
   const rec = new SR(); rec.lang = lang === "ru" ? "ru-RU" : (lang === "ar" ? "ar-SA" : "en-US");
-  out.style.display = "block"; out.innerHTML = "<span style='color:#22c55e'>● Speak now...</span>";
+  out.style.display = "block"; out.innerHTML = "<span style='color:#22c55e'>● Говорите в микрофон...</span>";
   rec.onresult = (e) => { document.getElementById("ai-q1").value = e.results[0][0].transcript; runAIText(1); };
   rec.start();
 };
@@ -32,16 +32,26 @@ window.voiceToChat = function() {
 let sttRec = null;
 window.startStt = function() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById("ai-res");
-  if (!SR) { out.style.display = "block"; out.innerHTML = "Open in Chrome for voice."; return; }
+  if (!SR) { out.style.display = "block"; out.innerHTML = "Откройте в Chrome."; return; }
   if (sttRec) sttRec.stop();
   sttRec = new SR(); sttRec.lang = lang === "ru" ? "ru-RU" : (lang === "ar" ? "ar-SA" : "en-US");
   sttRec.continuous = true; sttRec.interimResults = true;
-  out.style.display = "block"; out.innerHTML = "<span style='color:#22c55e'>● Listening...</span>";
+  out.style.display = "block"; out.innerHTML = "<span style='color:#22c55e'>● Слушаю...</span>";
   sttRec.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + " "; document.getElementById("ai-stt").value = t.trim(); };
   sttRec.start();
 };
 window.stopStt = function() { if (sttRec) { sttRec.stop(); sttRec = null; } };
 window.copyStt = function() { const b = document.getElementById("ai-stt"); if (b.value) navigator.clipboard.writeText(b.value); };
+
+let activeGroqModel = "";
+async function pickGroqModel(key) {
+  if (activeGroqModel) return activeGroqModel;
+  const u = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models";
+  const d = await fetch(u, { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
+  const list = (d && d.data) ? d.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai")) : [];
+  activeGroqModel = list[0] || "";
+  return activeGroqModel;
+}
 
 window.runAIText = async function(mode) {
   const q = document.getElementById("ai-q" + mode).value.trim(); if (!q) return;
@@ -55,16 +65,17 @@ window.runAIText = async function(mode) {
     ar: { 1: "أجب بوضوح بالعربية:", 5: "لخص في 5 نقاط:", 6: "اكتب إعلاناً تسويقياً:", 7: "صحح الأخطاء اللغوية:" }
   }[lang];
   try {
+    const modelId = await pickGroqModel(key);
     const api = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
     const res = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: "llama-3.1-8b-instant", messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
+      body: JSON.stringify({ model: modelId, messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
     }).then(r => r.json());
-    if (res && res.error) { out.innerHTML = "<span style='color:#ef4444'>Groq: " + res.error.message + "</span>"; return; }
+    if (res && res.error) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сервиса ИИ: проверьте доступ к моделям в https://groq.com</span>"; return; }
     const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
-    out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Empty response";
-  } catch (e) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сети.</span>"; }
+    out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Пустой ответ от сервера.";
+  } catch (e) { out.innerHTML = "<span style='color:#ef4444'>Ошибка сети. Проверьте интернет.</span>"; }
 };
 
 window.runAIImg = async function() {
