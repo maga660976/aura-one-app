@@ -178,6 +178,95 @@ window.renderHijriCal = function(lng) {
   let hijriToday = "";
   try { hijriToday = new Intl.DateTimeFormat(lng === "ar" ? "ar-SA-u-ca-islamic" : (lng === "ru" ? "ru-RU-u-ca-islamic" : "en-US-u-ca-islamic"), { day: "numeric", month: "long", year: "numeric" }).format(now); } catch (e) { hijriToday = "Hijri Calendar"; }
   const events = {
+window.openIslCard = function(v) {
+  document.getElementById("isl-grid").style.display = "none";
+  document.getElementById("isl-back-btn").style.display = "block";
+  for (let i = 1; i <= 9; i++) {
+    const el = document.getElementById("isl-" + i);
+    if (el) el.style.display = (i == v) ? "block" : "none";
+  }
+  if (v == 1 && !document.getElementById("isl-p-res").innerHTML) loadPrayerCity("Mecca");
+  if (v == 3 && window.initMushafUI) initMushafUI(lang);
+  if (v == 9 && window.drawIslamicCard) drawIslamicCard(lang);
+};
+
+window.backIslGrid = function() {
+  for (let i = 1; i <= 9; i++) {
+    const el = document.getElementById("isl-" + i);
+    if (el) el.style.display = "none";
+  }
+  document.getElementById("isl-back-btn").style.display = "none";
+  document.getElementById("isl-grid").style.display = "grid";
+};
+
+function calcQiblaBearing(lat, lon) {
+  const mLat = 21.4225 * Math.PI / 180, mLon = 39.8262 * Math.PI / 180;
+  const uLat = lat * Math.PI / 180, uLon = lon * Math.PI / 180;
+  const dLon = mLon - uLon;
+  const y = Math.sin(dLon) * Math.cos(mLat);
+  const x = Math.cos(uLat) * Math.sin(mLat) - Math.sin(uLat) * Math.cos(mLat) * Math.cos(dLon);
+  return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
+}
+
+window.loadPrayerGPS = function() {
+  const box = document.getElementById("isl-p-res"); box.innerHTML = "GPS...";
+  if (!navigator.geolocation) { box.innerHTML = "GPS unavailable"; return; }
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    qiblaAngle = calcQiblaBearing(lat, lon);
+    document.getElementById("qibla-deg").textContent = "Kaaba: " + qiblaAngle + "°";
+    renderPrayerData("https://" + ["api", "aladhan", "com"].join(".") + "/v1/timings?latitude=" + lat + "&longitude=" + lon + "&method=4", "GPS");
+  }, () => { loadPrayerCity("Mecca"); });
+};
+
+window.loadPrayerCity = function(defCity) {
+  const c = defCity || document.getElementById("isl-city").value.trim() || "Mecca";
+  renderPrayerData("https://" + ["api", "aladhan", "com"].join(".") + "/v1/timingsByCity?city=" + encodeURIComponent(c) + "&country=&method=4", c);
+};
+
+async function renderPrayerData(url, label) {
+  const box = document.getElementById("isl-p-res"); box.innerHTML = "⏳...";
+  try {
+    const d = await fetch(url).then(r => r.json());
+    if (!d || !d.data) { box.innerHTML = "City not found"; return; }
+    const t = d.data.timings, h = d.data.date.hijri;
+    if (d.data.meta) {
+      qiblaAngle = calcQiblaBearing(d.data.meta.latitude, d.data.meta.longitude);
+      const degEl = document.getElementById("qibla-deg");
+      if (degEl) degEl.textContent = "Kaaba: " + qiblaAngle + "°";
+    }
+    const hijriStr = h.day + " " + (lang === "ar" ? h.month.ar : h.month.en) + " " + h.year + " AH";
+    const names = lang === "ru" ? ["Фаджр", "Восход", "Зухр", "Аср", "Магриб", "Иша"] : (lang === "ar" ? ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"] : ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]);
+    box.innerHTML = "<div style='color:#f59e0b;font-weight:800;margin-bottom:6px;'>📅 " + hijriStr + "</div>" +
+      "<div style='color:#38bdf8;font-size:15px;margin-bottom:10px;'>📍 " + label + "</div>" +
+      "<div>🌅 " + names[0] + ": <b>" + t.Fajr + "</b></div><div>☀️ " + names[1] + ": <b>" + t.Sunrise + "</b></div>" +
+      "<div>🕛 " + names[2] + ": <b>" + t.Dhuhr + "</b></div><div>🌤️ " + names[3] + ": <b>" + t.Asr + "</b></div>" +
+      "<div>🌇 " + names[4] + ": <b>" + t.Maghrib + "</b></div><div>🌙 " + names[5] + ": <b>" + t.Isha + "</b></div>";
+  } catch (e) { box.innerHTML = "Network error"; }
+}
+
+window.startLiveCompass = function() {
+  const hint = document.getElementById("compass-hint");
+  hint.textContent = lang === "ru" ? "Держите телефон ровно горизонтально..." : (lang === "ar" ? "أمسك الهاتف بشكل أفقي..." : "Hold phone flat...");
+  const handler = (e) => {
+    const heading = e.webkitCompassHeading || (e.alpha ? (360 - e.alpha) : 0);
+    const arr = document.getElementById("qibla-arrow");
+    if (arr) arr.style.transform = "rotate(" + ((qiblaAngle - heading + 360) % 360) + "deg)";
+  };
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    DeviceOrientationEvent.requestPermission().then(res => { if (res === "granted") window.addEventListener("deviceorientation", handler, true); });
+  } else {
+    window.addEventListener("deviceorientationabsolute", handler, true);
+    window.addEventListener("deviceorientation", handler, true);
+  }
+};
+
+window.renderHijriCal = function(lng) {
+  const box = document.getElementById("hijri-box"); if (!box) return;
+  const now = new Date();
+  let hijriToday = "";
+  try { hijriToday = new Intl.DateTimeFormat(lng === "ar" ? "ar-SA-u-ca-islamic" : (lng === "ru" ? "ru-RU-u-ca-islamic" : "en-US-u-ca-islamic"), { day: "numeric", month: "long", year: "numeric" }).format(now); } catch (e) { hijriToday = "Hijri Calendar"; }
+  const events = {
     en: [["1 Muharram", "Islamic New Year"], ["10 Muharram", "Day of Ashura"], ["1 Ramadan", "Start of Holy Ramadan"], ["27 Ramadan", "Laylat al-Qadr"], ["1 Shawwal", "Eid al-Fitr"], ["9 Dhul Hijjah", "Day of Arafah"], ["10 Dhul Hijjah", "Eid al-Adha"]],
     ru: [["1 Мухаррам", "Исламский Новый год"], ["10 Мухаррам", "День Ашура"], ["1 Рамадан", "Начало поста Рамадан"], ["27 Рамадан", "Ночь Предопределения (Ляйлят аль-Кадр)"], ["1 Шавваль", "Ураза-байрам (Ид аль-Фитр)"], ["9 Зуль-Хиджа", "День Арафа"], ["10 Зуль-Хиджа", "Курбан-байрам (Ид аль-Адха)"]],
     ar: [["1 محرم", "رأس السنة الهجرية"], ["10 محرم", "يوم عاشوراء"], ["1 رمضان", "بداية شهر رمضان المبارك"], ["27 رمضان", "ليلة القدر"], ["1 شوال", "عيد الفطر المبارك"], ["9 ذو الحجة", "يوم عرفة"], ["10 ذو الحجة", "عيد الأضحى المبارك"]]
@@ -200,6 +289,8 @@ window.calcZakat = function() {
   } else {
     out.innerHTML = T[0] + " <b>" + total.toFixed(2) + "</b><br>" + T[1] + " <b style='color:#22c55e;font-size:21px;'>" + (total * 0.025).toFixed(2) + "</b>";
   }
+};
+  
 };
 async function initQuranList(lng) {
   const sel = document.getElementById("qr-surah");
