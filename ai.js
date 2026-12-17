@@ -18,6 +18,7 @@ window.renderAI = function(lang) {
     "<div id='ait-7' style='display:none'><textarea id='ai-q7' class='inp' rows='3' placeholder='" + L.ph[5] + "'></textarea><button class='cbtn' onclick='runAIText(7)'>" + L.btn[5] + "</button></div>" +
     "<div id='ai-res' class='resbox'></div>";
 };
+
 let sttRec = null;
 window.startStt = function() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById("ai-res");
@@ -35,8 +36,9 @@ window.copyStt = function() { const b = document.getElementById("ai-stt"); if (b
 window.runAIText = async function(mode) {
   const q = document.getElementById("ai-q" + mode).value.trim(); if (!q) return;
   const out = document.getElementById("ai-res"); out.style.display = "block";
-  if (!GROQ_KEY || GROQ_KEY.startsWith("ВСТАВЬТЕ")) {
-    out.innerHTML = "<span style='color:#f59e0b'>Вставьте бесплатный API-ключ Groq в первую строку файла ai.js (https://groq.com)</span>";
+  const key = (typeof GROQ_KEY !== "undefined" ? GROQ_KEY : "").trim();
+  if (!key || !key.startsWith("gsk_")) {
+    out.innerHTML = "<span style='color:#f59e0b'>Ключ должен начинаться на gsk_. Проверьте первую строку файла ai.js</span>";
     return;
   }
   out.innerHTML = "<span style='color:#38bdf8'>Думаю...</span>";
@@ -49,15 +51,19 @@ window.runAIText = async function(mode) {
     const api = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
     const res = await fetch(api, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + GROQ_KEY },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "system", content: prompts[mode] }, { role: "user", content: q }] })
     }).then(r => r.json());
+    if (res && res.error) {
+      out.innerHTML = "<span style='color:#ef4444'>Groq: " + res.error.message + "</span>";
+      return;
+    }
     const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
     if (!ans) throw new Error();
     if (window.spendGems) spendGems(1);
     out.innerHTML = ans.replace(/\n/g, "<br>");
   } catch (e) {
-    out.innerHTML = "<span style='color:#ef4444'>Ошибка ключа или сети. Проверьте ключ Groq.</span>";
+    out.innerHTML = "<span style='color:#ef4444'>Ошибка сети: " + (e.message || "проверьте интернет или VPN") + "</span>";
   }
 };
 
