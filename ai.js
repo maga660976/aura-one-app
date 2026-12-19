@@ -1,3 +1,29 @@
+// Адрес прокси (Cloudflare Worker). Ключ Groq хранится только в нём.
+window.AURA_AI_URL = "https://billowing-king-09fa.maga660976.workers.dev";
+// Модель Groq. Если она перестанет работать, поменяйте название здесь.
+window.AURA_AI_MODEL = "llama-3.3-70b-versatile";
+
+// Общая функция для запросов к ИИ. Её можно использовать и в других файлах.
+window.auraChat = async function(messages, opts) {
+  opts = opts || {};
+  const r = await fetch(window.AURA_AI_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: opts.model || window.AURA_AI_MODEL,
+      temperature: opts.temperature != null ? opts.temperature : 0.2,
+      max_tokens: opts.max_tokens || 1024,
+      messages: messages
+    })
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data || !data.choices || !data.choices[0]) {
+    const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + r.status;
+    throw new Error(msg);
+  }
+  return data.choices[0].message.content;
+};
+
 window.renderAI = function(lang) {
   const L = {
     en: { t: "🤖 AI Studio", m: ["1. AI Chat & Voice (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: "Type or tap 🎤...", btn: "Send", mic: "🎤", wiki: "📖 More on Wikipedia" },
@@ -90,7 +116,6 @@ window.renderAI = function(lang) {
       out.style.display = "block";
       out.textContent = "Ищу точные данные и думаю...";
 
-      const key = (window.AURA_GROQ_KEY || "").trim();
       const wiki = (mode === 1 && window.fetchWikiFact) ? await fetchWikiFact(q, lang) : null;
       const sysMap = {
         en: { 1: "Answer accurately in English using the reference if relevant:", 4: "Clean up this voice transcript:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
@@ -99,16 +124,12 @@ window.renderAI = function(lang) {
       }[lang];
 
       try {
-        const mRes = await fetch("https://" + ["api", "groq", "com"].join(".") + "/openai/v1/models", { headers: { "Authorization": "Bearer " + key } }).then(r => r.json());
-        const list = (mRes && mRes.data) ? mRes.data.map(m => m.id).filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("playai") && !id.includes("8b")) : [];
-        const modelId = list.find(id => id.includes("70b") || id.includes("120b") || id.includes("qwen") || id.includes("gpt")) || list[0] || "";
-        const res = await fetch("https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-          body: JSON.stringify({ model: modelId, temperature: 0.2, messages: [{ role: "system", content: sysMap[mode] || sysMap[1] }, { role: "user", content: wiki ? (q + "\n\n" + wiki.text) : q }] })
-        }).then(r => r.json());
-        const ans = res && res.choices && res.choices[0] ? res.choices[0].message.content : "";
-        out.innerHTML = ans ? ans.replace(/\n/g, "<br>") : "Ошибка ответа ИИ. Проверьте ключ Groq в index.html.";
+        const ans = await window.auraChat([
+          { role: "system", content: sysMap[mode] || sysMap[1] },
+          { role: "user", content: wiki ? (q + "\n\n" + wiki.text) : q }
+        ]);
+        out.style.whiteSpace = "pre-wrap";
+        out.textContent = ans || "Пустой ответ ИИ.";
         if (wiki && wiki.url) {
           const wrap = document.createElement("div");
           wrap.style.cssText = "margin-top:14px;padding-top:10px;border-top:1px solid #334155;";
@@ -122,7 +143,7 @@ window.renderAI = function(lang) {
           out.appendChild(wrap);
         }
       } catch (e) {
-        out.textContent = "Ошибка сети.";
+        out.textContent = "Ошибка ИИ: " + (e && e.message ? e.message : "нет связи");
       }
     };
   }, 10);
