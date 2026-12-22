@@ -1,7 +1,7 @@
 // Адрес прокси (Cloudflare Worker). Ключ Groq хранится только в нём.
 window.AURA_AI_URL = "https://billowing-king-09fa.maga660976.workers.dev";
 // Модель Groq. Если она перестанет работать, поменяйте название здесь.
-window.AURA_AI_MODEL = "llama-3.3-70b-versatile";
+window.AURA_AI_MODEL = "openai/gpt-oss-120b";
 
 // Общая функция для запросов к ИИ. Её можно использовать и в других файлах.
 window.auraChat = async function(messages, opts) {
@@ -12,7 +12,7 @@ window.auraChat = async function(messages, opts) {
     body: JSON.stringify({
       model: opts.model || window.AURA_AI_MODEL,
       temperature: opts.temperature != null ? opts.temperature : 0.2,
-      max_tokens: opts.max_tokens || 1024,
+      max_tokens: opts.max_tokens || 2048,
       messages: messages
     })
   });
