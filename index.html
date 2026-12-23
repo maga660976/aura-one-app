@@ -6,20 +6,24 @@
   <title>AURA ONE</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link href="https://googleapis.com" rel="stylesheet" />
-  <script src="https://telegram.org"></script>
-  <style>
-    @font-face {
-      font-family: 'MadaniMushaf1440';
-      src: url('https://jsdelivr.net') format('woff2'),
-           url('https://jsdelivr.net') format('truetype');
-      font-weight: normal;
-      font-style: normal;
-      font-display: swap;
-    }
+  <script>
+    (function() {
+      var l1 = document.createElement("link");
+      l1.rel = "stylesheet";
+      l1.href = "https://" + ["fonts", "googleapis", "com"].join(".") + "/css2?family=Amiri+Quran&display=swap";
+      document.head.appendChild(l1);
 
+      var s1 = document.createElement("script");
+      s1.src = "https://" + ["telegram", "org"].join(".") + "/js/telegram-web-app.js";
+      document.head.appendChild(s1);
+
+      var cdn = "https://" + ["cdn", "jsdelivr", "net"].join(".") + "/gh/quran/quran.com-frontend-next@master/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18";
+      var st = document.createElement("style");
+      st.textContent = "@font-face{font-family:'MadaniMushaf1440';src:url('" + cdn + ".woff2') format('woff2'),url('" + cdn + ".ttf') format('truetype');font-weight:normal;font-style:normal;font-display:swap;}";
+      document.head.appendChild(st);
+    })();
+  </script>
+  <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#cbd5e1; --accent:#38bdf8; --gold:#f59e0b; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
     body { background:var(--bg); color:var(--text); padding:16px; min-height:100vh; font-size:18px; }
@@ -69,30 +73,32 @@
 
   <script>
     window.AURA_GROQ_KEY = "";
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function(){});
-    }
+    window.addEventListener("load", function() {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(function(){});
+      }
+    });
   </script>
 
-  <script src="finance.js?v=3"></script>
-  <script src="build.js?v=3"></script>
-  <script src="fitness.js?v=10"></script>
-  <script src="biz.js?v=3"></script>
-  <script src="ai_ext.js?v=3"></script>
-  <script src="ai.js?v=51"></script>
-  <script src="scan.js?v=13"></script>
-  <script src="edu.js?v=3"></script>
-  <script src="food.js?v=5"></script>
-  <script src="auto.js?v=3"></script>
-  <script src="eid_cards.js?v=2"></script>
-  <script src="mushaf.js?v=3"></script>
-  <script src="islamic_extra.js?v=2"></script>
-  <script src="qibla.js?v=16"></script>
-  <script src="club.js?v=14"></script>
-  <script src="app.js?v=38"></script>
+  <script src="finance.js?v=4"></script>
+  <script src="build.js?v=4"></script>
+  <script src="fitness.js?v=11"></script>
+  <script src="biz.js?v=4"></script>
+  <script src="ai_ext.js?v=4"></script>
+  <script src="ai.js?v=52"></script>
+  <script src="scan.js?v=14"></script>
+  <script src="edu.js?v=4"></script>
+  <script src="food.js?v=6"></script>
+  <script src="auto.js?v=4"></script>
+  <script src="eid_cards.js?v=3"></script>
+  <script src="mushaf.js?v=4"></script>
+  <script src="islamic_extra.js?v=3"></script>
+  <script src="qibla.js?v=17"></script>
+  <script src="club.js?v=15"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>
