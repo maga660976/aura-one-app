@@ -100,7 +100,7 @@ function openActive() {
   if (!activeMod) return;
   const box = document.getElementById("mod-box");
   if (activeMod.id === "ai" && window.renderAI) box.innerHTML = window.renderAI(lang);
-  else if (activeMod.id === "finance") box.innerHTML = renderFin();
+  else if (activeMod.id === "finance" && window.renderFinanceModule) box.innerHTML = window.renderFinanceModule(lang);    
   else if (activeMod.id === "biz" && window.renderBiz) box.innerHTML = window.renderBiz(lang);
   else if (activeMod.id === "build") box.innerHTML = renderBld();
   else if (activeMod.id === "scan" && window.renderScan) box.innerHTML = window.renderScan(lang);
@@ -135,3 +135,4 @@ document.getElementById("back-txt").onclick = () => { activeMod = null; document
 document.getElementById("wallet-btn").onclick = () => { if(window.openWalletModal) openWalletModal(lang); };
 document.getElementById("wallet-btn").textContent = "💎 " + getGems();
 setLang(lang);
+window.useAuraGems = window.takeGems;
