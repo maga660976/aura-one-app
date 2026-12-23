@@ -1,4 +1,4 @@
-/* AURA ONE — Fullscreen Quran Android Clone */
+/* AURA ONE — Fullscreen Quran Android Clone (Auto-Highlight + Sync Translation + Pinch Zoom) */
 (function () {
   "use strict";
 
@@ -32,10 +32,6 @@
     return (l === "ru" || l === "ar" || l === "en") ? l : "ru";
   }
 
-  function toArabicDigits(n) {
-    return String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩".charAt(Number(d)));
-  }
-
   function getPageImgUrls(pg) {
     const p3 = String(pg).padStart(3, "0");
     const h1 = ["cdn", "jsdelivr", "net"].join(".");
@@ -61,7 +57,7 @@
     if (parent) parent.appendChild(el);
     return el;
   }
-    window.closeFullscreenQuran = function() {
+  window.closeFullscreenQuran = function() {
     const au = document.getElementById("ms-audio");
     if (au) au.pause();
     const root = document.getElementById("qa-root");
@@ -84,7 +80,7 @@
         cont: "Continue Reading", pg: "Page", searchPh: "Search Surah or Page (1-604)...",
         backList: "← Surahs", settings: "⚙️ Settings", trans: "📖 Translation",
         rec: ["Mishary Alafasy", "Abdul Basit (Mujawwad)", "Maher Al Muaiqly", "Al-Husary"],
-        modes: ["✨ Ayah by Ayah (Highlight)", "🎵 Full Surah"],
+        modes: ["✨ Ayah by Ayah (Highlight)", "🎵 Continuous Page"],
         trEds: [["ru.kuliev", "Russian: Kuliev"], ["en.sahih", "English: Sahih Int."], ["ar.muyassar", "Arabic: Tafsir Muyassar"]],
         bgLbl: "Page Background Color:",
         colors: [["white", "⚪ White"], ["cream", "🟡 Cream"], ["gray", "🔘 Gray"], ["night", "🌙 Night"]],
@@ -95,7 +91,7 @@
         cont: "Продолжить чтение", pg: "Стр.", searchPh: "Поиск суры или страницы (1-604)...",
         backList: "← К сурам", settings: "⚙️ Настройки", trans: "📖 Перевод",
         rec: ["Мишари аль-Афаси", "Абдул-Басит (Муджаввад)", "Махер аль-Муайкли", "Аль-Хусари"],
-        modes: ["✨ По аятам (подсветка)", "🎵 Сура целиком"],
+        modes: ["✨ По аятам (подсветка)", "🎵 Вся страница подряд"],
         trEds: [["ru.kuliev", "Перевод: Кулиев (RU)"], ["en.sahih", "Перевод: Sahih Int. (EN)"], ["ar.muyassar", "Тафсир: аль-Муяссар (AR)"]],
         bgLbl: "Цвет фона страницы:",
         colors: [["white", "⚪ Белый"], ["cream", "🟡 Крем"], ["gray", "🔘 Серый"], ["night", "🌙 Ночь"]],
@@ -106,7 +102,7 @@
         cont: "متابعة القراءة", pg: "صفحة", searchPh: "ابحث عن سورة أو صفحة (1-604)...",
         backList: "الفهرس →", settings: "⚙️ الإعدادات", trans: "📖 التفسير",
         rec: ["مشاري العفاسي", "عبد الباسط (مجود)", "ماهر المعيقلي", "الحصري"],
-        modes: ["✨ آية بآية (تظليل)", "🎵 السورة كاملة"],
+        modes: ["✨ آية بآية (تظليل)", "🎵 الصفحة كاملة"],
         trEds: [["ar.muyassar", "التفسير الميسر (AR)"], ["ru.kuliev", "الترجمة الروسية (RU)"], ["en.sahih", "الترجمة الإنجليزية (EN)"]],
         bgLbl: "لون خلفية الصفحة:",
         colors: [["white", "⚪ أبيض"], ["cream", "🟡 كريمي"], ["gray", "🔘 رمادي"], ["night", "🌙 ليلي"]],
@@ -130,7 +126,8 @@
     const bExit = mk("button", "background:#334155;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:14px !important;font-weight:700;cursor:pointer;", hdrActs, L.exit);
     bExit.type = "button";
     bExit.onclick = closeFullscreenQuran;
-        const sBox = mk("div", "display:none;padding:8px 12px;background:#1a1a1a;border-bottom:1px solid #2c2c2c;", idxScreen);
+
+    const sBox = mk("div", "display:none;padding:8px 12px;background:#1a1a1a;border-bottom:1px solid #2c2c2c;", idxScreen);
     sBox.id = "qa-search-box";
     const sIn = mk("input", "width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#121212;color:#fff;font-size:16px !important;", sBox);
     sIn.id = "qa-search-in";
@@ -154,8 +151,7 @@
       const lst = mk("div", (n === 1 ? "display:flex;" : "display:none;") + "flex:1;overflow-y:auto;flex-direction:column;", idxScreen);
       lst.id = "qa-list-" + n;
     });
-
-    const rdr = mk("div", "display:none;flex-direction:column;height:100%;", root);
+        const rdr = mk("div", "display:none;flex-direction:column;height:100%;", root);
     rdr.id = "qa-reader";
 
     const rTop = mk("div", "background:#1f1f1f;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px;z-index:20;", rdr);
@@ -349,13 +345,10 @@
     if (au) {
       au.onplay = () => highlightCurrentAyah(curAyahIdx);
       au.onended = () => {
-        if (mushafMode === "1") {
-          if (curAyahIdx + 1 < pageAyahs.length) playMushafAyah(curAyahIdx + 1, true);
-          else if (mushafPage < 604) loadMushafPage(mushafPage + 1, true);
-        } else if (curSurahNum < 114) {
-          const nextPg = SURAH_START_PAGES.at(curSurahNum) || (mushafPage + 1);
-          curSurahNum++;
-          loadMushafPage(nextPg, true);
+        if (curAyahIdx + 1 < pageAyahs.length) {
+          playMushafAyah(curAyahIdx + 1, true);
+        } else if (mushafPage < 604) {
+          loadMushafPage(mushafPage + 1, true);
         }
       };
     }
@@ -402,13 +395,22 @@
 
     if (hlLayer) {
       hlLayer.innerHTML = "";
-      if (a) {
+      if (a && pageAyahs.length > 0) {
         const vKey = a.surah.number + ":" + a.numberInSurah;
-        const lines = pageLinesMap[vKey] || [];
+        let lines = pageLinesMap[vKey];
+        if (!lines || !lines.length) {
+          const total = pageAyahs.length;
+          const startL = Math.max(1, Math.floor((idx / total) * 14) + 1);
+          const endL = Math.min(15, Math.max(startL, Math.ceil(((idx + 1) / total) * 15)));
+          lines = [];
+          for (let l = startL; l <= endL; l++) lines.push(l);
+        }
+        const topOffset = (mushafPage === 1 || mushafPage === 2) ? 26.0 : 4.2;
+        const lineStep = (mushafPage === 1 || mushafPage === 2) ? 6.1 : 6.12;
         lines.forEach(ln => {
-          const topPct = (3.4 + (ln - 1) * 6.18).toFixed(2);
+          const topPct = (topOffset + (ln - 1) * lineStep).toFixed(2);
           const bar = document.createElement("div");
-          bar.style.cssText = "position:absolute;left:4%;width:92%;top:" + topPct + "%;height:6.0%;background:" + th.hl + ";border-radius:4px;";
+          bar.style.cssText = "position:absolute;left:5%;width:90%;top:" + topPct + "%;height:5.9%;background:" + th.hl + ";border-radius:4px;transition:top 0.25s ease;";
           hlLayer.appendChild(bar);
         });
       }
@@ -421,9 +423,9 @@
 
     const npBox = document.getElementById("qa-now-playing");
     const npTr = document.getElementById("qa-np-tr");
-    if (npBox && a && t) {
+    if (npBox && a) {
       npBox.style.display = "block";
-      if (npTr) npTr.innerHTML = "<span style='color:#38bdf8;font-weight:700;'>(" + a.surah.number + ":" + a.numberInSurah + ")</span> " + t.text;
+      if (npTr) npTr.innerHTML = "<span style='color:#38bdf8;font-weight:700;'>(" + a.surah.number + ":" + a.numberInSurah + ")</span> " + (t ? t.text : "");
     }
   }
     window.toggleQaSearch = function() {
@@ -691,31 +693,27 @@
   }
 
   window.updateMushafAudio = function(autoPlay) {
-    if (mushafMode === "1") { playMushafAyah(curAyahIdx, autoPlay); return; }
-    const pad = String(curSurahNum).padStart(3, "0");
-    const urls = [
-      "https://" + ["server8", "mp3quran", "net"].join(".") + "/afs/" + pad + ".mp3",
-      "https://" + ["server7", "mp3quran", "net"].join(".") + "/basit/Almusshaf-Al-Mojawwad/" + pad + ".mp3",
-      "https://" + ["server12", "mp3quran", "net"].join(".") + "/maher/" + pad + ".mp3",
-      "https://" + ["server13", "mp3quran", "net"].join(".") + "/husr/" + pad + ".mp3"
-    ];
-    const au = document.getElementById("ms-audio");
-    if (au) { au.src = urls.at(Number(mushafReciter)) || urls.at(0); if (autoPlay) au.play().catch(() => {}); }
+    playMushafAyah(curAyahIdx, autoPlay);
   };
 
   window.playMushafAyah = function(idx, autoStart) {
     const ay = pageAyahs.at(idx);
     if (!ay) return;
     curAyahIdx = idx;
-    mushafMode = "1";
-    const mEl = document.getElementById("ms-mode");
-    if (mEl) mEl.value = "1";
     highlightCurrentAyah(idx);
 
-    const slugs = ["ar.alafasy", "ar.abdulbasitmurattal", "ar.mahermuaiqly", "ar.husary"];
+    const sPad = String(ay.surah.number).padStart(3, "0");
+    const aPad = String(ay.numberInSurah).padStart(3, "0");
+    const folders = [
+      "Alafasy_128kbps",
+      "Abdul_Basit_Mujawwad_128kbps",
+      "MaherAlMuaiqly128kbps",
+      "Husary_128kbps"
+    ];
+    const folder = folders.at(Number(mushafReciter)) || folders.at(0);
     const au = document.getElementById("ms-audio");
     if (au) {
-      au.src = "https://" + ["cdn", "islamic", "network"].join(".") + "/quran/audio/128/" + (slugs.at(Number(mushafReciter)) || slugs.at(0)) + "/" + ay.number + ".mp3";
+      au.src = "https://" + ["everyayah", "com"].join(".") + "/data/" + folder + "/" + sPad + aPad + ".mp3";
       if (autoStart) au.play().catch(() => {});
     }
   };
