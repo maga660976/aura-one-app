@@ -5,7 +5,12 @@ window.renderAzkar = function(lng) {
     { ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ (3 مرات)", ru: "Защита (3 раза утром и вечером): «С именем Аллаха, с именем Которого ничто не причинит вреда ни на земле, ни на небе, ведь Он — Слышащий, Знающий!»", en: "Protection (3 times): In the name of Allah with whose name nothing is harmed on earth nor in the heavens, and He is The All-Hearing, The All-Knowing." },
     { ar: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ (سيد الاستغفار)", ru: "Господин покаяния (Саййид аль-Истигфар): «О Аллах, Ты — Господь мой, и нет бога, достойного поклонения, кроме Тебя; Ты создал меня, а я — Твой раб...»", en: "Master Supplication for Forgiveness: O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant." }
   ];
-  box.innerHTML = list.map(z => "<div style='padding:10px 0;border-bottom:1px solid #1e293b;'><div style='font-size:21px;text-align:right;color:#38bdf8;line-height:1.8;margin-bottom:6px;'>" + z.ar + "</div>" + (lng !== "ar" ? "<div style='font-size:15px;color:#e2e8f0;'>" + z[lng] + "</div>" : "") + "</div>").join("");
+  box.innerHTML = list.map(z =>
+    "<div style='padding:12px 0;border-bottom:1px solid #1e293b;'>" +
+      "<div style='font-family:\"MadaniMushaf1440\",\"Amiri Quran\",serif;direction:rtl;font-size:24px;text-align:right;color:#38bdf8;line-height:2;margin-bottom:6px;'>" + z.ar + "</div>" +
+      (lng !== "ar" ? "<div style='font-size:15px;color:#e2e8f0;line-height:1.5;'>" + (z[lng] || z.en) + "</div>" : "") +
+    "</div>"
+  ).join("");
 };
 
 window.renderNames99 = function(lng) {
@@ -22,7 +27,12 @@ window.renderNames99 = function(lng) {
     ["الرَّزَّاقُ", "Ар-Раззак — Наделяющий уделом", "Ar-Razzaq — The Provider"],
     ["الْغَفُورُ", "Аль-Гафур — Всепрощающий", "Al-Ghafur — The Great Forgiver"]
   ];
-  box.innerHTML = names.map((n, i) => "<div style='padding:8px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;'><span>" + (i + 1) + ". " + (lng === "ru" ? n[1] : (lng === "en" ? n[2] : "")) + "</span><b style='font-size:22px;color:#f59e0b;'>" + n[0] + "</b></div>").join("");
+  box.innerHTML = names.map((n, i) =>
+    "<div style='padding:10px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:10px;'>" +
+      "<span>" + (i + 1) + ". " + (lng === "ru" ? n[1] : (lng === "en" ? n[2] : "")) + "</span>" +
+      "<b style='font-family:\"MadaniMushaf1440\",\"Amiri Quran\",serif;direction:rtl;font-size:26px;color:#f59e0b;line-height:1.8;'>" + n[0] + "</b>" +
+    "</div>"
+  ).join("");
 };
 
 const HADITHS = [
@@ -30,14 +40,32 @@ const HADITHS = [
   { ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", ru: "«Лучшим из вас является тот, кто изучал Коран и обучал ему других». (Аль-Бухари)", en: "“The best among you are those who learn the Quran and teach it.” (Bukhari)" },
   { ar: "الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ", ru: "«Доброе слово — это тоже милостыня (садака)». (Аль-Бухари, Муслим)", en: "“A good word is charity.” (Bukhari & Muslim)" }
 ];
+
 let hIdx = 0;
 window.showHadith = function(lng, idx) {
   const box = document.getElementById("hd-box"); if (!box) return;
+  const curLang = lng || window.lang || "ru";
   const h = HADITHS[idx % HADITHS.length];
-  box.innerHTML = "<div style='font-size:21px;text-align:right;color:#f59e0b;line-height:1.8;margin-bottom:10px;'>" + h.ar + "</div>" + (lng !== "ar" ? "<div style='font-size:16px;color:#f8fafc;line-height:1.6;'>" + h[lng] + "</div>" : "");
+  box.innerHTML =
+    "<div style='font-family:\"MadaniMushaf1440\",\"Amiri Quran\",serif;direction:rtl;font-size:24px;text-align:right;color:#f59e0b;line-height:2;margin-bottom:10px;'>" + h.ar + "</div>" +
+    (curLang !== "ar" ? "<div style='font-size:16px;color:#f8fafc;line-height:1.6;'>" + (h[curLang] || h.en) + "</div>" : "");
 };
-window.nextHadith = function() { hIdx++; showHadith(lang, hIdx); };
+
+window.nextHadith = function() {
+  hIdx++;
+  showHadith(window.lang || "ru", hIdx);
+};
 
 let tsCount = 0;
-window.tapTasbih = function() { tsCount++; document.getElementById("ts-num").textContent = tsCount; if (navigator.vibrate) navigator.vibrate(30); };
-window.resetTasbih = function() { tsCount = 0; document.getElementById("ts-num").textContent = "0"; };
+window.tapTasbih = function() {
+  tsCount++;
+  const el = document.getElementById("ts-num");
+  if (el) el.textContent = tsCount;
+  if (navigator.vibrate) navigator.vibrate(30);
+};
+
+window.resetTasbih = function() {
+  tsCount = 0;
+  const el = document.getElementById("ts-num");
+  if (el) el.textContent = "0";
+};
