@@ -1,6 +1,6 @@
 const dict = {
   en: {
-    sub: "All 12 essential modules for life, business & AI", back: "← Back", calc: "Calculate",
+    sub: "All 13 essential modules for life, business & AI", back: "← Back", calc: "Calculate",
     finT: "💰 Finance (7 Tools)", finM: ["1. Loan / Mortgage", "2. Deposit / Compound", "3. Margin & Profit", "4. Currency & Crypto", "5. Tax / Commission", "6. Savings Goal", "7. Break-Even Point"],
     amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price", tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month",
     mo: "Monthly payment:", tot: "Total payout:", ov: "Overpayment:", fin: "Final amount:", pr: "Profit:", mk: "Markup:", mg: "Margin:", ld: "Loading...", live: "● Live rate", off: "● Backup rate", fee: "Fee:", tm: "Time needed:", mos: "months", yrs: "yrs", be: "Break-Even Sales:", un: "units/mo", rev: "Revenue needed:",
@@ -9,7 +9,7 @@ const dict = {
     fl: "Floor / Ceiling:", per: "Perimeter:", wl: "Walls Area:", m2: "m²", m: "m", pt: "Paint needed", coats: "coats", res: "With +10% reserve:", L: "L", ar10: "Area (+10%):", pk: "Packs needed:", pcs: "pcs", mx: "Total Mix:", kg: "kg", bg25: "Bags (25 kg):", bgs: "bags", cv: "Concrete Volume:", m3: "m³", cm: "Cement (50kg bags):"
   },
   ru: {
-    sub: "Все 12 модулей для жизни, бизнеса и ИИ в одном месте", back: "← Назад", calc: "Рассчитать",
+    sub: "Все 13 модулей для жизни, бизнеса и ИИ в одном месте", back: "← Назад", calc: "Рассчитать",
     finT: "💰 Финансы (7 калькуляторов)", finM: ["1. Кредит / Ипотека", "2. Вклад / Сложный %", "3. Наценка и Маржа", "4. Конвертер Валют и Крипты", "5. Налоги и Комиссии", "6. Цель накоплений", "7. Точка безубыточности"],
     amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи", tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес",
     mo: "Платёж в месяц:", tot: "Общая выплата:", ov: "Переплата:", fin: "Итоговая сумма:", pr: "Прибыль:", mk: "Наценка:", mg: "Маржа:", ld: "Загрузка курса...", live: "● Рыночный курс", off: "● Резервный курс", fee: "Сумма %:", tm: "Понадобится времени:", mos: "мес.", yrs: "лет", be: "Точка безубыточности:", un: "шт./мес", rev: "Нужная выручка:",
@@ -18,7 +18,7 @@ const dict = {
     fl: "Площадь пола / потолка:", per: "Периметр:", wl: "Площадь стен:", m2: "м²", m: "м", pt: "Расход краски", coats: "сл.", res: "С запасом +10%:", L: "л", ar10: "Площадь (с запасом +10%):", pk: "Нужно упаковок:", pcs: "шт.", mx: "Всего смеси:", kg: "кг", bg25: "Мешков (по 25 кг):", bgs: "меш.", cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент (мешки 50 кг):"
   },
   ar: {
-    sub: "جميع الوحدات الـ 12 الأساسية للحياة والأعمال والذكاء", back: "رجوع →", calc: "احسب",
+    sub: "جميع الوحدات الـ 13 الأساسية للحياة والأعمال والذكاء", back: "رجوع →", calc: "احسب",
     finT: "💰 المالية (7 حاسبات)", finM: ["1. القروض والتمويل", "2. الادخار والفائدة المركبة", "3. هامش الربح", "4. محول العملات والكريبتو", "5. الضرائب والعمولات", "6. هدف الادخار", "7. نقطة التعادل"],
     amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع", tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً",
     mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:", fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:", ld: "جاري التحميل...", live: "● سعر السوق المباشر", off: "● سعر احتياطي", fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة", be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:",
@@ -39,7 +39,8 @@ const items = [
   { id:"auto", ic:"🚗", t:{en:"Auto Helper",ru:"Авто-Помощник",ar:"مساعد السيارات"}, d:{en:"OBD Codes, Fuel, Check",ru:"Ошибки авто, топливо",ar:"أكواد الأعطال، الوقود"} },
   { id:"qibla", ic:"🧭", t:{en:"Prayer & Qibla",ru:"Молитвы и Кибла",ar:"الصلاة والقبلة"}, d:{en:"Worldwide GPS & Cities",ru:"Весь мир по GPS и городам",ar:"لكل العالم GPS ومدن"} },
   { id:"club", ic:"🤝", t:{en:"Family Club",ru:"Клуб знакомств",ar:"نادي التعارف"}, d:{en:"Safe Moderated Club",ru:"Безопасное общение",ar:"تعارف جاد ومحترم"} },
-  { id:"wallet", ic:"💎", t:{en:"PRO & Balance",ru:"PRO и Баланс",ar:"الرصيد والاشتراك"}, d:{en:"Stars, Crypto, Cards",ru:"Stars, Крипта, Карты",ar:"نجوم، كريبتو، بطاقات"} }
+  { id:"wallet", ic:"💎", t:{en:"PRO & Balance",ru:"PRO и Баланс",ar:"الرصيد والاشتراك"}, d:{en:"Stars, Crypto, Cards",ru:"Stars, Крипта, Карты",ar:"نجوم، كريبتو، بطاقات"} },
+  { id:"esim", ic:"📶", t:{en:"eSIM Sales",ru:"Продажа eSIM-карт",ar:"بيع شرائح eSIM"}, d:{en:"Coming soon",ru:"Скоро появится",ar:"قريباً"} }
 ];
 let lang = localStorage.getItem("aura_lang") || (navigator.language.startsWith("ru") ? "ru" : (navigator.language.startsWith("ar") ? "ar" : "en"));
 let activeMod = null;
@@ -122,7 +123,7 @@ function setLang(l) {
   items.forEach(m => {
     const c = document.createElement("div"); c.className = "tile";
     c.innerHTML = `<div class="icon">${m.ic}</div><div><div class="title">${m.t[l]}</div><div class="desc">${m.d[l]}</div></div>`;
-    c.onclick = () => { activeMod = m; document.getElementById("home").style.display="none"; document.getElementById("mod-screen").style.display="block"; openActive(); };
+    c.onclick = () => { if (m.id === "esim") { const notice = {ru:"Проект eSIM находится в разработке. Скоро появится!",en:"The eSIM project is under development. Coming soon!",ar:"مشروع eSIM قيد التطوير. سيظهر قريباً!"}; window.alert(notice[lang] || notice.en); return; } activeMod = m; document.getElementById("home").style.display="none"; document.getElementById("mod-screen").style.display="block"; openActive(); };
     g.appendChild(c);
   });
   openActive();
