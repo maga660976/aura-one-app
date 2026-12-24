@@ -4,6 +4,8 @@
 
   window.finLang = "en";
   let liveTimer = null;
+  let initTimer = null;
+  let boardSeq = 0;
 
   const CRYPTO_IDS = {
     BTC: "bitcoin", ETH: "ethereum", TON: "the-open-network", SOL: "solana",
@@ -19,9 +21,26 @@
   let isRatesLive = false;
   let lastUpdateStr = "--:--:--";
 
+  function isValidCode(code) {
+    return typeof code === "string" && /^[A-Z0-9]{2,8}$/.test(code);
+  }
+
   function getCurLang(fallback) {
     const l = fallback || window.finLang || window.lang || document.documentElement.lang || "ru";
     return (l === "ru" || l === "ar" || l === "en") ? l : "en";
+  }
+
+  function fetchJsonWithTimeout(url, timeoutMs) {
+    const ms = timeoutMs || 10000;
+    if (typeof AbortController === "undefined") {
+      return fetch(url).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { signal: controller.signal })
+      .then((x) => (x.ok ? x.json() : null))
+      .catch(() => null)
+      .finally(() => clearTimeout(timer));
   }
 
   async function fetchAllMarketRates() {
@@ -32,20 +51,22 @@
       const cgHost = ["api", "coingecko", "com"].join(".");
       const ids = Object.values(CRYPTO_IDS).join(",");
       const [fxData, cgData] = await Promise.all([
-        fetch("https://" + fxHost + "/v6/latest/USD").then(x => x.json()).catch(() => null),
-        fetch("https://" + cgHost + "/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd").then(x => x.json()).catch(() => null)
+        fetchJsonWithTimeout("https://" + fxHost + "/v6/latest/USD", 10000),
+        fetchJsonWithTimeout("https://" + cgHost + "/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd", 10000)
       ]);
-      if (fxData && fxData.rates) {
-        Object.keys(fxData.rates).forEach(code => {
-          if (fxData.rates[code] > 0) next[code] = fxData.rates[code];
+      if (fxData && fxData.rates && typeof fxData.rates === "object") {
+        Object.keys(fxData.rates).forEach((code) => {
+          const rate = Number(fxData.rates[code]);
+          if (isValidCode(code) && Number.isFinite(rate) && rate > 0) next[code] = rate;
         });
         ok = true;
       }
-      if (cgData) {
-        Object.keys(CRYPTO_IDS).forEach(sym => {
+      if (cgData && typeof cgData === "object") {
+        Object.keys(CRYPTO_IDS).forEach((sym) => {
           const id = CRYPTO_IDS[sym];
-          if (cgData[id] && cgData[id].usd > 0) {
-            next[sym] = 1 / cgData[id].usd;
+          const usdPrice = cgData[id] && Number(cgData[id].usd);
+          if (Number.isFinite(usdPrice) && usdPrice > 0) {
+            next[sym] = 1 / usdPrice;
             ok = true;
           }
         });
@@ -54,27 +75,36 @@
     usdRates = next;
     isRatesLive = ok;
     const now = new Date();
-    lastUpdateStr = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");
+    lastUpdateStr = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
     populateConverterSelects();
     return { rates: usdRates, isLive: isRatesLive };
   }
+
+  function syncSelectOptions(selectEl, codes, fallbackVal) {
+    if (!selectEl) return;
+    if (document.activeElement === selectEl) return;
+    const prev = selectEl.value || fallbackVal;
+    const currentVals = Array.from(selectEl.options).map((o) => o.value);
+    const same = currentVals.length === codes.length && codes.every((c, idx) => currentVals[idx] === c);
+    if (!same) {
+      selectEl.innerHTML = codes.map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+    }
+    const target = codes.indexOf(prev) !== -1 ? prev : (codes.indexOf(fallbackVal) !== -1 ? fallbackVal : codes[0]);
+    if (target && selectEl.value !== target) selectEl.value = target;
+  }
+
   function populateConverterSelects() {
     const fEl = document.getElementById("f4-from");
     const tEl = document.getElementById("f4-to");
     if (!fEl || !tEl) return;
-    const prevF = fEl.value || "USD";
-    const prevT = tEl.value || "RUB";
     const priority = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL", "BNB", "XRP", "TRX", "DOGE", "LTC"];
-    const allCodes = Object.keys(usdRates).sort();
-    const sorted = priority.filter(c => usdRates[c]).concat(allCodes.filter(c => priority.indexOf(c) === -1));
-    const opts = sorted.map(c => "<option value='" + c + "'>" + c + "</option>").join("");
-    fEl.innerHTML = opts;
-    tEl.innerHTML = opts;
-    fEl.value = prevF;
-    tEl.value = prevT;
+    const allCodes = Object.keys(usdRates).filter(isValidCode).sort();
+    const sorted = priority.filter((c) => usdRates[c]).concat(allCodes.filter((c) => priority.indexOf(c) === -1));
+    syncSelectOptions(fEl, sorted, "USD");
+    syncSelectOptions(tEl, sorted, "RUB");
   }
 
-  window.updateLiveBoardUI = function() {
+  window.updateLiveBoardUI = function () {
     const listEl = document.getElementById("fin-rates-grid");
     const statusEl = document.getElementById("fin-rates-status");
     const baseEl = document.getElementById("fin-base-cur");
@@ -93,16 +123,16 @@
       statusEl.textContent = (isRatesLive ? T.live : T.off) + " • " + lastUpdateStr;
     }
 
-    const base = baseEl ? baseEl.value : "USD";
-    const baseRate = usdRates[base] || 1;
+    const base = (baseEl && isValidCode(baseEl.value)) ? baseEl.value : "USD";
+    const baseRate = usdRates[base] > 0 ? usdRates[base] : 1;
     const q = searchEl ? searchEl.value.trim().toUpperCase() : "";
     const cryptoSyms = Object.keys(CRYPTO_IDS);
     const popularFiat = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "JPY", "KZT", "UZS", "INR", "KWD", "QAR", "BHD", "OMR", "JOD", "CHF", "CAD", "AUD"];
-    const allFiat = Object.keys(usdRates).filter(c => cryptoSyms.indexOf(c) === -1).sort();
-    const orderedFiat = popularFiat.filter(c => usdRates[c]).concat(allFiat.filter(c => popularFiat.indexOf(c) === -1));
+    const allFiat = Object.keys(usdRates).filter((c) => isValidCode(c) && cryptoSyms.indexOf(c) === -1).sort();
+    const orderedFiat = popularFiat.filter((c) => usdRates[c]).concat(allFiat.filter((c) => popularFiat.indexOf(c) === -1));
 
-    const filteredCrypto = cryptoSyms.filter(c => !q || c.indexOf(q) !== -1);
-    const filteredFiat = orderedFiat.filter(c => c !== base && (!q || c.indexOf(q) !== -1));
+    const filteredCrypto = cryptoSyms.filter((c) => !q || c.indexOf(q) !== -1);
+    const filteredFiat = orderedFiat.filter((c) => c !== base && (!q || c.indexOf(q) !== -1));
 
     const card = (label, valStr) =>
       "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;'>" +
@@ -114,8 +144,9 @@
     if (filteredCrypto.length) {
       html += "<div style='font-size:12px;color:#94a3b8;margin:6px 0;font-weight:700;'>" + T.crypto + "</div>";
       html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;'>";
-      html += filteredCrypto.map(sym => {
-        const usdPrice = 1 / (usdRates[sym] || 1);
+      html += filteredCrypto.map((sym) => {
+        const rate = usdRates[sym] > 0 ? usdRates[sym] : 1;
+        const usdPrice = 1 / rate;
         const formatted = usdPrice >= 100 ? "$" + Math.round(usdPrice).toLocaleString("en-US") : (usdPrice >= 1 ? "$" + usdPrice.toFixed(2) : "$" + usdPrice.toFixed(4));
         return card("🪙 " + sym, formatted);
       }).join("");
@@ -124,8 +155,8 @@
     if (filteredFiat.length) {
       html += "<div style='font-size:12px;color:#94a3b8;margin:6px 0;font-weight:700;'>" + T.fiat + " (1 " + base + ")</div>";
       html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:260px;overflow-y:auto;padding-right:2px;'>";
-      html += filteredFiat.map(code => {
-        const val = (usdRates[code] || 1) / baseRate;
+      html += filteredFiat.map((code) => {
+        const val = ((usdRates[code] > 0 ? usdRates[code] : 1) / baseRate);
         const formatted = val >= 100 ? val.toFixed(2) : (val >= 1 ? val.toFixed(3) : val.toFixed(4));
         return card(code, formatted);
       }).join("");
@@ -134,23 +165,32 @@
     listEl.innerHTML = html;
   };
 
-  window.refreshAllRates = async function() {
+  window.refreshAllRates = async function () {
+    const seq = ++boardSeq;
     const grid = document.getElementById("fin-rates-grid");
-    if (grid) grid.style.opacity = "0.6";
+    if (!grid) return;
+    grid.style.opacity = "0.6";
     await fetchAllMarketRates();
-    if (grid) grid.style.opacity = "1";
-    updateLiveBoardUI();
+    const freshGrid = document.getElementById("fin-rates-grid");
+    if (!freshGrid || seq !== boardSeq) return;
+    freshGrid.style.opacity = "1";
+    window.updateLiveBoardUI();
   };
 
   function startFinLiveLoop() {
     if (liveTimer) clearInterval(liveTimer);
-    refreshAllRates();
+    window.refreshAllRates();
     liveTimer = setInterval(() => {
-      if (!document.getElementById("fin-rates-grid")) { clearInterval(liveTimer); liveTimer = null; return; }
-      refreshAllRates();
+      if (!document.getElementById("fin-rates-grid")) {
+        clearInterval(liveTimer);
+        liveTimer = null;
+        return;
+      }
+      window.refreshAllRates();
     }, 30000);
   }
-    window.renderFinanceModule = function(lang) {
+
+  window.renderFinanceModule = function (lang) {
     const curLng = getCurLang(lang);
     window.finLang = curLng;
 
@@ -181,10 +221,15 @@
     const mkInp = (id, ph) => "<input id='" + id + "' type='number' inputmode='decimal' placeholder='" + ph + "' style='width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px;'>";
     const mkBtn = (fn) => "<button type='button' onclick='" + fn + "' style='width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;'>" + L.calc + "</button>";
     const opts = L.m.map((name, i) => "<option value='" + (i + 1) + "'>" + name + "</option>").join("");
-    const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map(c => "<option value='" + c + "'>" + c + "</option>").join("");
-    const baseOpts = ["USD", "EUR", "RUB", "EGP", "SAR", "AED"].map(c => "<option value='" + c + "'>" + c + "</option>").join("");
+    const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+    const baseOpts = ["USD", "EUR", "RUB", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
 
-    setTimeout(() => { populateConverterSelects(); startFinLiveLoop(); }, 50);
+    if (initTimer) clearTimeout(initTimer);
+    initTimer = setTimeout(() => {
+      initTimer = null;
+      populateConverterSelects();
+      startFinLiveLoop();
+    }, 50);
 
     return "<h2 style='margin-bottom:12px;font-size:19px;'>" + L.t + "</h2>" +
       "<select id='fin-sel' onchange='switchFinTool(this.value)' style='width:100%;padding:12px;margin-bottom:16px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:16px;font-weight:700;'>" + opts + "</select>" +
@@ -214,15 +259,16 @@
       "</div>";
   };
 
-  window.switchFinTool = function(v) {
+  window.switchFinTool = function (v) {
     for (let i = 1; i <= 7; i++) {
       const el = document.getElementById("ft-" + i);
-      if (el) el.style.display = (i == v) ? "block" : "none";
+      if (el) el.style.display = (String(i) === String(v)) ? "block" : "none";
     }
     const res = document.getElementById("fin-res");
     if (res) res.style.display = "none";
   };
-    window.runFin = async function(id) {
+
+  window.runFin = async function (id) {
     const out = document.getElementById("fin-res");
     if (!out) return;
     const getV = (el) => { const n = document.getElementById(el); return n ? (parseFloat(n.value) || 0) : 0; };
@@ -256,10 +302,20 @@
       const f = fEl.value, t = tEl.value;
       out.style.display = "block"; out.textContent = R.ld;
       const { rates, isLive } = await fetchAllMarketRates();
-      updateLiveBoardUI();
-      const res = (a / (rates[f] || 1)) * (rates[t] || 1);
+      const targetOut = document.getElementById("fin-res");
+      if (!targetOut) return;
+      window.updateLiveBoardUI();
+      const rateF = rates[f] > 0 ? rates[f] : 1;
+      const rateT = rates[t] > 0 ? rates[t] : 1;
+      const res = (a / rateF) * rateT;
       const dec = (t === "BTC" || t === "ETH") ? 6 : (CRYPTO_IDS[t] ? 4 : 2);
-      lines.push(a + " " + f + " = " + res.toFixed(dec) + " " + t, isLive ? R.live : R.off);
+      lines.push(a + " " + f + " = " + (Number.isFinite(res) ? res.toFixed(dec) : "0.00") + " " + t, isLive ? R.live : R.off);
+      targetOut.style.display = "block";
+      targetOut.style.whiteSpace = "pre-wrap";
+      targetOut.style.fontWeight = "700";
+      targetOut.style.color = "#38bdf8";
+      targetOut.textContent = lines.join("\n");
+      return;
     } else if (id === 5) {
       const a = getV("f5-a"), t = getV("f5-t");
       if (a <= 0) return;
