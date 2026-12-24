@@ -118,3 +118,9 @@
   <script src="app.js?v=64"></script>
 </body>
 </html>
+<script>
+  window.addEventListener("error", function (e) {
+    var box = document.getElementById("sub-txt");
+    if (box) box.textContent = "ERR: " + (e.message || "") + " @ " + (e.filename || "") + ":" + (e.lineno || "");
+  });
+</script>
