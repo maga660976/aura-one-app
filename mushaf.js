@@ -34,7 +34,7 @@
   const PAD = 0.15;
 
   const PAGE_THEMES = {
-    white: { bg: "#ffffff", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
+    white: { bg: "#fdfcf4", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
     cream: { bg: "#fcf6e6", bar: "#f3e8ce", txt: "#451a03", filter: "sepia(0.18) contrast(1.04)", hl: "rgba(245, 158, 11, 0.28)", hlw: "rgba(220, 38, 38, 0.32)" },
     gray:  { bg: "#e2e8f0", bar: "#cbd5e1", txt: "#0f172a", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
     night: { bg: "#090d16", bar: "#121826", txt: "#e2e8f0", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
@@ -128,6 +128,7 @@
     }
     const root = document.getElementById("qa-root");
     if (root) root.remove();
+    allowSleep();
     const backBtn = document.getElementById("back-txt");
     if (backBtn) backBtn.click();
   };
@@ -180,6 +181,7 @@
 
     const root = mk("div", "position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;overflow:hidden;", document.body);
     root.id = "qa-root";
+    keepAwake();
     root.dir = lng === "ar" ? "rtl" : "ltr";
 
     const idxScreen = mk("div", "display:flex;flex-direction:column;height:100%;background:#121212;", root);
@@ -294,18 +296,22 @@
 
     const book = mk("div", "flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;", rdr);
     book.id = "ms-book";
-    const head = mk("div", "display:flex;justify-content:space-between;padding:6px 12px;font-size:14px;font-weight:700;z-index:5;", book);
+    const head = mk("div", "display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top, 0px)) 10px 6px;font-size:15px;z-index:5;", book);
     head.id = "ms-head";
-    const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;", book);
+    const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;", book);
     vp.id = "ms-viewport";
     const zw = mk("div", "width:100%;height:100%;transform-origin:center center;transition:transform 0.05s linear;position:relative;", vp);
     zw.id = "ms-zoom-wrap";
-    const pImg = mk("img", "width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;", zw);
+    const page = mk("div", "position:absolute;left:0;top:0;width:100%;", zw);
+    page.id = "ms-page";
+    const pImg = mk("img", "width:100%;height:100%;display:block;pointer-events:none;mix-blend-mode:multiply;", page);
     pImg.id = "ms-page-img";
     pImg.alt = "Quran Page";
-    const hl = mk("div", "position:absolute;inset:0;pointer-events:none;", zw);
+    const deco = mk("div", "position:absolute;inset:0;pointer-events:none;", page);
+    deco.id = "ms-deco";
+    const hl = mk("div", "position:absolute;inset:0;pointer-events:none;", page);
     hl.id = "ms-hl-layer";
-    const foot = mk("div", "text-align:center;padding:5px;font-size:15px;font-weight:800;z-index:5;", book);
+    const foot = mk("div", "text-align:center;padding:4px;font-size:15px;z-index:5;", book);
     foot.id = "ms-foot";
 
     const np = mk("div", "background:#0f172a;padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));border-top:1px solid #334155;display:none;z-index:10;", rdr);
@@ -335,13 +341,35 @@
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener("resize", applyLayout);
-      if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { syncHlLayer(); followHighlight(0); }).observe(vp);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { applyLayout(); followHighlight(0); }).observe(vp);
     }
     setupReaderEvents();
     loadSurahDirectory();
     renderJuzDirectory();
     renderBookmarksDirectory();
   };
+
+  /* --- Экран не гаснет, пока открыт Коран --- */
+  let wakeLock = null, wakePending = false;
+  function keepAwake() {
+    if (!document.getElementById("qa-root") || !navigator.wakeLock || wakeLock || wakePending || document.visibilityState !== "visible") return;
+    wakePending = true;
+    navigator.wakeLock.request("screen").then(lock => {
+      wakePending = false;
+      // Коран успели закрыть, пока шёл запрос
+      if (!document.getElementById("qa-root")) { lock.release().catch(() => {}); return; }
+      wakeLock = lock;
+      lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+    }).catch(() => { wakePending = false; });
+  }
+  function allowSleep() {
+    if (wakeLock) wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+  // повторный запрос после возврата в приложение и при касании, если телефон отказал
+  document.addEventListener("visibilitychange", keepAwake);
+  document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
+  document.addEventListener("click", keepAwake, true);
 
   /* --- Полный экран, меню и поворот --- */
   let chromeOn = false;
@@ -350,9 +378,8 @@
     chromeOn = on;
     const show = (id, val) => { const el = document.getElementById(id); if (el) el.style.display = on ? val : "none"; };
     show("qa-top", "flex");
-    show("ms-head", "flex");
-    show("ms-foot", "block");
     show("qa-bot", "block");
+    show("qa-now-playing", pageAyahs.length ? "block" : "none");
     if (!on) { show("qa-set-panel", ""); show("qa-trans-panel", ""); }
     applyLayout();
   }
@@ -360,17 +387,91 @@
     const vp = document.getElementById("ms-viewport");
     const zw = document.getElementById("ms-zoom-wrap");
     const img = document.getElementById("ms-page-img");
+    const page = document.getElementById("ms-page");
     const npTr = document.getElementById("qa-np-tr");
-    if (!vp || !zw || !img) return;
+    if (!vp || !zw || !img || !page) return;
     const land = isLandscape();
-    // в горизонтальном положении страница на всю ширину и листается вниз
-    vp.style.display = land ? "block" : "flex";
     vp.style.overflowY = land ? "auto" : "hidden";
     vp.style.touchAction = land && zoomScale <= 1.05 ? "pan-y" : "none";
-    zw.style.height = img.style.height = land ? "auto" : "100%";
     if (npTr) npTr.style.maxHeight = land ? "44px" : "92px";
     if (!land) vp.scrollTop = 0;
-    syncHlLayer();
+    const nw = img.naturalWidth, nh = img.naturalHeight, vw = vp.clientWidth, vh = vp.clientHeight;
+    if (!nw || !nh || !vw || !vh) return;
+    // границы текста на картинке: пустые поля убираются за край экрана
+    let l = 0, r = 1, t = 0, b = 1;
+    if (inkMap) {
+      let x0 = inkMap.W, x1 = 0;
+      inkMap.lines.forEach(line => line.cols.forEach((v, x) => { if (v) { if (x < x0) x0 = x; if (x > x1) x1 = x; } }));
+      if (x1 > x0) { l = x0 / inkMap.W; r = (x1 + 1) / inkMap.W; }
+      t = inkMap.lines[0].top / inkMap.H;
+      b = inkMap.lines[inkMap.lines.length - 1].bottom / inkMap.H;
+    }
+    const iw = (r - l) * nw, ih = (b - t) * nh;
+    let sx = vw * 0.965 / iw, sy = sx;
+    if (!land) {
+      sy = Math.min(sx * 1.18, vh * 0.98 / ih);
+      sx = Math.min(sx, sy / 0.85);
+    }
+    const W = nw * sx, H = nh * sy;
+    page.style.width = W + "px";
+    page.style.height = H + "px";
+    page.style.left = ((vw - (r - l) * W) / 2 - l * W) + "px";
+    page.style.top = (land ? 6 - t * H : (vh - (b - t) * H) / 2 - t * H) + "px";
+    zw.style.height = land ? ((b - t) * H + 12) + "px" : "100%";
+    zw.style.overflow = land ? "hidden" : "visible";
+    drawBanners(l, r, H);
+  }
+  function drawBanners(l, r, H) {
+    const deco = document.getElementById("ms-deco");
+    if (!deco) return;
+    deco.innerHTML = "";
+    if (!inkMap) return;
+    const lines = {};
+    Object.keys(pageLayout).forEach(vk => pageLayout[vk].forEach(o => { if (o.on) (lines[o.line] = lines[o.line] || []).push(o); }));
+    const nums = Object.keys(lines).map(Number).sort((a, b) => a - b);
+    if (!nums.length) return;
+    const last = mushafPage <= 2 ? nums[nums.length - 1] : 15;
+    const found = [];
+    for (let n = 1; n <= last; n++) {
+      if (lines[n]) continue;
+      let end = n;
+      while (end < last && !lines[end + 1]) end++;
+      if (lines[end + 1]) {
+        const start = lines[end + 1].find(o => o.pos === 1 && o.vk.split(":")[1] === "1");
+        if (start) {
+          const sura = Number(start.vk.split(":")[0]);
+          if (sura === 1 || sura === 9) found.push([end, sura]);
+          else if (end > n) found.push([end - 1, sura]);
+        }
+      } else {
+        const prev = Math.max.apply(null, lines[nums[nums.length - 1]].map(o => Number(o.vk.split(":")[0])));
+        if (prev < 114) found.push([n, prev + 1]);
+      }
+      n = end;
+    }
+    found.forEach(f => {
+      const line = inkMap.lines[inkMap.lines.length - 1 - (last - f[0])];
+      if (!line) return;
+      const h = (line.bottom - line.top) / inkMap.H;
+      const box = mk("div", "position:absolute;display:flex;align-items:center;justify-content:center;background:#fdfcf4;", deco);
+      box.style.left = (l * 100) + "%";
+      box.style.width = ((r - l) * 100) + "%";
+      box.style.top = (line.top / inkMap.H * 100) + "%";
+      box.style.height = (h * 100) + "%";
+      box.innerHTML = '<svg width="100%" height="94%" style="position:absolute;left:0;top:3%">' +
+        '<defs><pattern id="qa-orn" width="26" height="26" patternUnits="userSpaceOnUse">' +
+        '<rect width="26" height="26" fill="#27b5e6"/>' +
+        '<path d="M0 13Q6 0 13 13T26 13M13 0Q0 6 13 13T13 26" fill="none" stroke="#fff" stroke-width="1.6"/>' +
+        '<g fill="#fff"><circle cx="13" cy="9" r="2.6"/><circle cx="13" cy="17" r="2.6"/><circle cx="9" cy="13" r="2.6"/><circle cx="17" cy="13" r="2.6"/></g>' +
+        '<circle cx="13" cy="13" r="2.4" fill="#d9408c"/><circle cx="0" cy="0" r="3" fill="#d9408c"/><circle cx="26" cy="26" r="3" fill="#d9408c"/>' +
+        '</pattern></defs>' +
+        '<rect x="0.5%" y="2%" width="99%" height="96%" fill="#fffdf6" stroke="#222" stroke-width="1.5"/>' +
+        '<rect x="1.5%" y="11%" width="97%" height="78%" fill="url(#qa-orn)" stroke="#222"/>' +
+        '<rect x="30%" y="11%" width="40%" height="78%" rx="14" fill="#fffdf6" stroke="#222" stroke-width="1.5"/></svg>';
+      const s = surahList[f[1] - 1];
+      const name = mk("span", "position:relative;font-family:'Amiri Quran','Amiri',serif;color:#111;white-space:nowrap;line-height:1;", box, s ? s.name : "");
+      name.style.fontSize = Math.round(h * H * 0.46) + "px";
+    });
   }
   function followHighlight(p) {
     const vp = document.getElementById("ms-viewport");
@@ -380,7 +481,8 @@
     if (!bars.length) return;
     const a = bars[0].offsetTop, b = bars[bars.length - 1].offsetTop;
     const y = wordEl && wordEl.style.display !== "none" ? wordEl.offsetTop : a + (b - a) * p;
-    vp.scrollTop = Math.max(0, y - vp.clientHeight * 0.35);
+    const page = document.getElementById("ms-page");
+    vp.scrollTop = Math.max(0, y + (page ? page.offsetTop : 0) - vp.clientHeight * 0.35);
   }
   function enterFull() {
     const root = document.getElementById("qa-root");
@@ -501,10 +603,12 @@
     const head = document.getElementById("ms-head");
     const foot = document.getElementById("ms-foot");
     const img = document.getElementById("ms-page-img");
-    if (book) book.style.background = th.bg;
-    if (head) { head.style.background = th.bar; head.style.color = th.txt; }
-    if (foot) { foot.style.background = th.bar; foot.style.color = th.txt; }
-    if (img) img.style.filter = th.filter;
+    const night = mushafBg === "night";
+    if (book) book.style.background = night ? th.bg
+      : "linear-gradient(90deg, rgba(0,0,0,0.11), rgba(0,0,0,0) 16%, rgba(0,0,0,0) 96.5%, #8f9190 96.7%, #e8e8e2 97.6%, #8f9190 98.3%, #ecece6 99.2%, #222 100%) " + th.bg;
+    if (head) { head.style.background = "transparent"; head.style.color = night ? "#aaa" : "#555"; }
+    if (foot) { foot.style.background = "transparent"; foot.style.color = night ? "#aaa" : "#555"; }
+    if (img) { img.style.filter = th.filter; img.style.mixBlendMode = night ? "screen" : "multiply"; }
     Object.keys(PAGE_THEMES).forEach(k => {
       const b = document.getElementById("qa-col-" + k);
       if (b) b.style.borderColor = (k === mushafBg) ? "#38bdf8" : "#444";
@@ -706,20 +810,7 @@
   }
 
   function syncHlLayer() {
-    const img = document.getElementById("ms-page-img");
-    const layer = document.getElementById("ms-hl-layer");
-    if (!img || !layer || !img.naturalWidth || !img.naturalHeight) return;
-    const cw = img.clientWidth, ch = img.clientHeight;
-    if (!cw || !ch) return;
-    const r = img.naturalWidth / img.naturalHeight;
-    let dw = cw, dh = cw / r;
-    if (dh > ch) { dh = ch; dw = ch * r; }
-    layer.style.position = "absolute";
-    layer.style.pointerEvents = "none";
-    layer.style.left = ((cw - dw) / 2) + "px";
-    layer.style.top = ((ch - dh) / 2) + "px";
-    layer.style.width = dw + "px";
-    layer.style.height = dh + "px";
+    applyLayout();
   }
   function clearHighlights() {
     stopSyncLoop();
@@ -828,7 +919,7 @@
     const npBox = document.getElementById("qa-now-playing");
     const npTr = document.getElementById("qa-np-tr");
     if (npBox && a) {
-      npBox.style.display = "block";
+      npBox.style.display = chromeOn ? "block" : "none";
       if (npTr) {
         npTr.dir = mushafTrEd.indexOf("ar.") === 0 ? "rtl" : "ltr";
         npTr.textContent = "";
@@ -927,6 +1018,8 @@
       if (p >= 1 && p <= 604) openQaReader(p);
     }
   };
+
+  const RU_NAMES = "Аль-Фатиха,Аль-Бакара,Али Имран,Ан-Ниса,Аль-Маида,Аль-Анам,Аль-Араф,Аль-Анфаль,Ат-Тауба,Юнус,Худ,Юсуф,Ар-Ра'д,Ибрахим,Аль-Хиджр,Ан-Нахль,Аль-Исра,Аль-Кахф,Марьям,Та Ха,Аль-Анбия,Аль-Хадж,Аль-Муминун,Ан-Нур,Аль-Фуркан,Аш-Шуара,Ан-Намль,Аль-Касас,Аль-Анкабут,Ар-Рум,Лукман,Ас-Саджда,Аль-Ахзаб,Саба,Фатыр,Йа Син,Ас-Саффат,Сад,Аз-Зумар,Гафир,Фуссылат,Аш-Шура,Аз-Зухруф,Ад-Духан,Аль-Джасия,Аль-Ахкаф,Мухаммад,Аль-Фатх,Аль-Худжурат,Каф,Аз-Зарият,Ат-Тур,Ан-Наджм,Аль-Камар,Ар-Рахман,Аль-Вакиа,Аль-Хадид,Аль-Муджадила,Аль-Хашр,Аль-Мумтахана,Ас-Сафф,Аль-Джумуа,Аль-Мунафикун,Ат-Тагабун,Ат-Талак,Ат-Тахрим,Аль-Мульк,Аль-Калям,Аль-Хакка,Аль-Мааридж,Нух,Аль-Джинн,Аль-Муззаммиль,Аль-Муддассир,Аль-Кияма,Аль-Инсан,Аль-Мурсалят,Ан-Наба,Ан-Назиат,Абаса,Ат-Таквир,Аль-Инфитар,Аль-Мутаффифин,Аль-Иншикак,Аль-Бурудж,Ат-Тарик,Аль-Аля,Аль-Гашия,Аль-Фаджр,Аль-Баляд,Аш-Шамс,Аль-Лейл,Ад-Духа,Аш-Шарх,Ат-Тин,Аль-Аляк,Аль-Кадр,Аль-Баййина,Аз-Зальзаля,Аль-Адият,Аль-Кариа,Ат-Такасур,Аль-Аср,Аль-Хумаза,Аль-Филь,Курайш,Аль-Маун,Аль-Каусар,Аль-Кафирун,Ан-Наср,Аль-Масад,Аль-Ихлас,Аль-Фаляк,Ан-Нас".split(",");
 
   function normArabic(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/[\u0671\u0623\u0625\u0622]/g, "\u0627");
@@ -1168,10 +1261,12 @@
     const first = pageAyahs[0];
     if (first && first.surah) curSurahNum = first.surah.number;
     const sObj = surahList[curSurahNum - 1];
-    const sLabel = sObj ? (lng === "ar" ? sObj.name : sObj.englishName) : (first && first.surah ? first.surah.name : "");
+    const sLabel = lng === "ru" ? "Сура " + RU_NAMES[curSurahNum - 1] : (sObj ? (lng === "ar" ? sObj.name : sObj.englishName) : (first && first.surah ? first.surah.name : ""));
     const jNum = first ? first.juz : 1;
-    const hNum = first ? Math.ceil(first.hizbQuarter / 4) : 1;
-    const jLabel = lng === "ru" ? ("джуз " + jNum + ", Хизб " + hNum) : (lng === "ar" ? ("الجزء " + jNum + "، الحزب " + hNum) : ("Juz " + jNum + ", Hizb " + hNum));
+    const q = first ? first.hizbQuarter - 1 : 0;
+    const hNum = ["", "¼ ", "½ ", "¾ "][q % 4];
+    const hz = Math.floor(q / 4) + 1;
+    const jLabel = lng === "ru" ? ("джуз " + jNum + ", " + hNum + "Хизб " + hz) : (lng === "ar" ? ("الجزء " + jNum + "، " + hNum + "الحزب " + hz) : ("Juz " + jNum + ", " + hNum + "Hizb " + hz));
     if (head) {
       head.innerHTML = "";
       mk("span", "", head, sLabel);
@@ -1191,6 +1286,7 @@
         trLine.dir = trRtl ? "rtl" : "ltr";
       });
     }
+    applyLayout();
     highlightCurrentAyah(curAyahIdx);
   }
 
