@@ -1,5 +1,5 @@
 /* AURA ONE — Service Worker */
-const CACHE_NAME = "aura-one-v6";
+const CACHE_NAME = "aura-one-v7";
 const CORE_ASSETS = ["./", "./index.html", "./manifest.json"];
 const NETWORK_TIMEOUT_MS = 10000;
 
