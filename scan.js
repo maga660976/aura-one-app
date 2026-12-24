@@ -9,30 +9,54 @@
     return (l === "ru" || l === "ar" || l === "en") ? l : "en";
   }
 
+  function fetchWithTimeout(url, timeoutMs) {
+    const ms = timeoutMs || 12000;
+    if (typeof AbortController === "undefined") {
+      return fetch(url);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  }
+
   function makeCopyBtn(textToCopy, labelCopy, labelDone) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "cbtn";
     btn.style.cssText = "margin-top:12px;background:#334155;color:#fff;padding:10px;font-size:15px;";
     btn.textContent = labelCopy;
-    btn.onclick = () => {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(textToCopy).catch(() => {});
-      } else {
+    let resetTimer = null;
+
+    btn.onclick = async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+          copied = true;
+        }
+      } catch (e) {
+        copied = false;
+      }
+
+      if (!copied && document.body) {
         const tmp = document.createElement("textarea");
         tmp.value = textToCopy;
+        tmp.setAttribute("readonly", "");
+        tmp.style.cssText = "position:fixed;opacity:0;pointer-events:none;";
         document.body.appendChild(tmp);
         tmp.select();
         try { document.execCommand("copy"); } catch (e) {}
         document.body.removeChild(tmp);
       }
+
       btn.textContent = labelDone;
-      setTimeout(() => { btn.textContent = labelCopy; }, 1500);
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { btn.textContent = labelCopy; }, 1500);
     };
     return btn;
   }
 
-  window.renderScan = function(lang) {
+  window.renderScan = function (lang) {
     const curLng = getCurLang(lang);
     const L = {
       en: {
@@ -77,7 +101,7 @@
     }[curLng];
 
     const opts = L.m.map((n, i) => "<option value='" + (i + 1) + "'>" + n + "</option>").join("");
-    const lOpts = L.langs.map(item => "<option value='" + item[0] + "'>" + item[1] + "</option>").join("");
+    const lOpts = L.langs.map((item) => "<option value='" + item[0] + "'>" + item[1] + "</option>").join("");
 
     return "<h2 style='margin-bottom:12px;font-size:19px;'>" + L.t + "</h2>" +
       "<select class='inp' style='border-color:#38bdf8;font-weight:700;' onchange=\"swTab('sct-',4,this.value,'scn-res')\">" + opts + "</select>" +
@@ -115,7 +139,8 @@
     if (rest) chunks.push(rest);
     return chunks;
   }
-  window.runScanTr = async function() {
+
+  window.runScanTr = async function () {
     if (isScanBusy) return;
     const inEl = document.getElementById("sc-tr-in");
     const toEl = document.getElementById("sc-tr-to");
@@ -143,32 +168,37 @@
 
       for (let i = 0; i < chunks.length; i++) {
         const u = "https://" + host + "/translate_a/single?client=gtx&sl=auto&tl=" + encodeURIComponent(toCode) + "&dt=t&q=" + encodeURIComponent(chunks[i]);
-        const data = await fetch(u).then(r => {
+        const data = await fetchWithTimeout(u, 12000).then((r) => {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
         });
-        const part = (data && data[0]) ? data[0].map(item => item[0]).join("") : "";
+        const part = (data && data[0]) ? data[0].map((item) => item[0]).join("") : "";
         if (!part) throw new Error("Empty translation");
         translatedParts.push(part);
       }
 
       const ans = translatedParts.join("\n");
-      out.innerHTML = "";
+      const targetOut = document.getElementById("scn-res");
+      if (!targetOut) return;
+      targetOut.innerHTML = "";
       const resDiv = document.createElement("div");
       resDiv.dir = (toCode === "ar") ? "rtl" : "ltr";
       resDiv.style.cssText = "font-size:17px;white-space:pre-wrap;line-height:1.6;";
       resDiv.textContent = ans;
 
-      out.appendChild(resDiv);
-      out.appendChild(makeCopyBtn(ans, cp, done));
+      targetOut.appendChild(resDiv);
+      targetOut.appendChild(makeCopyBtn(ans, cp, done));
     } catch (e) {
-      out.textContent = { en: "Translation error. Check connection.", ru: "Ошибка перевода. Проверьте интернет.", ar: "خطأ في الترجمة. تحقق من الاتصال." }[lng];
+      const targetOut = document.getElementById("scn-res");
+      if (targetOut) {
+        targetOut.textContent = { en: "Translation error. Check connection.", ru: "Ошибка перевода. Проверьте интернет.", ar: "خطأ في الترجمة. تحقق من الاتصال." }[lng];
+      }
     } finally {
       isScanBusy = false;
     }
   };
 
-  window.runScanOcr = function(input) {
+  window.runScanOcr = function (input) {
     if (isScanBusy) return;
     const file = input && input.files && input.files[0];
     const out = document.getElementById("scn-res");
@@ -193,25 +223,35 @@
     out.style.whiteSpace = "normal";
     out.innerHTML = "<span style='color:#38bdf8'>" + ld + "</span>";
 
+    let settled = false;
+    let loadTimer = null;
+
     const finish = () => {
+      if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
       isScanBusy = false;
       try { input.value = ""; } catch (e) {}
     };
 
     const doOcr = () => {
+      if (settled) return;
+      settled = true;
+      if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
       const ocrLang = lng === "ru" ? "rus+eng" : (lng === "ar" ? "ara+eng" : "eng");
       window.Tesseract.recognize(file, ocrLang).then(({ data: { text } }) => {
         const clean = (text || "").trim() || (lng === "ru" ? "Текст не найден." : (lng === "ar" ? "لم يتم العثور على نص." : "No text found."));
-        out.innerHTML = "";
-        const resDiv = document.createElement("div");
-        resDiv.style.cssText = "font-size:16px;white-space:pre-wrap;line-height:1.6;";
-        resDiv.textContent = clean;
-
-        out.appendChild(resDiv);
-        out.appendChild(makeCopyBtn(clean, cp, done));
+        const targetOut = document.getElementById("scn-res");
+        if (targetOut) {
+          targetOut.innerHTML = "";
+          const resDiv = document.createElement("div");
+          resDiv.style.cssText = "font-size:16px;white-space:pre-wrap;line-height:1.6;";
+          resDiv.textContent = clean;
+          targetOut.appendChild(resDiv);
+          targetOut.appendChild(makeCopyBtn(clean, cp, done));
+        }
         finish();
       }).catch(() => {
-        out.textContent = errScan;
+        const targetOut = document.getElementById("scn-res");
+        if (targetOut) targetOut.textContent = errScan;
         finish();
       });
     };
@@ -229,15 +269,33 @@
       s.src = "https://" + host + "/npm/tesseract.js@4/dist/tesseract.min.js";
       document.head.appendChild(s);
     }
-    s.addEventListener("load", doOcr, { once: true });
-    s.addEventListener("error", () => {
+
+    const onLoad = () => doOcr();
+    const onError = () => {
+      if (settled) return;
+      settled = true;
       try { s.remove(); } catch (e) {}
-      out.textContent = errLoad;
+      const targetOut = document.getElementById("scn-res");
+      if (targetOut) targetOut.textContent = errLoad;
       finish();
-    }, { once: true });
+    };
+
+    s.addEventListener("load", onLoad, { once: true });
+    s.addEventListener("error", onError, { once: true });
+
+    loadTimer = setTimeout(() => {
+      if (window.Tesseract) {
+        doOcr();
+      } else {
+        s.removeEventListener("load", onLoad);
+        s.removeEventListener("error", onError);
+        try { s.remove(); } catch (e) {}
+        onError();
+      }
+    }, 20000);
   };
 
-  window.runScanDoc = async function(mode) {
+  window.runScanDoc = async function (mode) {
     if (isScanBusy) return;
     const inEl = document.getElementById(mode === 3 ? "sc-chk-in" : "sc-let-in");
     const out = document.getElementById("scn-res");
@@ -282,17 +340,22 @@
       ], { temperature: 0.25 });
 
       const cleanAns = ans || { en: "Empty AI response.", ru: "Пустой ответ ИИ.", ar: "رد فارغ من الذكاء الاصطناعي." }[lng];
-      out.innerHTML = "";
+      const targetOut = document.getElementById("scn-res");
+      if (!targetOut) return;
+      targetOut.innerHTML = "";
       const resDiv = document.createElement("div");
       resDiv.dir = (lng === "ar") ? "rtl" : "ltr";
       resDiv.style.cssText = "font-size:16px;white-space:pre-wrap;line-height:1.6;";
       resDiv.textContent = cleanAns;
 
-      out.appendChild(resDiv);
-      if (ans) out.appendChild(makeCopyBtn(cleanAns, cp, done));
+      targetOut.appendChild(resDiv);
+      if (ans) targetOut.appendChild(makeCopyBtn(cleanAns, cp, done));
     } catch (e) {
-      out.style.whiteSpace = "pre-wrap";
-      out.textContent = ({ en: "AI Error: ", ru: "Ошибка ИИ: ", ar: "خطأ: " }[lng]) + (e && e.message ? e.message : "network error");
+      const targetOut = document.getElementById("scn-res");
+      if (targetOut) {
+        targetOut.style.whiteSpace = "pre-wrap";
+        targetOut.textContent = ({ en: "AI Error: ", ru: "Ошибка ИИ: ", ar: "خطأ: " }[lng]) + (e && e.message ? e.message : "network error");
+      }
     } finally {
       isScanBusy = false;
     }
