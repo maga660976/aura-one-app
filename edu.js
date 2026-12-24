@@ -7,7 +7,7 @@
     { ru: "Здравствуйте!", en: "Hello!", ar: "مرحباً!", tr: "Hello / مرحباً" },
     { ru: "Как вас зовут?", en: "What is your name?", ar: "ما اسمك؟", tr: "What is your name? / ما اسمك؟" },
     { ru: "Сколько это стоит?", en: "How much does this cost?", ar: "كم سعر هذا؟", tr: "How much does this cost? / كم سعر هذا؟" },
-    { ru: "Где находится ближайшая аптека?", en: "Where is the nearest pharmacy?", ar: "أين أقرب صيدلية؟", tr: "Where is the nearest pharmacy? / أين أقرب صيدلية؟" },
+    { ru: "Где находится ближайшая аптека?", en: "Where is the nearest pharmacy?", ar: "أين أقرب صيدلية؟", tr: "Where is the nearest pharmacy / أين أقرب صيدلية؟" },
     { ru: "Помогите, пожалуйста.", en: "Please help me.", ar: "ساعدني من فضلك.", tr: "Please help me / ساعدني من فضلك" },
     { ru: "Я не понимаю.", en: "I don't understand.", ar: "أنا لا أفهم.", tr: "I don't understand / أنا لا أفهم" },
     { ru: "Говорите медленнее, пожалуйста.", en: "Please speak more slowly.", ar: "تحدث ببطء أكثر من فضلك.", tr: "Please speak more slowly / تحدث ببطء أكثر" },
@@ -26,10 +26,9 @@
     ar: { title:"🎓 الدراسة واللغات", intro:"تعلّم حسب وتيرتك: تدرّب على اللغات واسأل المدرّس الذكي وحلّ المسائل.", tutor:"🤖 المدرّس الذكي", phrase:"🌍 كتاب المحادثة", math:"➗ الرياضيات", ask:"اكتب سؤالك", question:"اكتب موضوعاً أو سؤالاً لشرحه…", answer:"اشرح", from:"من اللغة", to:"الترجمة إلى", text:"اكتب النص…", translate:"ترجم", next:"العبارة التالية", word:"كلمة اليوم", problem:"اكتب عملية حسابية، مثال: (25 + 15) × 3", solve:"احسب", result:"النتيجة", wait:"جارٍ إعداد الشرح…", empty:"اكتب النص أولاً.", err:"تعذّر تنفيذ الطلب. تحقق من الإنترنت وحاول مرة أخرى.", cost:"قد يستهلك طلب الذكاء الاصطناعي 1 💎." }
   };
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
-    });
+  function getLang() {
+    var l = window.lang || document.documentElement.lang || "ru";
+    return (l === "ru" || l === "ar" || l === "en") ? l : "en";
   }
 
   function langOptions(selected) {
@@ -39,8 +38,9 @@
   }
 
   window.renderEdu = function (lang) {
-    var L = labels[lang] || labels.en;
-    var source = lang === "ar" ? "ar" : (lang === "en" ? "en" : "ru");
+    var cur = (lang === "ru" || lang === "ar" || lang === "en") ? lang : getLang();
+    var L = labels[cur] || labels.en;
+    var source = cur === "ar" ? "ar" : (cur === "en" ? "en" : "ru");
     return '<section class="edu-module">' +
       '<h2>' + L.title + '</h2><p style="color:var(--muted);line-height:1.5;margin:0 0 16px">' + L.intro + '</p>' +
       '<div class="edu-tabs" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:14px">' +
@@ -75,15 +75,16 @@
       var el = document.getElementById("edu-" + name);
       if (el) el.style.display = name === tab ? "block" : "none";
     });
-    if (tab === "phrase") { nextEduWord(); eduShowPhrase(); }
+    if (tab === "phrase") { window.nextEduWord(); window.eduShowPhrase(); }
   };
 
   window.nextEduWord = function () {
     var word = document.getElementById("edu-word");
     if (!word) return;
+    var curLng = getLang();
     var n = phraseIndex++ % words.ru.length;
-    var current = words[(window.lang || document.documentElement.lang || "ru")] || words.ru;
-    var others = ["ru", "en", "ar"].filter(function (x) { return x !== (window.lang || "ru"); });
+    var current = words[curLng] || words.ru;
+    var others = ["ru", "en", "ar"].filter(function (x) { return x !== curLng; });
     word.textContent = current[n];
     var trans = others.map(function (x) { return words[x][n]; }).join(" · ");
     var out = document.getElementById("edu-word-trans"); if (out) out.textContent = trans;
@@ -102,7 +103,8 @@
     var from = (document.getElementById("edu-from") || {}).value || "ru";
     var to = (document.getElementById("edu-to") || {}).value || "en";
     var out = document.getElementById("edu-translate-result");
-    var L = labels[document.documentElement.lang] || labels.en;
+    var L = labels[getLang()] || labels.en;
+    if (!out) return;
     if (!text.trim()) { out.style.display = "block"; out.textContent = L.empty; return; }
     out.style.display = "block"; out.textContent = L.wait;
     try {
@@ -117,25 +119,27 @@
   window.eduAskTutor = async function () {
     var input = document.getElementById("edu-question"), out = document.getElementById("edu-answer");
     var question = input && input.value.trim();
-    var L = labels[document.documentElement.lang] || labels.en;
+    var curLng = getLang();
+    var L = labels[curLng] || labels.en;
+    if (!out) return;
     if (!question) { out.style.display = "block"; out.textContent = L.empty; return; }
     if (typeof window.auraChat !== "function") { out.style.display = "block"; out.textContent = L.err; return; }
     if (typeof window.useAuraGems === "function" && !window.useAuraGems(1)) return;
     out.style.display = "block"; out.textContent = L.wait;
     try {
-      var language = document.documentElement.lang || "ru";
-      var system = language === "ru" ? "Ты терпеливый преподаватель. Объясняй на русском простыми словами, по шагам, с примерами и коротким итогом. Если это задача, покажи ход решения." :
-        language === "ar" ? "أنت معلّم صبور. اشرح باللغة العربية ببساطة وخطوة بخطوة مع أمثلة وخلاصة قصيرة." :
+      var system = curLng === "ru" ? "Ты терпеливый преподаватель. Объясняй на русском простыми словами, по шагам, с примерами и коротким итогом. Если это задача, покажи ход решения." :
+        curLng === "ar" ? "أنت معلّم صبور. اشرح باللغة العربية ببساطة وخطوة بخطوة مع أمثلة وخلاصة قصيرة." :
         "You are a patient tutor. Explain in clear, simple English step by step, with examples and a short recap.";
-      var answer = await window.auraChat([{ role:"system", content:system }, { role:"user", content:question }], { temperature:0.25, max_tokens:1800 });
+      var answer = await window.auraChat([{ role: "system", content: system }, { role: "user", content: question }], { temperature: 0.25, max_tokens: 1800 });
       out.textContent = answer || L.err;
     } catch (e) { out.textContent = L.err; }
   };
 
   window.eduSolveMath = function () {
     var input = document.getElementById("edu-math-input"), out = document.getElementById("edu-math-result");
-    var L = labels[document.documentElement.lang] || labels.en;
+    var L = labels[getLang()] || labels.en;
     var expr = input && input.value.trim();
+    if (!out) return;
     out.style.display = "block";
     if (!expr) { out.textContent = L.empty; return; }
     if (!/^[0-9+\-*/().,%\s]+$/.test(expr) || expr.length > 100) { out.textContent = L.err; return; }
