@@ -106,7 +106,7 @@ function openActive() {
 
   if (activeMod.id === "ai" && window.renderAI) {
     const res = window.renderAI(lang, box);
-    if (typeof res === "string") box.innerHTML = res;
+    if (typeof res === "string" && res) box.innerHTML = res;
   } else if (activeMod.id === "finance" && window.renderFinanceModule) box.innerHTML = window.renderFinanceModule(lang);
   else if (activeMod.id === "finance") box.innerHTML = renderFin();
   else if (activeMod.id === "biz" && window.renderBiz) box.innerHTML = window.renderBiz(lang);
