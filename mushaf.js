@@ -534,15 +534,14 @@
     return arr.length ? arr : null;
   }
 
-  function lineTopPct(ln) {
+    function lineTopPct(ln) {
     const first = (mushafPage === 1 || mushafPage === 2);
     if (first) {
-      // Точная сетка строк для страниц 1 и 2 (внутри орнаментальной рамки)
-      return 20.8 + (ln - 2) * 5.45;
+      return 11.9 + (ln - 2) * 4.2;
     }
-    // Стандартная сетка 15 строк для страниц 3–604
-    return 4.35 + (ln - 1) * 6.12;
+    return 3.85 + (ln - 1) * 6.12;
   }
+
 
   function addBar(layer, line, left, width, color, opacity) {
     const bar = document.createElement("div");
