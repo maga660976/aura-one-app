@@ -1,11 +1,16 @@
 /* AURA ONE — Fullscreen Quran Android Clone (Auto-Highlight + Sync Translation + Pinch Zoom) */
 (function () {
   "use strict";
-  let mushafPage = Math.min(604, Math.max(1, parseInt(localStorage.getItem("aura_mushaf_page") || "1", 10) || 1));
-  let mushafBg = localStorage.getItem("aura_mushaf_bg") || "white";
-  let mushafReciter = localStorage.getItem("aura_mushaf_rec") || "0";
-  let mushafMode = localStorage.getItem("aura_mushaf_mode") || "1";
-  let mushafTrEd = localStorage.getItem("aura_mushaf_tr") || "";
+
+  const MAX_CACHE_PAGES = 40;
+  const MAX_BOOKMARKS = 50;
+
+  let mushafPage = Math.min(604, Math.max(1, parseInt(safeGetStorage("aura_mushaf_page") || "1", 10) || 1));
+  let mushafBg = safeGetStorage("aura_mushaf_bg") || "white";
+  let mushafReciter = safeGetStorage("aura_mushaf_rec") || "0";
+  let mushafMode = safeGetStorage("aura_mushaf_mode") || "1";
+  let mushafTrEd = safeGetStorage("aura_mushaf_tr") || "";
+
   let surahList = [];
   let pageAyahs = [];
   let pageTrAyahs = [];
@@ -14,34 +19,74 @@
   let curAyahIdx = 0;
   let curSurahNum = 1;
   let loadSeq = 0;
+  let imgSeq = 0;
+  let bmToastTimer = null;
+
   let wordEl = null, wordBoxes = [], wordCum = [], wordIdx = -1, hlRaf = 0, resizeBound = false;
   let zoomScale = 1, panX = 0, panY = 0, startDist = 0, startScale = 1;
   let touchStartX = 0, touchStartY = 0, lastPanX = 0, lastPanY = 0, isPinching = false;
-  const pageCache = {};
-  // Калибровка подсветки (% от картинки): x0/x1 — границы текста, top/step — строки, top12/step12 — страницы 1-2, h — высота.
+
+  const pageCache = Object.create(null);
+  const pageCacheOrder = [];
+
   const HL = {
-  x0: 5,
-  x1: 95,
-  top: 4.2,
-  step: 6.12,
-  top12: 2.5,
-  step12: 4.2,
-  h: 5.0
-};
+    x0: 5,
+    x1: 95,
+    top: 4.2,
+    step: 6.12,
+    top12: 2.5,
+    step12: 4.2,
+    h: 5.0
+  };
   const PAD = 0.3;
+
   const PAGE_THEMES = {
     white: { bg: "#ffffff", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
     cream: { bg: "#fcf6e6", bar: "#f3e8ce", txt: "#451a03", filter: "sepia(0.18) contrast(1.04)", hl: "rgba(245, 158, 11, 0.28)", hlw: "rgba(220, 38, 38, 0.32)" },
     gray:  { bg: "#e2e8f0", bar: "#cbd5e1", txt: "#0f172a", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
     night: { bg: "#090d16", bar: "#121826", txt: "#e2e8f0", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
   };
+
   const SURAH_START_PAGES = "1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604".split(",").map(Number);
   const JUZ_PAGES = "1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582".split(",").map(Number);
+
+  function safeGetStorage(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function safeSetStorage(key, val) {
+    try { localStorage.setItem(key, val); } catch (_) {}
+  }
+  function clearBmToastTimer() {
+    if (bmToastTimer) {
+      clearTimeout(bmToastTimer);
+      bmToastTimer = null;
+    }
+  }
+  function cacheSetPage(key, val) {
+    if (!pageCache[key]) {
+      pageCacheOrder.push(key);
+      while (pageCacheOrder.length > MAX_CACHE_PAGES) {
+        const oldest = pageCacheOrder.shift();
+        if (oldest) delete pageCache[oldest];
+      }
+    }
+    pageCache[key] = val;
+  }
+  function fetchJsonTimeout(url, timeoutMs) {
+    const ms = timeoutMs || 12000;
+    if (typeof AbortController === "undefined") {
+      return fetch(url).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { signal: ctrl.signal })
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .finally(() => clearTimeout(timer));
+  }
   function getLng() {
-    let l = "";
-    try { if (typeof lang !== "undefined" && lang) l = lang; } catch (e) {}
-    l = l || window.lang || document.documentElement.lang || "ru";
-    return (l === "ru" || l === "ar" || l === "en") ? l : "ru";
+    const l = window.lang || (document.documentElement && document.documentElement.lang) || "ru";
+    const norm = String(l).toLowerCase().slice(0, 2);
+    return (norm === "ru" || norm === "ar" || norm === "en") ? norm : "ru";
   }
   function getPageImgUrls(pg) {
     const p3 = String(pg).padStart(3, "0");
@@ -55,9 +100,16 @@
     ];
   }
   function getBookmarks() {
-    try { const p = JSON.parse(localStorage.getItem("aura_qa_bms") || "[]"); return Array.isArray(p) ? p : []; } catch (e) { return []; }
+    try {
+      const p = JSON.parse(safeGetStorage("aura_qa_bms") || "[]");
+      return Array.isArray(p) ? p.slice(0, MAX_BOOKMARKS) : [];
+    } catch (_) {
+      return [];
+    }
   }
-  function saveBookmarks(arr) { localStorage.setItem("aura_qa_bms", JSON.stringify(arr)); }
+  function saveBookmarks(arr) {
+    safeSetStorage("aura_qa_bms", JSON.stringify((arr || []).slice(0, MAX_BOOKMARKS)));
+  }
   function mk(tag, css, parent, text) {
     const el = document.createElement(tag);
     if (css) el.style.cssText = css;
@@ -65,22 +117,37 @@
     if (parent) parent.appendChild(el);
     return el;
   }
-  window.closeFullscreenQuran = function() {
+
+  window.closeFullscreenQuran = function () {
+    loadSeq++;
+    imgSeq++;
+    clearBmToastTimer();
     const au = document.getElementById("ms-audio");
-    if (au) au.pause();
+    if (au) {
+      au.pause();
+      au.removeAttribute("src");
+    }
     stopSyncLoop();
+    if (resizeBound) {
+      window.removeEventListener("resize", syncHlLayer);
+      resizeBound = false;
+    }
     const root = document.getElementById("qa-root");
     if (root) root.remove();
     const backBtn = document.getElementById("back-txt");
     if (backBtn) backBtn.click();
   };
-  window.initMushafUI = function() {
+
+  window.initMushafUI = function () {
     const oldRoot = document.getElementById("qa-root");
     if (oldRoot) oldRoot.remove();
+    clearBmToastTimer();
+
     const lng = getLng();
-    if (!localStorage.getItem("aura_mushaf_tr") || localStorage.getItem("aura_mushaf_tr_lng") !== lng) {
+    if (!safeGetStorage("aura_mushaf_tr") || safeGetStorage("aura_mushaf_tr_lng") !== lng) {
       mushafTrEd = lng === "ru" ? "ru.kuliev" : (lng === "ar" ? "ar.muyassar" : "en.sahih");
     }
+
     const L = {
       en: {
         title: "Quran", exit: "✕ Exit", tabS: "SURAH", tabJ: "JUZ", tabB: "BOOKMARKS",
@@ -116,8 +183,11 @@
         addBm: "🔖 حفظ علامة", zoomReset: "🔍 100%"
       }
     }[lng];
+
     const root = mk("div", "position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;overflow:hidden;", document.body);
     root.id = "qa-root";
+    root.dir = lng === "ar" ? "rtl" : "ltr";
+
     const idxScreen = mk("div", "display:flex;flex-direction:column;height:100%;background:#121212;", root);
     idxScreen.id = "qa-index";
     const topHdr = mk("div", "background:#1f1f1f;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;", idxScreen);
@@ -130,6 +200,7 @@
     const bExit = mk("button", "background:#334155;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:14px !important;font-weight:700;cursor:pointer;", hdrActs, L.exit);
     bExit.type = "button";
     bExit.onclick = closeFullscreenQuran;
+
     const sBox = mk("div", "display:none;padding:8px 12px;background:#1a1a1a;border-bottom:1px solid #2c2c2c;", idxScreen);
     sBox.id = "qa-search-box";
     const sIn = mk("input", "width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#121212;color:#fff;font-size:16px !important;", sBox);
@@ -138,6 +209,7 @@
     sIn.setAttribute("enterkeyhint", "go");
     sIn.oninput = () => filterQaList();
     sIn.onkeydown = (e) => { if (e.key === "Enter") goQaSearchPage(); };
+
     const tabsRow = mk("div", "display:flex;background:#1f1f1f;border-bottom:1px solid #2c2c2c;", idxScreen);
     [L.tabS, L.tabJ, L.tabB].forEach((tName, i) => {
       const tb = mk("button", "flex:1;padding:12px 4px;background:none;border:none;border-bottom:3px solid " + (i === 0 ? "#eab308" : "transparent") + ";color:" + (i === 0 ? "#eab308" : "#9ca3af") + ";font-weight:800;font-size:14px !important;cursor:pointer;", tabsRow, tName);
@@ -145,14 +217,17 @@
       tb.type = "button";
       tb.onclick = () => switchQaTab(i + 1);
     });
+
     const contBar = mk("div", "background:#262318;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #332e1e;cursor:pointer;", idxScreen);
     contBar.onclick = () => openQaReader(mushafPage);
     mk("span", "color:#eab308;font-size:15px;font-weight:700;", contBar, "🔖 " + L.cont);
     mk("span", "color:#eab308;font-size:15px;font-weight:800;", contBar, L.pg + " " + mushafPage + " ➔");
+
     [1, 2, 3].forEach(n => {
       const lst = mk("div", (n === 1 ? "display:flex;" : "display:none;") + "flex:1;overflow-y:auto;flex-direction:column;", idxScreen);
       lst.id = "qa-list-" + n;
     });
+
     const rdr = mk("div", "display:none;flex-direction:column;height:100%;", root);
     rdr.id = "qa-reader";
     const rTop = mk("div", "background:#1f1f1f;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px;z-index:20;", rdr);
@@ -172,6 +247,7 @@
     const bEx2 = mk("button", "background:#7f1d1d;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:13px !important;font-weight:800;cursor:pointer;", rActs, "✕");
     bEx2.type = "button";
     bEx2.onclick = closeFullscreenQuran;
+
     const setPanel = mk("div", "display:none;background:#18181b;padding:10px;border-bottom:1px solid #333;z-index:20;", rdr);
     setPanel.id = "qa-set-panel";
     mk("div", "font-size:13px;color:#9ca3af;margin-bottom:6px;font-weight:700;", setPanel, L.bgLbl);
@@ -182,6 +258,7 @@
       cb.type = "button";
       cb.onclick = () => setMushafBg(c[0]);
     });
+
     const trSel = mk("select", "width:100%;padding:8px;margin-bottom:8px;border-radius:8px;background:#27272a;color:#38bdf8;border:1px solid #444;font-size:14px !important;font-weight:700;", setPanel);
     trSel.id = "ms-tr-ed";
     L.trEds.forEach(it => {
@@ -190,6 +267,7 @@
       if (mushafTrEd === it[0]) o.selected = true;
     });
     trSel.onchange = () => setMushafTrEd(trSel.value);
+
     const auRow = mk("div", "display:flex;gap:6px;margin-bottom:6px;", setPanel);
     const recSel = mk("select", "flex:1;padding:8px;border-radius:8px;background:#27272a;color:#fff;border:1px solid #444;font-size:14px !important;", auRow);
     recSel.id = "ms-rec";
@@ -199,6 +277,7 @@
       if (String(i) === mushafReciter) o.selected = true;
     });
     recSel.onchange = () => saveQaAudioPrefs(true);
+
     const modSel = mk("select", "flex:1;padding:8px;border-radius:8px;background:#27272a;color:#22c55e;border:1px solid #444;font-size:14px !important;", auRow);
     modSel.id = "ms-mode";
     L.modes.forEach((m, i) => {
@@ -208,13 +287,16 @@
       if (v === mushafMode) o.selected = true;
     });
     modSel.onchange = () => saveQaAudioPrefs(true);
+
     const bmBtn = mk("button", "width:100%;padding:8px;border-radius:8px;border:1px solid #eab308;background:#27272a;color:#eab308;font-size:14px !important;font-weight:700;cursor:pointer;", setPanel, L.addBm);
     bmBtn.type = "button";
     bmBtn.onclick = () => addQaBookmark();
     const bmToast = mk("div", "color:#22c55e;font-size:13px;font-weight:700;text-align:center;margin-top:4px;", setPanel);
     bmToast.id = "qa-bm-toast";
+
     const trPanel = mk("div", "display:none;background:#111827;padding:10px;max-height:42vh;overflow-y:auto;border-bottom:1px solid #334155;z-index:20;", rdr);
     trPanel.id = "qa-trans-panel";
+
     const book = mk("div", "flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;", rdr);
     book.id = "ms-book";
     const head = mk("div", "display:flex;justify-content:space-between;padding:6px 12px;font-size:14px;font-weight:700;z-index:5;", book);
@@ -230,10 +312,12 @@
     hl.id = "ms-hl-layer";
     const foot = mk("div", "text-align:center;padding:5px;font-size:15px;font-weight:800;z-index:5;", book);
     foot.id = "ms-foot";
+
     const np = mk("div", "background:#0f172a;padding:8px 12px;border-top:1px solid #334155;display:none;z-index:10;", rdr);
     np.id = "qa-now-playing";
     const npTr = mk("div", "font-size:15px;color:#e2e8f0;line-height:1.45;max-height:92px;overflow-y:auto;", np);
     npTr.id = "qa-np-tr";
+
     const bot = mk("div", "background:#1f1f1f;padding:6px 8px;z-index:10;", rdr);
     const navRow = mk("div", "display:flex;gap:6px;margin-bottom:6px;align-items:center;", bot);
     const bNext = mk("button", "flex:1;padding:9px;border-radius:8px;border:none;background:#b45309;color:#fff;font-weight:800;font-size:15px !important;cursor:pointer;", navRow, "◀ +1");
@@ -251,6 +335,7 @@
     const au = mk("audio", "width:100%;height:36px;", bot);
     au.id = "ms-audio";
     au.controls = true;
+
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener("resize", syncHlLayer);
@@ -260,12 +345,13 @@
     renderJuzDirectory();
     renderBookmarksDirectory();
   };
+
   function applyZoomTransform() {
     const zw = document.getElementById("ms-zoom-wrap");
     if (!zw) return;
     zw.style.transform = "translate(" + panX + "px, " + panY + "px) scale(" + zoomScale + ")";
   }
-  window.resetMushafZoom = function() {
+  window.resetMushafZoom = function () {
     zoomScale = 1;
     panX = 0;
     panY = 0;
@@ -336,19 +422,21 @@
     }
     applyMushafBgStyles();
   }
-  window.setMushafBg = function(bgKey) {
+
+  window.setMushafBg = function (bgKey) {
     if (!PAGE_THEMES[bgKey]) return;
     mushafBg = bgKey;
-    localStorage.setItem("aura_mushaf_bg", bgKey);
+    safeSetStorage("aura_mushaf_bg", bgKey);
     applyMushafBgStyles();
     highlightCurrentAyah(curAyahIdx);
   };
-  window.setMushafTrEd = function(ed) {
+  window.setMushafTrEd = function (ed) {
     mushafTrEd = ed;
-    localStorage.setItem("aura_mushaf_tr", ed);
-    localStorage.setItem("aura_mushaf_tr_lng", getLng());
+    safeSetStorage("aura_mushaf_tr", ed);
+    safeSetStorage("aura_mushaf_tr_lng", getLng());
     loadMushafPage(mushafPage, false);
   };
+
   function applyMushafBgStyles() {
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     const book = document.getElementById("ms-book");
@@ -364,6 +452,7 @@
       if (b) b.style.borderColor = (k === mushafBg) ? "#38bdf8" : "#444";
     });
   }
+
   function wordWeight(text, isEnd) {
     if (isEnd) return 2.2;
     const letters = String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length;
@@ -422,18 +511,12 @@
     const arr = Object.keys(m).map(k => m[k]).sort((a, b) => a.line - b.line);
     return arr.length ? arr : null;
   }
-  
-function lineTopPct(ln) {
-  const first = (mushafPage === 1 || mushafPage === 2);
-
-  // На первых двух страницах исправляем смещение на одну строку.
-  const lineOffset = first ? 1 : 0;
-
-  return (first ? HL.top12 : HL.top) +
-    (ln - 1 + lineOffset) *
-    (first ? HL.step12 : HL.step);
-}
-  
+  function lineTopPct(ln) {
+    const first = (mushafPage === 1 || mushafPage === 2);
+    const lineOffset = first ? 1 : 0;
+    return (first ? HL.top12 : HL.top) +
+      (ln - 1 + lineOffset) *
+      (first ? HL.step12 : HL.step);
   }
   function addBar(layer, line, left, width, color, opacity) {
     const bar = document.createElement("div");
@@ -487,6 +570,7 @@ function lineTopPct(ln) {
     const entries = (pageLayout[vk] || []).filter(o => !o.end);
     if (!entries.length) return;
     const total = entries.reduce((s, o) => s + o.wt, 0);
+    if (total <= 0) return;
     let c = 0;
     wordCum = entries.map(o => (c += o.wt) / total);
     wordBoxes = entries;
@@ -499,8 +583,9 @@ function lineTopPct(ln) {
     wordIdx = -1;
   }
   function syncToAudio(au) {
+    if (!au || !au.isConnected) return;
     const dur = au.duration;
-    let p = (dur && isFinite(dur) && dur > 0) ? au.currentTime / dur : 0;
+    let p = (dur && Number.isFinite(dur) && dur > 0) ? au.currentTime / dur : 0;
     p = Math.min(1, Math.max(0, p));
     if (wordEl && wordBoxes.length) {
       let i = 0;
@@ -515,7 +600,7 @@ function lineTopPct(ln) {
   function tickSync() {
     hlRaf = 0;
     const au = document.getElementById("ms-audio");
-    if (!au || au.paused) return;
+    if (!au || !au.isConnected || au.paused) return;
     syncToAudio(au);
     hlRaf = requestAnimationFrame(tickSync);
   }
@@ -525,6 +610,7 @@ function lineTopPct(ln) {
   function stopSyncLoop() {
     if (hlRaf) { cancelAnimationFrame(hlRaf); hlRaf = 0; }
   }
+
   function highlightCurrentAyah(idx) {
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     const layer = document.getElementById("ms-hl-layer");
@@ -567,6 +653,7 @@ function lineTopPct(ln) {
     if (npBox && a) {
       npBox.style.display = "block";
       if (npTr) {
+        npTr.dir = mushafTrEd.indexOf("ar.") === 0 ? "rtl" : "ltr";
         npTr.textContent = "";
         const ref = document.createElement("span");
         ref.style.cssText = "color:#38bdf8;font-weight:700;";
@@ -582,7 +669,8 @@ function lineTopPct(ln) {
       if (!au.paused) startSyncLoop();
     }
   }
-  window.toggleQaSearch = function() {
+
+  window.toggleQaSearch = function () {
     const box = document.getElementById("qa-search-box");
     const inp = document.getElementById("qa-search-in");
     if (!box) return;
@@ -590,11 +678,11 @@ function lineTopPct(ln) {
     box.style.display = show ? "block" : "none";
     if (show && inp) inp.focus();
   };
-  window.toggleQaPanel = function(id) {
+  window.toggleQaPanel = function (id) {
     const el = document.getElementById(id);
     if (el) el.style.display = (el.style.display === "none") ? "block" : "none";
   };
-  window.switchQaTab = function(tab) {
+  window.switchQaTab = function (tab) {
     for (let i = 1; i <= 3; i++) {
       const btn = document.getElementById("qa-t-" + i);
       const list = document.getElementById("qa-list-" + i);
@@ -603,14 +691,15 @@ function lineTopPct(ln) {
     }
     if (tab === 3) renderBookmarksDirectory();
   };
-  window.openQaReader = function(pg) {
+  window.openQaReader = function (pg) {
     const idx = document.getElementById("qa-index");
     const rdr = document.getElementById("qa-reader");
     if (idx) idx.style.display = "none";
     if (rdr) rdr.style.display = "flex";
     loadMushafPage(pg || mushafPage, false);
   };
-  window.closeQaReader = function() {
+  window.closeQaReader = function () {
+    clearBmToastTimer();
     const au = document.getElementById("ms-audio");
     if (au) au.pause();
     stopSyncLoop();
@@ -621,25 +710,29 @@ function lineTopPct(ln) {
     if (idx) idx.style.display = "flex";
     renderBookmarksDirectory();
   };
+
   async function loadSurahDirectory() {
     const box = document.getElementById("qa-list-1");
     if (!box) return;
     box.innerHTML = "";
     mk("div", "padding:24px;text-align:center;color:#9ca3af;", box, "⏳...");
     try {
-      const d = await fetch("https://" + ["api", "alquran", "cloud"].join(".") + "/v1/surah").then(r => r.json());
+      const d = await fetchJsonTimeout("https://" + ["api", "alquran", "cloud"].join(".") + "/v1/surah", 12000);
+      if (!document.getElementById("qa-list-1")) return;
       if (d && d.data) { surahList = d.data; renderSurahDirectory(""); }
-    } catch (e) {
-      box.innerHTML = "";
-      mk("div", "padding:20px;text-align:center;color:#f59e0b;", box, "Network error");
+    } catch (_) {
+      const curBox = document.getElementById("qa-list-1");
+      if (!curBox) return;
+      curBox.innerHTML = "";
+      mk("div", "padding:20px;text-align:center;color:#f59e0b;", curBox, "Network error");
     }
   }
-  window.filterQaList = function() {
+  window.filterQaList = function () {
     const inp = document.getElementById("qa-search-in");
     const q = inp ? inp.value.trim() : "";
     renderSurahDirectory(q.toLowerCase());
   };
-  window.goQaSearchPage = function() {
+  window.goQaSearchPage = function () {
     const inp = document.getElementById("qa-search-in");
     const q = inp ? inp.value.trim() : "";
     if (/^\d+$/.test(q)) {
@@ -647,6 +740,7 @@ function lineTopPct(ln) {
       if (p >= 1 && p <= 604) openQaReader(p);
     }
   };
+
   function renderSurahDirectory(q) {
     const box = document.getElementById("qa-list-1");
     if (!box || !surahList.length) return;
@@ -719,41 +813,61 @@ function lineTopPct(ln) {
       del.onclick = () => removeQaBookmark(i);
     });
   }
-  window.addQaBookmark = function() {
+  window.addQaBookmark = function () {
     const bms = getBookmarks().filter(x => x.page !== mushafPage);
     const first = pageAyahs[0];
-    bms.unshift({ page: mushafPage, surah: first ? first.surah.name : "" });
+    bms.unshift({ page: mushafPage, surah: first && first.surah ? first.surah.name : "" });
     saveBookmarks(bms);
     const lng = getLng();
     const toast = document.getElementById("qa-bm-toast");
     if (toast) {
+      clearBmToastTimer();
       toast.textContent = lng === "ru" ? "✅ Страница " + mushafPage + " в закладках" : (lng === "ar" ? "✅ تم حفظ الصفحة" : "✅ Bookmarked");
-      setTimeout(() => { if (toast) toast.textContent = ""; }, 2200);
+      bmToastTimer = setTimeout(() => {
+        bmToastTimer = null;
+        const curToast = document.getElementById("qa-bm-toast");
+        if (curToast) curToast.textContent = "";
+      }, 2200);
     }
   };
-  window.removeQaBookmark = function(idx) {
+  window.removeQaBookmark = function (idx) {
     const bms = getBookmarks();
     bms.splice(idx, 1);
     saveBookmarks(bms);
     renderBookmarksDirectory();
   };
-  window.saveQaAudioPrefs = function(autoPlay) {
+  window.saveQaAudioPrefs = function (autoPlay) {
     const rEl = document.getElementById("ms-rec");
     const mEl = document.getElementById("ms-mode");
-    if (rEl) { mushafReciter = rEl.value; localStorage.setItem("aura_mushaf_rec", mushafReciter); }
-    if (mEl) { mushafMode = mEl.value; localStorage.setItem("aura_mushaf_mode", mushafMode); }
+    if (rEl) { mushafReciter = rEl.value; safeSetStorage("aura_mushaf_rec", mushafReciter); }
+    if (mEl) { mushafMode = mEl.value; safeSetStorage("aura_mushaf_mode", mushafMode); }
     updateMushafAudio(autoPlay);
   };
+
   function loadPageImage(pg) {
     const img = document.getElementById("ms-page-img");
     if (!img) return;
+    const seq = ++imgSeq;
     const urls = getPageImgUrls(pg);
     let i = 0;
-    const next = () => { if (i < urls.length) img.src = urls[i++]; };
+    const next = () => {
+      if (seq !== imgSeq) return;
+      if (i < urls.length) {
+        img.src = urls[i++];
+      } else {
+        img.onerror = null;
+        img.onload = null;
+      }
+    };
     img.onerror = next;
-    img.onload = () => { if (img.naturalWidth < 100) next(); else syncHlLayer(); };
+    img.onload = () => {
+      if (seq !== imgSeq) return;
+      if (img.naturalWidth < 100) next();
+      else syncHlLayer();
+    };
     next();
   }
+
   function showLoadError() {
     pageAyahs = [];
     pageTrAyahs = [];
@@ -774,7 +888,8 @@ function lineTopPct(ln) {
     const trPanel = document.getElementById("qa-trans-panel");
     if (trPanel) trPanel.innerHTML = "";
   }
-  window.loadMushafPage = async function(p, autoPlay) {
+
+  window.loadMushafPage = async function (p, autoPlay) {
     const pg = Math.min(604, Math.max(1, parseInt(p, 10) || 1));
     mushafPage = pg;
     curAyahIdx = 0;
@@ -782,10 +897,11 @@ function lineTopPct(ln) {
     if (!autoPlay) { const au0 = document.getElementById("ms-audio"); if (au0) au0.pause(); }
     resetMushafZoom();
     clearHighlights();
-    localStorage.setItem("aura_mushaf_page", String(pg));
+    safeSetStorage("aura_mushaf_page", String(pg));
     const pgIn = document.getElementById("ms-pg-in");
     if (pgIn) pgIn.value = pg;
     loadPageImage(pg);
+
     const key = pg + "_" + mushafTrEd;
     if (pageCache[key]) {
       pageAyahs = pageCache[key].ar;
@@ -796,15 +912,17 @@ function lineTopPct(ln) {
       updateMushafAudio(autoPlay);
       return;
     }
+
     try {
       const api1 = "https://" + ["api", "alquran", "cloud"].join(".");
       const api2 = "https://" + ["api", "quran", "com"].join(".");
       const [arRes, trRes, qdcRes] = await Promise.all([
-        fetch(api1 + "/v1/page/" + pg + "/quran-uthmani").then(r => r.json()),
-        fetch(api1 + "/v1/page/" + pg + "/" + mushafTrEd).then(r => r.json()),
-        fetch(api2 + "/api/v4/verses/by_page/" + pg + "?words=true&word_fields=line_number,text_uthmani&per_page=50").then(r => r.json()).catch(() => null)
+        fetchJsonTimeout(api1 + "/v1/page/" + pg + "/quran-uthmani", 12000),
+        fetchJsonTimeout(api1 + "/v1/page/" + pg + "/" + mushafTrEd, 12000),
+        fetchJsonTimeout(api2 + "/api/v4/verses/by_page/" + pg + "?words=true&word_fields=line_number,text_uthmani&per_page=50", 12000).catch(() => null)
       ]);
       if (seq !== loadSeq) return;
+
       const linesMap = {};
       let layout = {};
       if (qdcRes && qdcRes.verses) {
@@ -813,32 +931,33 @@ function lineTopPct(ln) {
           (v.words || []).forEach(w => { if (w.line_number) set.add(w.line_number); });
           linesMap[v.verse_key] = Array.from(set);
         });
-        try { layout = buildWordLayout(qdcRes.verses, pg); } catch (e) { layout = {}; }
+        try { layout = buildWordLayout(qdcRes.verses, pg); } catch (_) { layout = {}; }
       }
       if (arRes && arRes.data) {
         pageAyahs = arRes.data.ayahs || [];
         pageTrAyahs = (trRes && trRes.data) ? trRes.data.ayahs : [];
         pageLinesMap = linesMap;
         pageLayout = layout;
-        pageCache[key] = { ar: pageAyahs, tr: pageTrAyahs, lines: linesMap, layout: layout };
+        cacheSetPage(key, { ar: pageAyahs, tr: pageTrAyahs, lines: linesMap, layout: layout });
         renderReaderHeaderAndTrans();
         updateMushafAudio(autoPlay);
       } else {
         showLoadError();
       }
-    } catch (e) {
+    } catch (_) {
       if (seq === loadSeq) showLoadError();
     }
   };
+
   function renderReaderHeaderAndTrans() {
     const head = document.getElementById("ms-head");
     const foot = document.getElementById("ms-foot");
     const trPanel = document.getElementById("qa-trans-panel");
     const lng = getLng();
     const first = pageAyahs[0];
-    if (first) curSurahNum = first.surah.number;
+    if (first && first.surah) curSurahNum = first.surah.number;
     const sObj = surahList[curSurahNum - 1];
-    const sLabel = sObj ? (lng === "ar" ? sObj.name : sObj.englishName) : (first ? first.surah.name : "");
+    const sLabel = sObj ? (lng === "ar" ? sObj.name : sObj.englishName) : (first && first.surah ? first.surah.name : "");
     const jNum = first ? first.juz : 1;
     const hNum = first ? Math.ceil(first.hizbQuarter / 4) : 1;
     const jLabel = lng === "ru" ? ("джуз " + jNum + ", Хизб " + hNum) : (lng === "ar" ? ("الجزء " + jNum + "، الحزب " + hNum) : ("Juz " + jNum + ", Hizb " + hNum));
@@ -850,23 +969,26 @@ function lineTopPct(ln) {
     if (foot) foot.textContent = String(mushafPage);
     if (trPanel) {
       trPanel.innerHTML = "";
+      const trRtl = mushafTrEd.indexOf("ar.") === 0;
       pageAyahs.forEach((a, idx) => {
         const t = pageTrAyahs[idx];
         const row = mk("div", "padding:8px 6px;border-bottom:1px solid #1f2937;cursor:pointer;border-radius:6px;", trPanel);
         row.id = "ms-tr-row-" + idx;
         row.onclick = () => playMushafAyah(idx, true);
         mk("div", "color:#eab308;font-family:'Amiri Quran',serif;font-size:20px;direction:rtl;text-align:right;", row, a.text);
-        mk("div", "color:#e5e7eb;font-size:15px;margin-top:4px;", row, "(" + a.surah.number + ":" + a.numberInSurah + ") " + (t ? t.text : ""));
+        const trLine = mk("div", "color:#e5e7eb;font-size:15px;margin-top:4px;text-align:" + (trRtl ? "right" : "left") + ";", row, "(" + a.surah.number + ":" + a.numberInSurah + ") " + (t ? t.text : ""));
+        trLine.dir = trRtl ? "rtl" : "ltr";
       });
     }
     highlightCurrentAyah(curAyahIdx);
   }
-  window.updateMushafAudio = function(autoPlay) {
+
+  window.updateMushafAudio = function (autoPlay) {
     playMushafAyah(curAyahIdx, autoPlay);
   };
-  window.playMushafAyah = function(idx, autoStart) {
+  window.playMushafAyah = function (idx, autoStart) {
     const ay = pageAyahs[idx];
-    if (!ay) return;
+    if (!ay || !ay.surah) return;
     curAyahIdx = idx;
     const sPad = String(ay.surah.number).padStart(3, "0");
     const aPad = String(ay.numberInSurah).padStart(3, "0");
