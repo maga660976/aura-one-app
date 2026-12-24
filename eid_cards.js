@@ -1,46 +1,51 @@
-window.renderEidCards = function(lng) {
+window.renderEidCards = function (lng) {
+  const curLng = (lng === "ru" || lng === "ar" || lng === "en") ? lng : (window.lang || "en");
   const L = {
     en: {
       occ: ["Eid al-Fitr Mubarak", "Eid al-Adha Mubarak", "Ramadan Kareem", "Jumu'ah Mubarak", "Blessed Nikah / Wedding"],
-      arTitle: ["عِيدُ فِطْرٍ مُبَارَك", "عِيدُ أَضْحَى مُبَارَك", "رَمَضَانُ كَرِيم", "جُمُعَةٌ مُبَارَكَة", "بَارَكَ اللَّهُ لَكُمَا"],
       ph: "Recipient name (optional)...",
       btn: "📥 Download Card (PNG)"
     },
     ru: {
       occ: ["Ид аль-Фитр (Ураза-байрам)", "Ид аль-Адха (Курбан-байрам)", "Рамадан Карим", "Джума Мубарак (Благословенной пятницы)", "Никах / Свадьба (Баракаллаху лякума)"],
-      arTitle: ["عِيدُ فِطْرٍ مُبَارَك", "عِيدُ أَضْحَى مُبَارَك", "رَمَضَانُ كَرِيم", "جُمُعَةٌ مُبَارَكَة", "بَارَكَ اللَّهُ لَكُمَا"],
       ph: "Имя получателя (необязательно)...",
       btn: "📥 Скачать открытку (PNG)"
     },
     ar: {
       occ: ["عيد فطر مبارك", "عيد أضحى مبارك", "رمضان كريم", "جمعة مباركة", "بارك الله لكما (زواج مبارك)"],
-      arTitle: ["عِيدُ فِطْرٍ مُبَارَك", "عِيدُ أَضْحَى مُبَارَك", "رَمَضَانُ كَرِيم", "جُمُعَةٌ مُبَارَكَة", "بَارَكَ اللَّهُ لَكُمَا"],
       ph: "اكتب اسم المهدى إليه (اختياري)...",
       btn: "📥 تحميل البطاقة (PNG)"
     }
-  }[lng];
+  }[curLng];
 
   const opts = L.occ.map((x, i) => "<option value='" + i + "'>" + x + "</option>").join("");
-  setTimeout(() => drawIslamicCard(lng), 50);
+  setTimeout(() => window.drawIslamicCard(curLng), 50);
 
-  return "<select id='ec-type' class='inp' onchange=\"drawIslamicCard('" + lng + "')\">" + opts + "</select>" +
-    "<input id='ec-name' class='inp' placeholder='" + L.ph + "' oninput=\"drawIslamicCard('" + lng + "')\">" +
+  return "<select id='ec-type' class='inp' onchange=\"drawIslamicCard('" + curLng + "')\">" + opts + "</select>" +
+    "<input id='ec-name' class='inp' placeholder='" + L.ph + "' oninput=\"drawIslamicCard('" + curLng + "')\">" +
     "<canvas id='ec-canvas' width='600' height='600' style='width:100%;border-radius:16px;border:2px solid #f59e0b;margin-bottom:12px;'></canvas>" +
     "<a id='ec-dl' download='AURA_ONE_Card.png' class='cbtn' style='display:block;text-align:center;text-decoration:none;background:#f59e0b;'>" + L.btn + "</a>";
 };
 
-window.drawIslamicCard = function(lng) {
-  const cv = document.getElementById("ec-canvas"); if (!cv) return;
+window.drawIslamicCard = function (lng) {
+  const curLng = (lng === "ru" || lng === "ar" || lng === "en") ? lng : (window.lang || "en");
+  const cv = document.getElementById("ec-canvas");
+  const typeEl = document.getElementById("ec-type");
+  const nameEl = document.getElementById("ec-name");
+  if (!cv || !typeEl || !nameEl) return;
+
   const ctx = cv.getContext("2d");
-  const idx = parseInt(document.getElementById("ec-type").value, 10) || 0;
-  const name = document.getElementById("ec-name").value.trim();
+  if (!ctx) return;
+
+  const idx = Math.max(0, Math.min(4, parseInt(typeEl.value, 10) || 0));
+  const name = nameEl.value.trim();
 
   const arTitles = ["عِيدُ فِطْرٍ مُبَارَك", "عِيدُ أَضْحَى مُبَارَك", "رَمَضَانُ كَرِيم", "جُمُعَةٌ مُبَارَكَة", "بَارَكَ اللَّهُ لَكُمَا"];
   const subTitles = {
     en: ["Eid al-Fitr Mubarak!", "Eid al-Adha Mubarak!", "Ramadan Kareem!", "Jumu'ah Mubarak!", "May Allah bless your union!"],
     ru: ["С праздником Ид аль-Фитр!", "С праздником Ид аль-Адха!", "Благословенного Рамадана!", "Благословенной пятницы!", "Баракаллаху лякума!"],
     ar: ["تقبل الله منا ومنكم صالح الأعمال", "كل عام وأنتم بخير", "مبارك عليكم الشهر الفضيل", "جمعة طيبة مباركة", "بارك الله لكما وبارك عليكما"]
-  }[lng];
+  }[curLng];
 
   const g = ctx.createLinearGradient(0, 0, 600, 600);
   g.addColorStop(0, "#064e3b"); g.addColorStop(1, "#0f172a");
@@ -74,5 +79,7 @@ window.drawIslamicCard = function(lng) {
   ctx.fillText("AURA ONE", 300, 525);
 
   const dl = document.getElementById("ec-dl");
-  if (dl) dl.href = cv.toDataURL("image/png");
+  if (dl) {
+    try { dl.href = cv.toDataURL("image/png"); } catch (e) {}
+  }
 };
