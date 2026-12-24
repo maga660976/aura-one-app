@@ -8,11 +8,6 @@
   <meta name="theme-color" content="#0f172a" />
   <script>
     (function () {
-      var l1 = document.createElement("link");
-      l1.rel = "stylesheet";
-      l1.href = "https://" + ["fonts", "googleapis", "com"].join(".") + "/css2?family=Amiri+Quran&display=swap";
-      document.head.appendChild(l1);
-
       var s1 = document.createElement("script");
       s1.src = "https://" + ["telegram", "org"].join(".") + "/js/telegram-web-app.js";
       s1.async = true;
@@ -62,6 +57,31 @@
   </style>
 </head>
 <body>
+    <div id="debug-box" style="background:#7f1d1d;color:#fecaca;padding:12px;margin:8px;border-radius:10px;font-size:14px;font-family:monospace;white-space:pre-wrap;display:none;"></div>
+  <script>
+    (function () {
+      var box = document.getElementById("debug-box");
+      function logErr(msg) {
+        if (!box) return;
+        box.style.display = "block";
+        box.textContent += msg + "\n";
+      }
+      window.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName === "SCRIPT") {
+          logErr("Не загружен файл: " + e.target.src);
+        } else {
+          logErr("Ошибка JS: " + (e.message || "") + " (" + (e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")");
+        }
+      }, true);
+      setTimeout(function () {
+        var grid = document.getElementById("grid");
+        if (grid && grid.children.length === 0) {
+          logErr("Сетка #grid пуста. app.js загружен: " + (typeof window.swTab === "function" ? "ДА" : "НЕТ"));
+        }
+      }, 2000);
+    })();
+  </script>
+
   <div class="header">
     <div class="brand">AURA ONE</div>
     <div class="controls">
@@ -90,10 +110,10 @@
         try {
           if (typeof tg.ready === "function") tg.ready();
           if (typeof tg.expand === "function") tg.expand();
-        } catch (_) {}
+        } catch (e) {}
       }
       if ("serviceWorker" in navigator) {
-        var swUrl = "sw.js";
+        var swUrl = "sw.js?v=8";
         var opts = window.location.pathname.indexOf("/aura-one-app/") === 0 ? { scope: "/aura-one-app/" } : undefined;
         navigator.serviceWorker.register(swUrl, opts).catch(function () {});
       }
@@ -110,17 +130,11 @@
   <script src="edu.js?v=17"></script>
   <script src="food.js?v=22"></script>
   <script src="auto.js?v=17"></script>
-  <script src="eid_cards.js?v=17"></script>
+  <script src="eid_cards.js?v=19"></script>
   <script src="mushaf.js?v=73"></script>
   <script src="islamic_extra.js?v=19"></script>
   <script src="qibla.js?v=33"></script>
   <script src="club.js?v=34"></script>
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
 </body>
 </html>
-<script>
-  window.addEventListener("error", function (e) {
-    var box = document.getElementById("sub-txt");
-    if (box) box.textContent = "ERR: " + (e.message || "") + " @ " + (e.filename || "") + ":" + (e.lineno || "");
-  });
-</script>
