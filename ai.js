@@ -1,3 +1,233 @@
+// ===== AURA ONE: ИИ через прокси + плитки меню =====
+
+window.AURA_AI_URL = window.AURA_AI_URL || ("https://" + ["billowing-king-09fa", "maga660976", "workers", "dev"].join("."));
+window.AURA_AI_MODEL = window.AURA_AI_MODEL || "openai/gpt-oss-120b";
+window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
+
+// ---- 1. Перехват старых запросов к Groq на прокси ----
+(function () {
+  if (window.__auraFetchPatched) return;
+  window.__auraFetchPatched = true;
+
+  const GROQ = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/";
+  const origFetch = window.fetch.bind(window);
+
+  window.fetch = function (input, init) {
+    try {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.indexOf(GROQ) === 0) {
+        const path = url.slice(GROQ.length);
+        const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+        if (path.indexOf("models") === 0 && method === "GET") {
+          return Promise.resolve(new Response(
+            JSON.stringify({ data: [{ id: window.AURA_AI_MODEL }] }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          ));
+        }
+        if (path.indexOf("chat/completions") === 0 && method === "POST") {
+          let body = {};
+          if (init && typeof init.body === "string") {
+            try { body = JSON.parse(init.body); } catch (e) { body = {}; }
+          }
+          const messages = Array.isArray(body.messages) ? body.messages : [];
+          const hasImage = JSON.stringify(messages).indexOf('"image_url"') !== -1;
+          if (!hasImage) body.model = window.AURA_AI_MODEL;
+          if (!body.max_tokens) body.max_tokens = 4096;
+          body.messages = messages;
+          return origFetch(window.AURA_AI_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+        }
+      }
+    } catch (e) {}
+    return origFetch(input, init);
+  };
+})();
+
+// ---- 2. Нумерованные меню-списки превращаются в квадратные плитки ----
+(function () {
+  const css =
+    ".aura-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}" +
+    ".aura-tile{background:var(--card,#1e293b);border:1px solid #334155;border-radius:16px;padding:14px 10px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;cursor:pointer;color:var(--text,#f8fafc);font:inherit}" +
+    ".aura-tile:active{transform:scale(.97)}" +
+    ".aura-tile.on{border-color:var(--accent,#38bdf8);box-shadow:0 0 0 1px var(--accent,#38bdf8) inset;background:#243349}" +
+    ".aura-tile .ti{font-size:30px;line-height:1}" +
+    ".aura-tile .tt{font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}" +
+    ".aura-tile .tb{font-size:12px;color:var(--gold,#f59e0b);font-weight:700}";
+  const st = document.createElement("style");
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  const ICONS = [
+    [/голос в текст|voice to text|الصوت لنص/i, "🎙️"],
+    [/чат|chat|محادثة/i, "💬"],
+    [/картин|изображ|image|الصور/i, "🖼️"],
+    [/озвуч|text to voice|النص لصوت/i, "🔊"],
+    [/пересказ|summar|تلخيص/i, "📝"],
+    [/реклам|объявлен|ad writer|copywriter|إعلان/i, "📢"],
+    [/ошибк|grammar|تصحيح/i, "✏️"],
+    [/подвох|риск|договор|contract|risk|عقود|مخاطر/i, "🛡️"],
+    [/заявлен|письм|letter|документ|claim|خطاب|رسائل/i, "📄"],
+    [/перевод|translat|ترجم/i, "🌐"],
+    [/скан|scan|распозн|ocr|фото|photo|камер|استخراج/i, "📷"],
+    [/кредит|ипотек|loan|mortgage|قروض|تمويل/i, "🏦"],
+    [/вклад|сложн|deposit|compound|ادخار|فائدة/i, "📈"],
+    [/наценк|марж|margin|profit|هامش/i, "💹"],
+    [/валют|крипт|currency|crypto|عملات|كريبتو/i, "💱"],
+    [/налог|комисс|tax|fee|ضرائب|عمولات/i, "🧾"],
+    [/цель|накопл|savings|goal|هدف/i, "🎯"],
+    [/безубыточ|break-even|تعادل/i, "⚖️"],
+    [/площад|стен|room|walls|مساحة|جدران/i, "📐"],
+    [/краск|paint|طلاء/i, "🎨"],
+    [/плитк|ламинат|tiles|laminate|بلاط|باركيه/i, "🧱"],
+    [/штукатур|шпакл|plaster|putty|لياسة|معجون/i, "🪣"],
+    [/бетон|стяжк|concrete|screed|خرسانة/i, "🏗️"],
+    [/имт|bmi|массы тела|كتلة الجسم/i, "⚖️"],
+    [/калор|бжу|calories|macros|سعرات|ماكروز/i, "🔥"],
+    [/вод|water|ماء/i, "💧"],
+    [/таймер|timer|مؤقت/i, "⏱️"],
+    [/трениров|фитнес|fitness|упражн|workout|تمارين/i, "💪"],
+    [/рецепт|холодильник|recipe|fridge|وصفات|ثلاجة/i, "🍲"],
+    [/список покуп|shopping|تسوق/i, "🛒"],
+    [/конвертер мер|ложк|unit converter|spoons|مقادير|ملاعق/i, "🥄"],
+    [/чек-лист|покупк|inspection|checklist|فحص/i, "✅"],
+    [/топлив|поездк|fuel|consumption|وقود|استهلاك/i, "⛽"],
+    [/obd|кодов|ошибок авто|error code|أكواد|أعطال|авто|car|سيار/i, "🚗"],
+    [/бизнес|business|خطة عمل|مشاريع/i, "💼"],
+    [/roi|окупаем|عائد/i, "📊"],
+    [/назван|слоган|brand|slogan|أسماء|شعارات/i, "🏷️"],
+    [/открытк|card|поздрав|greeting/i, "💌"],
+    [/урок|учеб|обуч|тест|quiz|lesson/i, "🎓"]
+  ];
+
+  function parse(txt) {
+    let t = String(txt || "").replace(/^\s*\d+[.)]\s*/, "").trim();
+    let badge = "";
+    const m = t.match(/\(([^()]*)\)\s*$/);
+    if (m) { badge = m[1].trim(); t = t.slice(0, m.index).trim(); }
+    let icon = "";
+    const em = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    if (em) { icon = em[1]; t = t.slice(em[0].length); }
+    if (!icon) {
+      for (let i = 0; i < ICONS.length; i++) {
+        if (ICONS[i][0].test(txt)) { icon = ICONS[i][1]; break; }
+      }
+    }
+    return { icon: icon || "🔹", title: t, badge: badge };
+  }
+
+  function enhance(sel) {
+    if (!sel || sel.dataset.auraTiles) return;
+    const opts = Array.prototype.slice.call(sel.options || []);
+    if (opts.length < 3 || opts.length > 12 || !/^\s*1[.)]\s/.test(opts[0].text)) return;
+    sel.dataset.auraTiles = "1";
+
+    const grid = document.createElement("div");
+    grid.className = "aura-tiles";
+    const tiles = opts.map(function (o, i) {
+      const p = parse(o.text);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "aura-tile";
+      const ic = document.createElement("div");
+      ic.className = "ti";
+      ic.textContent = p.icon;
+      const tt = document.createElement("div");
+      tt.className = "tt";
+      tt.textContent = p.title;
+      b.appendChild(ic);
+      b.appendChild(tt);
+      if (p.badge) {
+        const tb = document.createElement("div");
+        tb.className = "tb";
+        tb.textContent = p.badge;
+        b.appendChild(tb);
+      }
+      b.onclick = function () {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        mark(i);
+      };
+      grid.appendChild(b);
+      return b;
+    });
+    function mark(k) {
+      tiles.forEach(function (t, j) { t.classList.toggle("on", j === k); });
+    }
+    mark(sel.selectedIndex);
+    sel.style.display = "none";
+    sel.insertAdjacentElement("afterend", grid);
+  }
+
+  function scanAll(root) {
+    if (root && root.querySelectorAll) root.querySelectorAll("select").forEach(enhance);
+  }
+
+  function initObserver() {
+    if (!document.body) return;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.tagName === "SELECT") enhance(n); else scanAll(n);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+    scanAll(document);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initObserver, { once: true });
+  } else {
+    initObserver();
+  }
+
+  window.auraTiles = { enhance: enhance, parse: parse };
+})();
+
+// ---- 3. Общая функция для запросов к ИИ ----
+window.auraChat = async function (messages, opts) {
+  opts = opts || {};
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutMs = opts.timeoutMs || 35000;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const r = await fetch(window.AURA_AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller ? controller.signal : undefined,
+      body: JSON.stringify({
+        model: opts.model || window.AURA_AI_MODEL,
+        temperature: opts.temperature != null ? opts.temperature : 0.3,
+        max_tokens: opts.max_tokens || 4096,
+        messages: messages
+      })
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data || !data.choices || !data.choices[0]) {
+      const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + r.status;
+      throw new Error(msg);
+    }
+    const choice = data.choices[0];
+    let text = (choice.message && choice.message.content) || "";
+    if (text && choice.finish_reason === "length") {
+      text += "\n\n… (ответ обрезан по длине: напишите «продолжи» / type 'continue')";
+    }
+    return text;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
+const AURA_CHAT_SYS = {
+  en: "You are a smart, knowledgeable assistant inside the AURA ONE app. Always answer in the user's language. Give a thorough, accurate and well-structured answer: start with a short conclusion, then explain in detail point by point, with examples, practical steps and important nuances. If the question is ambiguous, cover the main interpretations. Never invent facts: if you are not sure, say so openly. If a Wikipedia reference is provided, rely on it and add your own knowledge. For health, legal and financial topics, add a brief note that this does not replace a professional.",
+  ru: "Ты умный, эрудированный ассистент в приложении AURA ONE. Всегда отвечай на языке пользователя, грамотно и понятно. Давай исчерпывающий, точный и хорошо структурированный ответ: сначала краткий вывод, затем подробное объяснение по пунктам, с примерами, практическими шагами и важными нюансами. Если вопрос неоднозначен, разбери основные варианты. Не выдумывай факты: если не уверен, прямо скажи об этом. Если дана справка из Википедии, опирайся на неё и дополняй своими знаниями. По темам здоровья, права и финансов добавляй короткое напоминание, что это не заменяет консультацию специалиста.",
+  ar: "أنت مساعد ذكي وواسع المعرفة داخل تطبيق AURA ONE. أجب دائماً بلغة المستخدم. قدّم إجابة شاملة ودقيقة ومنظمة: ابدأ بخلاصة موجزة، ثم اشرح بالتفصيل نقطة نقطة مع أمثلة وخطوات عملية وملاحظات مهمة. إذا كان السؤال غامضاً فاشرح الاحتمالات الرئيسية. لا تختلق معلومات، وإذا لم تكن متأكداً فقل ذلك صراحة. إذا وُجدت معلومة من ويكيبيديا فاعتمد عليها وأضف من معرفتك. في المواضيع الصحية والقانونية والمالية أضف تنبيهاً موجزاً بأنها لا تغني عن استشارة المختص."
+};
+
 let auraRenderSeq = 0;
 
 window.renderAI = function (lang, targetBox) {
