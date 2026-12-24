@@ -9,7 +9,7 @@
     return (l === "ru" || l === "ar" || l === "en") ? l : "en";
   }
 
-  window.fetchWikiFact = async function(query, lng) {
+  window.fetchWikiFact = async function (query, lng) {
     try {
       const curLng = getCurLang(lng);
       const clean = String(query || "")
@@ -94,7 +94,7 @@
     }
   }
 
-  window.runAIImg = async function(isRetry) {
+  window.runAIImg = async function (isRetry) {
     if (isImgBusy) return;
     const inp = document.getElementById("ai-p");
     const out = document.getElementById("ai-res");
@@ -135,7 +135,8 @@
       return;
     }
 
-    if (!isRetry && typeof window.useAuraGems === "function" && !window.useAuraGems(2)) return;
+    const spend = typeof window.useAuraGems === "function" ? window.useAuraGems : window.takeGems;
+    if (!isRetry && typeof spend === "function" && !spend(2)) return;
 
     isImgBusy = true;
     out.style.display = "block";
@@ -234,7 +235,7 @@
     }
   };
 
-  window.runAITts = function() {
+  window.runAITts = function () {
     const inp = document.getElementById("ai-v");
     if (!inp) return;
     const txt = inp.value.trim();
