@@ -19,7 +19,15 @@
   let touchStartX = 0, touchStartY = 0, lastPanX = 0, lastPanY = 0, isPinching = false;
   const pageCache = {};
   // Калибровка подсветки (% от картинки): x0/x1 — границы текста, top/step — строки, top12/step12 — страницы 1-2, h — высота.
-  const HL = { x0: 5, x1: 95, top: 4.2, step: 6.12, top12: 26.0, step12: 6.1, h: 5.9 };
+  const HL = {
+  x0: 5,
+  x1: 95,
+  top: 4.2,
+  step: 6.12,
+  top12: 2.5,
+  step12: 4.2,
+  h: 5.0
+};
   const PAD = 0.3;
   const PAGE_THEMES = {
     white: { bg: "#ffffff", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
