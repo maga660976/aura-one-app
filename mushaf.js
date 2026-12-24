@@ -436,7 +436,7 @@
     safeSetStorage("aura_mushaf_tr_lng", getLng());
     loadMushafPage(mushafPage, false);
   };
-
+ 
   function applyMushafBgStyles() {
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     const book = document.getElementById("ms-book");
@@ -458,6 +458,13 @@
     const letters = String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length;
     return Math.max(1, letters);
   }
+    function cleanArabicWidth(txt) {
+    if (!txt) return 1;
+    // Убираем огласовки (харакаты), чтобы считать только реальную ширину букв на странице
+    const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
+    return Math.max(1, base.length);
+  }
+
   function buildWordLayout(verses, pg) {
     const all = [];
     let anyOnPage = false;
@@ -465,26 +472,36 @@
     (verses || []).forEach(v => (v.words || []).forEach(w => {
       const isEnd = w.char_type_name === "end";
       const on = !!w.line_number && (!anyOnPage || w.page_number === pg);
-      all.push({ vk: v.verse_key, pos: w.position, line: w.line_number, on: on, end: isEnd, wt: wordWeight(w.text_uthmani || w.text, isEnd), box: null });
+      // Кружок конца аята ("точка") имеет фиксированный небольшой вес (1.6), а слова считаются без огласовок
+      const weight = isEnd ? 1.6 : cleanArabicWidth(w.text_uthmani || w.text);
+      all.push({ vk: v.verse_key, pos: w.position, line: w.line_number, on: on, end: isEnd, wt: weight, box: null });
     }));
-    const GAP = 0.8;
+
+    const isFirstTwo = (pg === 1 || pg === 2);
+    const x0 = isFirstTwo ? 20.5 : 6.0;
+    const x1 = isFirstTwo ? 79.5 : 94.0;
+    const span = x1 - x0;
+    const GAP = isFirstTwo ? 1.1 : 0.85;
+
     const byLine = {};
     all.forEach(o => { if (o.on) (byLine[o.line] = byLine[o.line] || []).push(o); });
+
     const totals = {};
     let maxTotal = 0;
     Object.keys(byLine).forEach(ln => {
       const arr = byLine[ln];
-      const t = arr.reduce((s, o) => s + o.wt, 0) + GAP * (arr.length - 1);
+      const t = arr.reduce((s, o) => s + o.wt, 0) + GAP * Math.max(0, arr.length - 1);
       totals[ln] = t;
       if (t > maxTotal) maxTotal = t;
     });
-    const span = HL.x1 - HL.x0;
+
     Object.keys(byLine).forEach(ln => {
       const arr = byLine[ln];
       const total = totals[ln];
-      const frac = total >= maxTotal * 0.86 ? 1 : total / maxTotal;
-      const width = span * frac;
-      const right = HL.x1 - (span - width) / 2;
+      // На страницах 1-2 строки отцентрованы внутри рамки; на 3-604 выровнены по ширине (кроме коротких концовок сур)
+      const isFullLine = !isFirstTwo && (total >= maxTotal * 0.82);
+      const width = isFullLine ? span : span * Math.min(1, total / Math.max(1, maxTotal));
+      const right = x1 - (span - width) / 2;
       let cum = 0;
       arr.forEach(o => {
         const w = (o.wt / total) * width;
@@ -492,18 +509,23 @@
         cum += o.wt + GAP;
       });
     });
+
     const out = {};
     all.forEach(o => { (out[o.vk] = out[o.vk] || []).push(o); });
     Object.keys(out).forEach(vk => out[vk].sort((a, b) => a.pos - b.pos));
     return out;
   }
+
   function ayahSegments(vk) {
     const words = pageLayout[vk];
     if (!words) return null;
     const m = {};
     words.forEach(o => {
       if (!o.box) return;
-      const l = o.box.left, r = o.box.left + o.box.width;
+      // Не включаем кружок конца аята ("точку") в синюю полосу, чтобы она заканчивалась строго перед точкой
+      if (o.end) return;
+      const l = o.box.left;
+      const r = o.box.left + o.box.width;
       const s = m[o.box.line] || (m[o.box.line] = { line: o.box.line, l: l, r: r });
       if (l < s.l) s.l = l;
       if (r > s.r) s.r = r;
@@ -511,27 +533,33 @@
     const arr = Object.keys(m).map(k => m[k]).sort((a, b) => a.line - b.line);
     return arr.length ? arr : null;
   }
+
   function lineTopPct(ln) {
     const first = (mushafPage === 1 || mushafPage === 2);
-    const lineOffset = first ? 1 : 0;
-    return (first ? HL.top12 : HL.top) +
-      (ln - 1 + lineOffset) *
-      (first ? HL.step12 : HL.step);
+    if (first) {
+      // Точная сетка строк для страниц 1 и 2 (внутри орнаментальной рамки)
+      return 20.8 + (ln - 2) * 5.45;
+    }
+    // Стандартная сетка 15 строк для страниц 3–604
+    return 4.35 + (ln - 1) * 6.12;
   }
+
   function addBar(layer, line, left, width, color, opacity) {
     const bar = document.createElement("div");
     bar.style.position = "absolute";
-    bar.style.left = left.toFixed(2) + "%";
-    bar.style.width = width.toFixed(2) + "%";
+    bar.style.left = Math.max(0, left).toFixed(2) + "%";
+    bar.style.width = Math.max(0.5, width).toFixed(2) + "%";
     bar.style.top = lineTopPct(line).toFixed(2) + "%";
-    bar.style.height = HL.h + "%";
+    bar.style.height = (mushafPage === 1 || mushafPage === 2 ? 4.5 : 4.9) + "%";
     bar.style.background = color;
     bar.style.borderRadius = "4px";
     bar.style.opacity = String(opacity);
     layer.appendChild(bar);
     return bar;
   }
+
   function syncHlLayer() {
+
     const img = document.getElementById("ms-page-img");
     const layer = document.getElementById("ms-hl-layer");
     if (!img || !layer || !img.naturalWidth || !img.naturalHeight) return;
