@@ -38,7 +38,7 @@
     step12: 4.2,
     h: 5.0
   };
-  const PAD = 0.3;
+  const PAD = 0.15;
 
   const PAGE_THEMES = {
     white: { bg: "#ffffff", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
