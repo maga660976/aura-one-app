@@ -458,8 +458,8 @@
     const letters = String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length;
     return Math.max(1, letters);
   }
-    function cleanArabicWidth(txt) {
-    if (!txt) return 1;
+     cleanArabicWidth(txt) {
+    iffunction (!txt) return 1;
     // Убираем огласовки (харакаты), чтобы считать только реальную ширину букв на странице
     const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
     return Math.max(1, base.length);
@@ -548,14 +548,103 @@
     bar.style.position = "absolute";
     bar.style.left = Math.max(0, left).toFixed(2) + "%";
     bar.style.width = Math.max(0.5, width).toFixed(2) + "%";
+  function cleanArabicWidth(txt) {
+    if (!txt) return 1;
+    const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
+    return Math.max(1, base.length);
+  }
+
+  function buildWordLayout(verses, pg) {
+    const all = [];
+    let anyOnPage = false;
+    (verses || []).forEach(v => (v.words || []).forEach(w => { if (w.page_number === pg) anyOnPage = true; }));
+    (verses || []).forEach(v => (v.words || []).forEach(w => {
+      const isEnd = w.char_type_name === "end";
+      const on = !!w.line_number && (!anyOnPage || w.page_number === pg);
+      const weight = isEnd ? 2.8 : cleanArabicWidth(w.text_uthmani || w.text);
+      all.push({ vk: v.verse_key, pos: w.position, line: w.line_number, on: on, end: isEnd, wt: weight, box: null });
+    }));
+
+    const isFirstTwo = (pg === 1 || pg === 2);
+    const x0 = pg === 1 ? 19.0 : (pg === 2 ? 17.5 : 5.5);
+    const x1 = pg === 1 ? 81.0 : (pg === 2 ? 82.5 : 94.5);
+    const span = x1 - x0;
+    const GAP = isFirstTwo ? 0.95 : 0.75;
+
+    const byLine = {};
+    all.forEach(o => { if (o.on) (byLine[o.line] = byLine[o.line] || []).push(o); });
+
+    const totals = {};
+    let maxTotal = 0;
+    Object.keys(byLine).forEach(ln => {
+      const arr = byLine[ln];
+      const t = arr.reduce((s, o) => s + o.wt, 0) + GAP * Math.max(0, arr.length - 1);
+      totals[ln] = t;
+      if (t > maxTotal) maxTotal = t;
+    });
+
+    Object.keys(byLine).forEach(ln => {
+      const arr = byLine[ln];
+      const total = totals[ln];
+      const isFullLine = !isFirstTwo && (total >= maxTotal * 0.80);
+      const width = isFullLine ? span : span * Math.min(1, total / Math.max(1, maxTotal));
+      const right = x1 - (span - width) / 2;
+      let cum = 0;
+      arr.forEach(o => {
+        const w = (o.wt / total) * width;
+        o.box = { line: Number(ln), left: right - (cum / total) * width - w, width: w };
+        cum += o.wt + GAP;
+      });
+    });
+
+    const out = {};
+    all.forEach(o => { (out[o.vk] = out[o.vk] || []).push(o); });
+    Object.keys(out).forEach(vk => out[vk].sort((a, b) => a.pos - b.pos));
+    return out;
+  }
+
+  function ayahSegments(vk) {
+    const words = pageLayout[vk];
+    if (!words) return null;
+    const m = {};
+    words.forEach(o => {
+      if (!o.box || o.end) return;
+      const l = o.box.left;
+      const r = o.box.left + o.box.width;
+      const s = m[o.box.line] || (m[o.box.line] = { line: o.box.line, l: l, r: r });
+      if (l < s.l) s.l = l;
+      if (r > s.r) s.r = r;
+    });
+    const arr = Object.keys(m).map(k => m[k]).sort((a, b) => a.line - b.line);
+    return arr.length ? arr : null;
+  }
+
+  function lineTopPct(ln) {
+    if (mushafPage === 1) {
+      return 12.0 + (ln - 2) * 4.42;
+    }
+    if (mushafPage === 2) {
+      return 11.9 + (ln - 2) * 4.25;
+    }
+    return 3.85 + (ln - 1) * 6.12;
+  }
+
+  function addBar(layer, line, left, width, color, opacity) {
+    const bar = document.createElement("div");
+    bar.style.position = "absolute";
+    bar.style.left = Math.max(0, left).toFixed(2) + "%";
+    bar.style.width = Math.max(0.5, width).toFixed(2) + "%";
     bar.style.top = lineTopPct(line).toFixed(2) + "%";
-    bar.style.height = (mushafPage === 1 || mushafPage === 2 ? 4.5 : 4.9) + "%";
+    bar.style.height = (mushafPage === 1 || mushafPage === 2 ? 4.3 : 4.9) + "%";
     bar.style.background = color;
     bar.style.borderRadius = "4px";
     bar.style.opacity = String(opacity);
     layer.appendChild(bar);
     return bar;
   }
+
+  function syncHlLayer() {
+
 
   function syncHlLayer() {
 
