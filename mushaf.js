@@ -29,15 +29,7 @@
   const pageCache = Object.create(null);
   const pageCacheOrder = [];
 
-  const HL = {
-    x0: 5,
-    x1: 95,
-    top: 4.2,
-    step: 6.12,
-    top12: 2.5,
-    step12: 4.2,
-    h: 5.0
-  };
+  const HL = { x0: 5, x1: 95, h: 5.0 };
   const PAD = 0.15;
 
   const PAGE_THEMES = {
@@ -221,7 +213,7 @@
     const contBar = mk("div", "background:#262318;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #332e1e;cursor:pointer;", idxScreen);
     contBar.onclick = () => openQaReader(mushafPage);
     mk("span", "color:#eab308;font-size:15px;font-weight:700;", contBar, "🔖 " + L.cont);
-    mk("span", "color:#eab308;font-size:15px;font-weight:800;", contBar, L.pg + " " + mushafPage + " ➔");
+    mk("span", "color:#eab308;font-size:15px;font-weight:800;", contBar, L.pg + " " + mushafPage + " ➔").id = "qa-cont-pg";
 
     [1, 2, 3].forEach(n => {
       const lst = mk("div", (n === 1 ? "display:flex;" : "display:none;") + "flex:1;overflow-y:auto;flex-direction:column;", idxScreen);
@@ -436,7 +428,7 @@
     safeSetStorage("aura_mushaf_tr_lng", getLng());
     loadMushafPage(mushafPage, false);
   };
- 
+
   function applyMushafBgStyles() {
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     const book = document.getElementById("ms-book");
@@ -453,102 +445,6 @@
     });
   }
 
-  function wordWeight(text, isEnd) {
-    if (isEnd) return 2.2;
-    const letters = String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length;
-    return Math.max(1, letters);
-  }
-  
-  function cleanArabicWidth(txt) {
-    if (!txt) return 1;
-    const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
-    return Math.max(1, base.length);
-  }
-
-    function buildWordLayout(verses, pg) {
-    const all = [];
-    let anyOnPage = false;
-    (verses || []).forEach(v => (v.words || []).forEach(w => { if (w.page_number === pg) anyOnPage = true; }));
-    (verses || []).forEach(v => (v.words || []).forEach(w => {
-
-      const isEnd = w.char_type_name === "end";
-      const on = !!w.line_number && (!anyOnPage || w.page_number === pg);
-      // Кружок конца аята ("точка") имеет фиксированный небольшой вес (1.6), а слова считаются без огласовок
-      const weight = isEnd ? 1.6 : cleanArabicWidth(w.text_uthmani || w.text);
-      all.push({ vk: v.verse_key, pos: w.position, line: w.line_number, on: on, end: isEnd, wt: weight, box: null });
-    }));
-
-    const isFirstTwo = (pg === 1 || pg === 2);
-    const x0 = isFirstTwo ? 20.5 : 6.0;
-    const x1 = isFirstTwo ? 79.5 : 94.0;
-    const span = x1 - x0;
-    const GAP = isFirstTwo ? 1.1 : 0.85;
-
-    const byLine = {};
-    all.forEach(o => { if (o.on) (byLine[o.line] = byLine[o.line] || []).push(o); });
-
-    const totals = {};
-    let maxTotal = 0;
-    Object.keys(byLine).forEach(ln => {
-      const arr = byLine[ln];
-      const t = arr.reduce((s, o) => s + o.wt, 0) + GAP * Math.max(0, arr.length - 1);
-      totals[ln] = t;
-      if (t > maxTotal) maxTotal = t;
-    });
-
-    Object.keys(byLine).forEach(ln => {
-      const arr = byLine[ln];
-      const total = totals[ln];
-      // На страницах 1-2 строки отцентрованы внутри рамки; на 3-604 выровнены по ширине (кроме коротких концовок сур)
-      const isFullLine = !isFirstTwo && (total >= maxTotal * 0.82);
-      const width = isFullLine ? span : span * Math.min(1, total / Math.max(1, maxTotal));
-      const right = x1 - (span - width) / 2;
-      let cum = 0;
-      arr.forEach(o => {
-        const w = (o.wt / total) * width;
-        o.box = { line: Number(ln), left: right - (cum / total) * width - w, width: w };
-        cum += o.wt + GAP;
-      });
-    });
-
-    const out = {};
-    all.forEach(o => { (out[o.vk] = out[o.vk] || []).push(o); });
-    Object.keys(out).forEach(vk => out[vk].sort((a, b) => a.pos - b.pos));
-    return out;
-  }
-
-  function ayahSegments(vk) {
-    const words = pageLayout[vk];
-    if (!words) return null;
-    const m = {};
-    words.forEach(o => {
-      if (!o.box) return;
-      // Не включаем кружок конца аята ("точку") в синюю полосу, чтобы она заканчивалась строго перед точкой
-      if (o.end) return;
-      const l = o.box.left;
-      const r = o.box.left + o.box.width;
-      const s = m[o.box.line] || (m[o.box.line] = { line: o.box.line, l: l, r: r });
-      if (l < s.l) s.l = l;
-      if (r > s.r) s.r = r;
-    });
-    const arr = Object.keys(m).map(k => m[k]).sort((a, b) => a.line - b.line);
-    return arr.length ? arr : null;
-  }
-
-    function lineTopPct(ln) {
-    const first = (mushafPage === 1 || mushafPage === 2);
-    if (first) {
-      return 11.9 + (ln - 2) * 4.2;
-    }
-    return 3.85 + (ln - 1) * 6.12;
-  }
-
-
-  function addBar(layer, line, left, width, color, opacity) {
-    const bar = document.createElement("div");
-    bar.style.position = "absolute";
-    bar.style.left = Math.max(0, left).toFixed(2) + "%";
-    bar.style.width = Math.max(0.5, width).toFixed(2) + "%";
   function cleanArabicWidth(txt) {
     if (!txt) return 1;
     const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
@@ -621,12 +517,8 @@
   }
 
   function lineTopPct(ln) {
-    if (mushafPage === 1) {
-      return 12.0 + (ln - 2) * 4.42;
-    }
-    if (mushafPage === 2) {
-      return 11.9 + (ln - 2) * 4.25;
-    }
+    if (mushafPage === 1) return 12.0 + (ln - 2) * 4.42;
+    if (mushafPage === 2) return 11.9 + (ln - 2) * 4.25;
     return 3.85 + (ln - 1) * 6.12;
   }
 
@@ -645,10 +537,6 @@
   }
 
   function syncHlLayer() {
-
-
-  function syncHlLayer() {
-
     const img = document.getElementById("ms-page-img");
     const layer = document.getElementById("ms-hl-layer");
     if (!img || !layer || !img.naturalWidth || !img.naturalHeight) return;
@@ -816,11 +704,14 @@
     loadMushafPage(pg || mushafPage, false);
   };
   window.closeQaReader = function () {
+    loadSeq++;
     clearBmToastTimer();
     const au = document.getElementById("ms-audio");
     if (au) au.pause();
     stopSyncLoop();
     resetMushafZoom();
+    const cont = document.getElementById("qa-cont-pg");
+    if (cont) cont.textContent = cont.textContent.replace(/\d+/, mushafPage);
     const idx = document.getElementById("qa-index");
     const rdr = document.getElementById("qa-reader");
     if (rdr) rdr.style.display = "none";
@@ -836,12 +727,15 @@
     try {
       const d = await fetchJsonTimeout("https://" + ["api", "alquran", "cloud"].join(".") + "/v1/surah", 12000);
       if (!document.getElementById("qa-list-1")) return;
-      if (d && d.data) { surahList = d.data; renderSurahDirectory(""); }
+      if (!d || !d.data) throw new Error("No data");
+      surahList = d.data;
+      renderSurahDirectory("");
     } catch (_) {
       const curBox = document.getElementById("qa-list-1");
       if (!curBox) return;
       curBox.innerHTML = "";
-      mk("div", "padding:20px;text-align:center;color:#f59e0b;", curBox, "Network error");
+      const retry = mk("div", "padding:20px;text-align:center;color:#f59e0b;cursor:pointer;", curBox, "Network error ↻");
+      retry.onclick = () => loadSurahDirectory();
     }
   }
   window.filterQaList = function () {
@@ -858,6 +752,10 @@
     }
   };
 
+  function normArabic(t) {
+    return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/[\u0671\u0623\u0625\u0622]/g, "\u0627");
+  }
+
   function renderSurahDirectory(q) {
     const box = document.getElementById("qa-list-1");
     if (!box || !surahList.length) return;
@@ -870,7 +768,7 @@
     let lastJuz = 0;
     surahList.forEach(s => {
       const pg = SURAH_START_PAGES[s.number - 1] || 1;
-      const match = !q || String(s.number) === q || s.englishName.toLowerCase().indexOf(q) !== -1 || s.name.indexOf(q) !== -1;
+      const match = !q || String(s.number) === q || s.englishName.toLowerCase().indexOf(q) !== -1 || normArabic(s.name).indexOf(normArabic(q)) !== -1;
       if (!match) return;
       let juzNum = 1;
       for (let j = 0; j < JUZ_PAGES.length; j++) { if (pg >= JUZ_PAGES[j]) juzNum = j + 1; }
@@ -985,13 +883,24 @@
     next();
   }
 
-  function showLoadError() {
+  function resetPageData() {
     pageAyahs = [];
     pageTrAyahs = [];
     pageLinesMap = {};
     pageLayout = {};
     const au = document.getElementById("ms-audio");
-    if (au) au.pause();
+    if (au) {
+      au.pause();
+      au.removeAttribute("src");
+    }
+    const npBox = document.getElementById("qa-now-playing");
+    if (npBox) npBox.style.display = "none";
+    const trPanel = document.getElementById("qa-trans-panel");
+    if (trPanel) trPanel.innerHTML = "";
+  }
+
+  function showLoadError() {
+    resetPageData();
     clearHighlights();
     const lng = getLng();
     const msg = lng === "ru" ? "Нет связи. Проверьте интернет и повторите."
@@ -1000,10 +909,6 @@
     if (head) { head.innerHTML = ""; mk("span", "", head, msg); }
     const foot = document.getElementById("ms-foot");
     if (foot) foot.textContent = String(mushafPage);
-    const npBox = document.getElementById("qa-now-playing");
-    if (npBox) npBox.style.display = "none";
-    const trPanel = document.getElementById("qa-trans-panel");
-    if (trPanel) trPanel.innerHTML = "";
   }
 
   window.loadMushafPage = async function (p, autoPlay) {
@@ -1030,6 +935,8 @@
       return;
     }
 
+    resetPageData();
+
     try {
       const api1 = "https://" + ["api", "alquran", "cloud"].join(".");
       const api2 = "https://" + ["api", "quran", "com"].join(".");
@@ -1055,7 +962,7 @@
         pageTrAyahs = (trRes && trRes.data) ? trRes.data.ayahs : [];
         pageLinesMap = linesMap;
         pageLayout = layout;
-        cacheSetPage(key, { ar: pageAyahs, tr: pageTrAyahs, lines: linesMap, layout: layout });
+        if (qdcRes && qdcRes.verses) cacheSetPage(key, { ar: pageAyahs, tr: pageTrAyahs, lines: linesMap, layout: layout });
         renderReaderHeaderAndTrans();
         updateMushafAudio(autoPlay);
       } else {
