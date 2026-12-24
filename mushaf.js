@@ -112,6 +112,7 @@
   }
 
   window.closeFullscreenQuran = function () {
+    exitFull();
     loadSeq++;
     imgSeq++;
     clearBmToastTimer();
@@ -122,7 +123,7 @@
     }
     stopSyncLoop();
     if (resizeBound) {
-      window.removeEventListener("resize", syncHlLayer);
+      window.removeEventListener("resize", applyLayout);
       resizeBound = false;
     }
     const root = document.getElementById("qa-root");
@@ -224,6 +225,7 @@
     const rdr = mk("div", "display:none;flex-direction:column;height:100%;", root);
     rdr.id = "qa-reader";
     const rTop = mk("div", "background:#1f1f1f;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px;z-index:20;", rdr);
+    rTop.id = "qa-top";
     const bBack = mk("button", "background:#2c2c2c;color:#fff;border:none;border-radius:8px;padding:7px 9px;font-size:13px !important;font-weight:700;white-space:nowrap;cursor:pointer;", rTop, L.backList);
     bBack.type = "button";
     bBack.onclick = () => closeQaReader();
@@ -306,12 +308,13 @@
     const foot = mk("div", "text-align:center;padding:5px;font-size:15px;font-weight:800;z-index:5;", book);
     foot.id = "ms-foot";
 
-    const np = mk("div", "background:#0f172a;padding:8px 12px;border-top:1px solid #334155;display:none;z-index:10;", rdr);
+    const np = mk("div", "background:#0f172a;padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));border-top:1px solid #334155;display:none;z-index:10;", rdr);
     np.id = "qa-now-playing";
     const npTr = mk("div", "font-size:15px;color:#e2e8f0;line-height:1.45;max-height:92px;overflow-y:auto;", np);
     npTr.id = "qa-np-tr";
 
     const bot = mk("div", "background:#1f1f1f;padding:6px 8px;z-index:10;", rdr);
+    bot.id = "qa-bot";
     const navRow = mk("div", "display:flex;gap:6px;margin-bottom:6px;align-items:center;", bot);
     const bNext = mk("button", "flex:1;padding:9px;border-radius:8px;border:none;background:#b45309;color:#fff;font-weight:800;font-size:15px !important;cursor:pointer;", navRow, "◀ +1");
     bNext.type = "button";
@@ -331,8 +334,8 @@
 
     if (!resizeBound) {
       resizeBound = true;
-      window.addEventListener("resize", syncHlLayer);
-      if (typeof ResizeObserver !== "undefined") new ResizeObserver(syncHlLayer).observe(vp);
+      window.addEventListener("resize", applyLayout);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { syncHlLayer(); followHighlight(0); }).observe(vp);
     }
     setupReaderEvents();
     loadSurahDirectory();
@@ -340,10 +343,63 @@
     renderBookmarksDirectory();
   };
 
+  /* --- Полный экран, меню и поворот --- */
+  let chromeOn = false;
+  function isLandscape() { return window.innerWidth > window.innerHeight; }
+  function setChrome(on) {
+    chromeOn = on;
+    const show = (id, val) => { const el = document.getElementById(id); if (el) el.style.display = on ? val : "none"; };
+    show("qa-top", "flex");
+    show("ms-head", "flex");
+    show("ms-foot", "block");
+    show("qa-bot", "block");
+    if (!on) { show("qa-set-panel", ""); show("qa-trans-panel", ""); }
+    applyLayout();
+  }
+  function applyLayout() {
+    const vp = document.getElementById("ms-viewport");
+    const zw = document.getElementById("ms-zoom-wrap");
+    const img = document.getElementById("ms-page-img");
+    const npTr = document.getElementById("qa-np-tr");
+    if (!vp || !zw || !img) return;
+    const land = isLandscape();
+    // в горизонтальном положении страница на всю ширину и листается вниз
+    vp.style.display = land ? "block" : "flex";
+    vp.style.overflowY = land ? "auto" : "hidden";
+    vp.style.touchAction = land && zoomScale <= 1.05 ? "pan-y" : "none";
+    zw.style.height = img.style.height = land ? "auto" : "100%";
+    if (npTr) npTr.style.maxHeight = land ? "44px" : "92px";
+    if (!land) vp.scrollTop = 0;
+    syncHlLayer();
+  }
+  function followHighlight(p) {
+    const vp = document.getElementById("ms-viewport");
+    const layer = document.getElementById("ms-hl-layer");
+    if (!vp || !layer || !isLandscape() || !layer.firstChild) return;
+    const bars = Array.from(layer.children).filter(b => b !== wordEl);
+    if (!bars.length) return;
+    const a = bars[0].offsetTop, b = bars[bars.length - 1].offsetTop;
+    const y = wordEl && wordEl.style.display !== "none" ? wordEl.offsetTop : a + (b - a) * p;
+    vp.scrollTop = Math.max(0, y - vp.clientHeight * 0.35);
+  }
+  function enterFull() {
+    const root = document.getElementById("qa-root");
+    if (!root || document.fullscreenElement || !root.requestFullscreen) return;
+    root.requestFullscreen({ navigationUI: "hide" }).then(() => {
+      // снимает запрет на поворот, если он задан в манифесте приложения
+      if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("any");
+    }).catch(() => {});
+  }
+  function exitFull() {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+
   function applyZoomTransform() {
     const zw = document.getElementById("ms-zoom-wrap");
     if (!zw) return;
     zw.style.transform = "translate(" + panX + "px, " + panY + "px) scale(" + zoomScale + ")";
+    const vp = document.getElementById("ms-viewport");
+    if (vp) vp.style.touchAction = isLandscape() && zoomScale <= 1.05 ? "pan-y" : "none";
   }
   window.resetMushafZoom = function () {
     zoomScale = 1;
@@ -387,6 +443,14 @@
         }
       };
       vp.ontouchend = (e) => {
+        const t = e.changedTouches.item(0);
+        // короткое касание — показать или скрыть меню
+        if (t && e.touches.length === 0 && !isPinching && Math.abs(t.clientX - touchStartX) < 10 && Math.abs(t.clientY - touchStartY) < 10) {
+          e.preventDefault();
+          enterFull();
+          setChrome(!chromeOn);
+          return;
+        }
         if (e.touches.length === 0 && !isPinching && zoomScale <= 1.05) {
           const ch = e.changedTouches.item(0);
           if (!ch) return;
@@ -702,6 +766,7 @@
       while (i < wordCum.length - 1 && p > wordCum[i]) i++;
       if (i !== wordIdx) { wordIdx = i; positionWord(i); }
     }
+    if (!au.paused) followHighlight(p);
     const npTr = document.getElementById("qa-np-tr");
     if (npTr && npTr.scrollHeight > npTr.clientHeight) {
       npTr.scrollTop = (npTr.scrollHeight - npTr.clientHeight) * p;
@@ -778,6 +843,7 @@
     const au = document.getElementById("ms-audio");
     if (au) {
       syncToAudio(au);
+      followHighlight(0);
       if (!au.paused) startSyncLoop();
     }
   }
@@ -808,9 +874,12 @@
     const rdr = document.getElementById("qa-reader");
     if (idx) idx.style.display = "none";
     if (rdr) rdr.style.display = "flex";
+    enterFull();
+    setChrome(false);
     loadMushafPage(pg || mushafPage, false);
   };
   window.closeQaReader = function () {
+    exitFull();
     loadSeq++;
     clearBmToastTimer();
     const au = document.getElementById("ms-audio");
@@ -994,7 +1063,7 @@
         ctx.drawImage(img, 0, 0, c.width, c.height);
         inkMap = analyzeInk(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, pg);
       } catch (_) { inkMap = false; }
-      syncHlLayer();
+      applyLayout();
       highlightCurrentAyah(curAyahIdx);
     };
     next();
@@ -1022,6 +1091,7 @@
     const lng = getLng();
     const msg = lng === "ru" ? "Нет связи. Проверьте интернет и повторите."
       : (lng === "ar" ? "لا يوجد اتصال. تحقق من الإنترنت." : "No connection. Check your internet and try again.");
+    setChrome(true);
     const head = document.getElementById("ms-head");
     if (head) { head.innerHTML = ""; mk("span", "", head, msg); }
     const foot = document.getElementById("ms-foot");
