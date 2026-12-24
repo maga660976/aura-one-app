@@ -1,6 +1,9 @@
 window.bldLang = "en";
-window.renderBuildModule = function(lang) {
-  window.bldLang = lang;
+
+window.renderBuildModule = function (lang) {
+  const curLng = (lang === "ru" || lang === "ar" || lang === "en") ? lang : (window.lang || "en");
+  window.bldLang = curLng;
+
   const L = {
     en: {
       t: "🏗️ Construction & Repair (5 Tools)",
@@ -20,10 +23,10 @@ window.renderBuildModule = function(lang) {
       len: "الطول (متر)", wid: "العرض (متر)", hei: "ارتفاع السقف (متر)", area: "المساحة (م²)",
       layers: "عدد الطبقات", pack: "مساحة الكرتون (م²)", thick: "السماكة (ملم)", calc: "احسب"
     }
-  }[lang];
+  }[curLng];
 
   const inp = (id, ph) => `<input id="${id}" type="number" inputmode="decimal" placeholder="${ph}" style="width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px;">`;
-  const btn = (fn) => `<button onclick="${fn}" style="width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;">${L.calc}</button>`;
+  const btn = (fn) => `<button type="button" onclick="${fn}" style="width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;">${L.calc}</button>`;
   const opts = L.m.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("");
 
   return `
@@ -38,16 +41,22 @@ window.renderBuildModule = function(lang) {
   `;
 };
 
-window.switchBldTool = function(v) {
+window.switchBldTool = function (v) {
   for (let i = 1; i <= 5; i++) {
-    document.getElementById("bt-" + i).style.display = (i == v) ? "block" : "none";
+    const el = document.getElementById("bt-" + i);
+    if (el) el.style.display = (String(i) === String(v)) ? "block" : "none";
   }
-  document.getElementById("bld-res").style.display = "none";
+  const out = document.getElementById("bld-res");
+  if (out) out.style.display = "none";
 };
 
-window.runBld = function(id) {
+window.runBld = function (id) {
   const out = document.getElementById("bld-res");
-  const val = (el) => parseFloat(document.getElementById(el).value) || 0;
+  if (!out) return;
+  const val = (el) => {
+    const node = document.getElementById(el);
+    return node ? (parseFloat(node.value) || 0) : 0;
+  };
   const R = {
     en: {
       fl: "Floor / Ceiling:", per: "Perimeter:", wl: "Walls Area:", m2: "m²", m: "m",
@@ -70,7 +79,7 @@ window.runBld = function(id) {
       mx: "إجمالي الخليط:", kg: "كجم", bg25: "عدد الأكياس (25 كجم):", bgs: "كيس",
       cv: "حجم الخرسانة:", m3: "م³", cm: "الأسمنت (أكياس 50 كجم):"
     }
-  }[window.bldLang || "en"];
+  }[window.bldLang || window.lang || "en"];
 
   let html = "";
   if (id === 1) {
