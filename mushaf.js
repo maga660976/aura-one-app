@@ -17,6 +17,7 @@
   let pageLinesMap = {};
   let pageLayout = {};
   let curAyahIdx = 0;
+  let inkMap = null, fittedLayout = null;
   let curSurahNum = 1;
   let loadSeq = 0;
   let imgSeq = 0;
@@ -293,11 +294,11 @@
     book.id = "ms-book";
     const head = mk("div", "display:flex;justify-content:space-between;padding:6px 12px;font-size:14px;font-weight:700;z-index:5;", book);
     head.id = "ms-head";
-    const vp = mk("div", "flex:1;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;", book);
+    const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;", book);
     vp.id = "ms-viewport";
-    const zw = mk("div", "width:100%;transform-origin:center center;transition:transform 0.05s linear;position:relative;", vp);
+    const zw = mk("div", "width:100%;height:100%;transform-origin:center center;transition:transform 0.05s linear;position:relative;", vp);
     zw.id = "ms-zoom-wrap";
-    const pImg = mk("img", "width:100%;height:auto;max-height:calc(100vh - 150px);object-fit:contain;display:block;pointer-events:none;", zw);
+    const pImg = mk("img", "width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;", zw);
     pImg.id = "ms-page-img";
     pImg.alt = "Quran Page";
     const hl = mk("div", "position:absolute;inset:0;pointer-events:none;", zw);
@@ -331,6 +332,7 @@
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener("resize", syncHlLayer);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(syncHlLayer).observe(vp);
     }
     setupReaderEvents();
     loadSurahDirectory();
@@ -500,6 +502,109 @@
     return out;
   }
 
+  /* --- Разметка по самой картинке --- */
+  function analyzeInk(data, W, H, pg) {
+    const ink = new Uint8Array(W * H), rows = new Float64Array(H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (data[i + 3] > 100 && data[i] + data[i + 1] + data[i + 2] < 384) { ink[y * W + x] = 1; rows[y]++; }
+    }
+    const first = pg <= 2;
+    const sm = Array.from(rows, (_, y) => { let t = 0; for (let d = -3; d <= 3; d++) t += rows[y + d] || 0; return t / 7; });
+    const minSep = first ? W * 0.065 : H * 0.045;
+    const peaks = [];
+    sm.map((v, y) => y).sort((a, b) => sm[b] - sm[a]).forEach(y => {
+      if (sm[y] > W * 0.03 && peaks.every(p => Math.abs(p - y) >= minSep)) peaks.push(y);
+    });
+    peaks.sort((a, b) => a - b);
+    if (!peaks.length) return false;
+    const gaps = peaks.slice(1).map((p, i) => p - peaks[i]).sort((a, b) => a - b);
+    const pitch = gaps.length ? gaps[gaps.length >> 1] : minSep * 1.4;
+    const cuts = [Math.max(0, Math.round(peaks[0] - pitch * 0.55))];
+    for (let i = 1; i < peaks.length; i++) {
+      const a = peaks[i - 1], b = peaks[i];
+      let best = Math.round((a + b) / 2), score = Infinity;
+      for (let y = Math.round(a + (b - a) * 0.3); y <= a + (b - a) * 0.8; y++) {
+        const v = sm[y] + Math.abs(y - (a + b) / 2) * 0.05;
+        if (v < score) { score = v; best = y; }
+      }
+      cuts.push(best);
+    }
+    cuts.push(Math.min(H, Math.round(peaks[peaks.length - 1] + pitch * 0.5)));
+    let lines = peaks.map((p, i) => ({ peak: p, top: cuts[i], bottom: cuts[i + 1] }));
+    if (!first && lines.length !== 15) {
+      const y0 = rows.findIndex(v => v > 0);
+      let y1 = H - 1; while (y1 > y0 && !rows[y1]) y1--;
+      const p = (y1 - y0) / 15;
+      lines = Array.from({ length: 15 }, (_, i) => ({ peak: Math.round(y0 + p * (i + 0.55)), top: Math.round(y0 + p * i), bottom: Math.round(y0 + p * (i + 1)) }));
+    }
+    lines.forEach(l => {
+      const h = l.bottom - l.top;
+      l.cols = new Uint8Array(W);
+      const from = Math.max(l.top, Math.round(l.peak - h * 0.4)), to = Math.min(l.bottom, Math.round(l.peak + h * 0.22));
+      for (let y = from; y < to; y++) for (let x = 0; x < W; x++) if (ink[y * W + x]) l.cols[x] = 1;
+    });
+    return { W: W, H: H, lines: lines };
+  }
+
+  // Делит строку на слова (справа налево): разрезы по просветам, ближайшим к расчётным местам
+  function fitLine(line, items, W) {
+    let L = 0, R = W - 1;
+    while (L < W && !line.cols[L]) L++;
+    while (R > L && !line.cols[R]) R--;
+    if (L >= R) return;
+    const span = R - L, total = items.reduce((t, o) => t + o.wt, 0);
+    const gaps = [];
+    for (let x = L, start = -1; x <= R; x++) {
+      if (!line.cols[x]) { if (start < 0) start = x; }
+      else if (start >= 0) { gaps.push({ x: (start + x) / 2, w: x - start }); start = -1; }
+    }
+    let cum = 0, states = [{ x: R, cost: 0, path: [] }];
+    for (let k = 0; k < items.length - 1; k++) {
+      cum += items[k].wt;
+      const want = R - span * cum / total;
+      const cands = gaps.map(g => ({ x: g.x, pen: -1.5 * Math.min(g.w, W * 0.03) / span })).concat({ x: want, pen: 0.12 });
+      states = cands.map(c => {
+        let best = null;
+        states.forEach(st => { if (st.x > c.x && (!best || st.cost < best.cost)) best = st; });
+        if (!best) return null;
+        const d = (c.x - want) / span;
+        return { x: c.x, cost: best.cost + c.pen + Math.abs(d) + 4 * d * d, path: best.path.concat(c.x) };
+      }).filter(Boolean);
+      if (!states.length) return;
+    }
+    const best = states.reduce((a, b) => (b.cost < a.cost ? b : a));
+    const edges = [R + 1].concat(best.path, L);
+    items.forEach((o, i) => {
+      let r = Math.min(W - 1, Math.floor(edges[i])), l = Math.max(0, Math.ceil(edges[i + 1]));
+      while (r > l && !line.cols[r]) r--;
+      while (l < r && !line.cols[l]) l++;
+      o.box = { line: o.line, left: l / W * 100, width: (r - l + 1) / W * 100 };
+    });
+  }
+
+  function fitLayout(layout, ink, pg) {
+    const byLine = {};
+    Object.keys(layout).forEach(vk => layout[vk].forEach(o => {
+      o.box = null;
+      if (o.on) (byLine[o.line] = byLine[o.line] || []).push(o);
+    }));
+    const nums = Object.keys(byLine).map(Number);
+    const last = pg <= 2 ? Math.max.apply(null, nums) : 15;
+    nums.forEach(n => {
+      const line = ink.lines[ink.lines.length - 1 - (last - n)];
+      if (!line) return;
+      // порядок чтения: по суре, аяту и номеру слова
+      const items = byLine[n].sort((a, b) => {
+        const x = a.vk.split(":"), y = b.vk.split(":");
+        return (x[0] - y[0]) || (x[1] - y[1]) || (a.pos - b.pos);
+      });
+      fitLine(line, items, ink.W);
+      items.forEach(o => { if (o.box) { o.box.top = line.top / ink.H * 100; o.box.height = (line.bottom - line.top) / ink.H * 100; } });
+    });
+  }
+  /* --- конец разметки --- */
+
   function ayahSegments(vk) {
     const words = pageLayout[vk];
     if (!words) return null;
@@ -508,7 +613,7 @@
       if (!o.box || o.end) return;
       const l = o.box.left;
       const r = o.box.left + o.box.width;
-      const s = m[o.box.line] || (m[o.box.line] = { line: o.box.line, l: l, r: r });
+      const s = m[o.box.line] || (m[o.box.line] = { line: o.box.line, l: l, r: r, box: o.box });
       if (l < s.l) s.l = l;
       if (r > s.r) s.r = r;
     });
@@ -522,13 +627,13 @@
     return 3.85 + (ln - 1) * 6.12;
   }
 
-  function addBar(layer, line, left, width, color, opacity) {
+  function addBar(layer, line, left, width, color, opacity, box) {
     const bar = document.createElement("div");
     bar.style.position = "absolute";
     bar.style.left = Math.max(0, left).toFixed(2) + "%";
     bar.style.width = Math.max(0.5, width).toFixed(2) + "%";
-    bar.style.top = lineTopPct(line).toFixed(2) + "%";
-    bar.style.height = (mushafPage === 1 || mushafPage === 2 ? 4.3 : 4.9) + "%";
+    bar.style.top = (box && box.height ? box.top : lineTopPct(line)).toFixed(2) + "%";
+    bar.style.height = (box && box.height ? box.height : (mushafPage <= 2 ? 4.3 : 4.9)).toFixed(2) + "%";
     bar.style.background = color;
     bar.style.borderRadius = "4px";
     bar.style.opacity = String(opacity);
@@ -568,8 +673,8 @@
     wordEl.style.display = "block";
     wordEl.style.left = (o.box.left - PAD).toFixed(2) + "%";
     wordEl.style.width = (o.box.width + 2 * PAD).toFixed(2) + "%";
-    wordEl.style.top = lineTopPct(o.box.line).toFixed(2) + "%";
-    wordEl.style.height = HL.h + "%";
+    wordEl.style.top = (o.box.height ? o.box.top : lineTopPct(o.box.line)).toFixed(2) + "%";
+    wordEl.style.height = (o.box.height || HL.h) + "%";
   }
   function setupWordHighlight(layer, vk, th) {
     const entries = (pageLayout[vk] || []).filter(o => !o.end);
@@ -630,11 +735,13 @@
     if (layer) {
       layer.innerHTML = "";
       syncHlLayer();
-      if (a && pageAyahs.length > 0) {
+      // пока картинка не разобрана, полосу не рисуем
+      if (inkMap && fittedLayout !== pageLayout) { fitLayout(pageLayout, inkMap, mushafPage); fittedLayout = pageLayout; }
+      if (inkMap !== null && a && pageAyahs.length > 0) {
         const vKey = a.surah.number + ":" + a.numberInSurah;
         const segs = ayahSegments(vKey);
         if (segs) {
-          segs.forEach(s => addBar(layer, s.line, s.l - PAD, (s.r - s.l) + 2 * PAD, th.hl, wordMode ? 0.55 : 1));
+          segs.forEach(s => addBar(layer, s.line, s.l - PAD, (s.r - s.l) + 2 * PAD, th.hl, wordMode ? 0.55 : 1, s.box));
           if (wordMode) setupWordHighlight(layer, vKey, th);
         } else {
           let lines = pageLinesMap[vKey];
@@ -865,20 +972,30 @@
     const seq = ++imgSeq;
     const urls = getPageImgUrls(pg);
     let i = 0;
+    inkMap = null;
+    fittedLayout = null;
     const next = () => {
       if (seq !== imgSeq) return;
-      if (i < urls.length) {
-        img.src = urls[i++];
-      } else {
-        img.onerror = null;
-        img.onload = null;
-      }
+      if (i >= urls.length) { img.onerror = null; img.onload = null; return; }
+      // первые два сервера разрешают читать пиксели, третий — нет
+      if (i < 2) img.crossOrigin = "anonymous";
+      else img.removeAttribute("crossorigin");
+      img.src = urls[i++];
     };
     img.onerror = next;
     img.onload = () => {
       if (seq !== imgSeq) return;
-      if (img.naturalWidth < 100) next();
-      else syncHlLayer();
+      if (img.naturalWidth < 100) { next(); return; }
+      try {
+        const c = document.createElement("canvas");
+        c.width = 720;
+        c.height = Math.round(720 * img.naturalHeight / img.naturalWidth);
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        inkMap = analyzeInk(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, pg);
+      } catch (_) { inkMap = false; }
+      syncHlLayer();
+      highlightCurrentAyah(curAyahIdx);
     };
     next();
   }
