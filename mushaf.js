@@ -458,18 +458,19 @@
     const letters = String(text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length;
     return Math.max(1, letters);
   }
-     cleanArabicWidth(txt) {
-    iffunction (!txt) return 1;
-    // Убираем огласовки (харакаты), чтобы считать только реальную ширину букв на странице
+  
+  function cleanArabicWidth(txt) {
+    if (!txt) return 1;
     const base = String(txt).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
     return Math.max(1, base.length);
   }
 
-  function buildWordLayout(verses, pg) {
+    function buildWordLayout(verses, pg) {
     const all = [];
     let anyOnPage = false;
     (verses || []).forEach(v => (v.words || []).forEach(w => { if (w.page_number === pg) anyOnPage = true; }));
     (verses || []).forEach(v => (v.words || []).forEach(w => {
+
       const isEnd = w.char_type_name === "end";
       const on = !!w.line_number && (!anyOnPage || w.page_number === pg);
       // Кружок конца аята ("точка") имеет фиксированный небольшой вес (1.6), а слова считаются без огласовок
