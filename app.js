@@ -2,33 +2,234 @@
 (function () {
   "use strict";
 
-  const dict = {
-    en: {
-      sub: "All 13 essential modules for life, business & AI", back: "← Back", calc: "Calculate",
-      finT: "💰 Finance (7 Tools)", finM: ["1. Loan / Mortgage", "2. Deposit / Compound", "3. Margin & Profit", "4. Currency & Crypto", "5. Tax / Commission", "6. Savings Goal", "7. Break-Even Point"],
-      amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price", tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month",
-      mo: "Monthly payment:", tot: "Total payout:", ov: "Overpayment:", fin: "Final amount:", pr: "Profit:", mk: "Markup:", mg: "Margin:", ld: "Loading...", live: "● Live rate", off: "● Backup rate", fee: "Fee:", tm: "Time needed:", mos: "months", yrs: "yrs", be: "Break-Even Sales:", un: "units/mo", rev: "Revenue needed:"
-    },
-    ru: {
-      sub: "Все 13 модулей для жизни, бизнеса и ИИ в одном месте", back: "← Назад", calc: "Рассчитать",
-      finT: "💰 Финансы (7 калькуляторов)", finM: ["1. Кредит / Ипотека", "2. Вклад / Сложный %", "3. Наценка и Маржа", "4. Конвертер Валют и Крипты", "5. Налоги и Комиссии", "6. Цель накоплений", "7. Точка безубыточности"],
-      amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи", tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес",
-      mo: "Платёж в месяц:", tot: "Общая выплата:", ov: "Переплата:", fin: "Итоговая сумма:", pr: "Прибыль:", mk: "Наценка:", mg: "Маржа:", ld: "Загрузка курса...", live: "● Рыночный курс", off: "● Резервный курс", fee: "Сумма %:", tm: "Понадобится времени:", mos: "мес.", yrs: "лет", be: "Точка безубыточности:", un: "шт./мес", rev: "Нужная выручка:"
-    },
-    ar: {
-      sub: "جميع الوحدات الـ 13 الأساسية للحياة والأعمال والذكاء", back: "رجوع →", calc: "احسب",
-      finT: "💰 المالية (7 حاسبات)", finM: ["1. القروض والتمويل", "2. الادخار والفائدة المركبة", "3. هامش الربح", "4. محول العملات والكريبتو", "5. الضرائب والعمولات", "6. هدف الادخار", "7. نقطة التعادل"],
-      amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع", tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً",
-      mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:", fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:", ld: "جاري التحميل...", live: "● سعر السوق المباشر", off: "● سعر احتياطي", fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة", be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:"
-    }
+  const STORAGE_LANG = "aura_lang_v1";
+  const STORAGE_GEMS = "aura_gems";
+  const MAX_GEMS = 9999999;
+
+  const UI_TEXT = {
+    en: { sub: "All 13 essential modules for life, business & AI", back: "← Back", noGems: "Not enough 💎! Tap 💎 at the top.", modErr: "Module unavailable." },
+    ru: { sub: "Все 13 модулей для жизни, бизнеса и ИИ в одном месте", back: "← Назад", noGems: "Недостаточно 💎! Нажмите на 💎 сверху.", modErr: "Модуль временно недоступен." },
+    ar: { sub: "جميع الوحدات الـ 13 الأساسية للحياة والأعمال والذكاء", back: "رجوع →", noGems: "رصيد 💎 غير كافٍ! اضغط على 💎 في الأعلى.", modErr: "الوحدة غير متوفرة حالياً." }
   };
 
-  const items = [
+  const MODULES = [
     { id: "ai", ic: "🤖", t: { en: "AI Studio", ru: "ИИ-Студия", ar: "استوديو الذكاء" }, d: { en: "Chat, Images, Voice", ru: "Чат, картинки, голос", ar: "دردشة، صور، صوت" } },
     { id: "finance", ic: "💰", t: { en: "Finance", ru: "Финансы", ar: "المالية" }, d: { en: "7 Calculators & Rates", ru: "7 расчётов и валюты", ar: "7 حاسبات وعملات" } },
     { id: "biz", ic: "💼", t: { en: "Business & Ads", ru: "Бизнес и Реклама", ar: "الأعمال والتسويق" }, d: { en: "Plans, Ads, ROI, Names", ru: "Бизнес-план, ROI, слоганы", ar: "خطط، إعلانات، أرباح" } },
     { id: "build", ic: "🏗️", t: { en: "Construction", ru: "Строительство", ar: "البناء" }, d: { en: "Area, Paint, Concrete", ru: "Площадь, краска, бетон", ar: "مساحة، طلاء، خرسانة" } },
     { id: "scan", ic: "📄", t: { en: "Translator & OCR", ru: "Перевод и Сканер", ar: "الترجمة والمسح" }, d: { en: "8 Languages, Photo, Docs", ru: "8 языков, фото, عقود", ar: "8 لغات، صور، عقود" } },
     { id: "fit", ic: "💪", t: { en: "Fitness & Health", ru: "Фитнес и Здоровье", ar: "اللياقة والصحة" }, d: { en: "BMI, Calories, Water", ru: "ИМТ, калории, вода", ar: "الوزن، السعرات، الماء" } },
-    { id: "edu", ic: "🎓",
-      
+    { id: "edu", ic: "🎓", t: { en: "Study & Languages", ru: "Учёба и Языки", ar: "الدراسة واللغات" }, d: { en: "AI Tutor, Phrasebook, Math", ru: "ИИ-репетитор, словарь, счёт", ar: "معلم ذكي، محادثة، رياضيات" } },
+    { id: "food", ic: "🍽️", t: { en: "Food & Kitchen", ru: "Еда и Кухня", ar: "الطعام والمطبخ" }, d: { en: "Recipes, Halal, Macros", ru: "Рецепты, халяль, КБЖУ", ar: "وصفات، حلال، سعرات" } },
+    { id: "auto", ic: "🚗", t: { en: "Auto Helper", ru: "Авто-Помощник", ar: "مساعد السيارات" }, d: { en: "OBD Codes, Fuel, Check", ru: "Ошибки OBD, топливо, осмотр", ar: "أكواد، وقود، فحص" } },
+    { id: "qibla", ic: "🕌", t: { en: "Islamic Center", ru: "Исламский Центр", ar: "المركز الإسلامي" }, d: { en: "Prayer, Qibla, Quran, Zakat", ru: "Намаз, Кибла, Коран, Закят", ar: "صلاة، قبلة، قرآن، زكاة" } },
+    { id: "mushaf", ic: "📖", t: { en: "Holy Quran (1440)", ru: "Коран (Мусхаф 1440)", ar: "المصحف الشريف" }, d: { en: "Full Mushaf, Audio & Tafsir", ru: "Полный мусхаф, аудио, перевод", ar: "مصحف كامل، تلاوة وتفسير" } },
+    { id: "cards", ic: "💌", t: { en: "Eid & Greeting Cards", ru: "Открытки", ar: "بطاقات تهنئة" }, d: { en: "Create & Share PNG Cards", ru: "Создать и отправить открытку", ar: "تصميم ومشاركة بطاقات" } },
+    { id: "club", ic: "🤝", t: { en: "Family Club", ru: "Семейный Клуб", ar: "نادي الأسرة" }, d: { en: "Respectful Profiles", ru: "Серьёзные знакомства", ar: "تعارف جاد ومحترم" } }
+  ];
+
+  function detectInitialLang() {
+    try {
+      const saved = localStorage.getItem(STORAGE_LANG);
+      if (saved === "ru" || saved === "en" || saved === "ar") return saved;
+    } catch (e) {}
+    const nav = (navigator.language || "ru").toLowerCase().slice(0, 2);
+    return nav === "ar" ? "ar" : (nav === "en" ? "en" : "ru");
+  }
+
+  let currentLang = detectInitialLang();
+  window.lang = currentLang;
+
+  function getGems() {
+    try {
+      const raw = localStorage.getItem(STORAGE_GEMS);
+      if (raw === null) return 10;
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_GEMS) : 0;
+    } catch (e) { return 10; }
+  }
+
+  function setGems(val) {
+    const safe = Math.min(Math.max(0, Math.trunc(Number(val) || 0)), MAX_GEMS);
+    try { localStorage.setItem(STORAGE_GEMS, String(safe)); } catch (e) {}
+    const btn = document.getElementById("wallet-btn");
+    if (btn) btn.textContent = "💎 " + safe;
+    return safe;
+  }
+
+  window.useAuraGems = function (cost) {
+    const need = Math.max(1, parseInt(cost, 10) || 1);
+    const cur = getGems();
+    if (cur < need) {
+      const msg = (UI_TEXT[currentLang] || UI_TEXT.ru).noGems;
+      if (typeof window.openWalletModal === "function") {
+        window.openWalletModal(currentLang);
+      } else {
+        alert(msg);
+      }
+      return false;
+    }
+    setGems(cur - need);
+    return true;
+  };
+  window.takeGems = window.useAuraGems;
+  window.swTab = function (prefix, count, activeVal, resId) {
+    const target = String(activeVal || "1");
+    for (let i = 1; i <= count; i++) {
+      const el = document.getElementById(prefix + i);
+      if (el) el.style.display = (String(i) === target) ? "block" : "none";
+    }
+    if (resId) {
+      const res = document.getElementById(resId);
+      if (res) { res.style.display = "none"; res.textContent = ""; }
+    }
+  };
+
+  function cleanupActiveModules() {
+    if (typeof window.tmCleanup === "function") window.tmCleanup();
+    if (typeof window.cleanupQibla === "function") window.cleanupQibla();
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function renderHome() {
+    const lng = currentLang;
+    document.documentElement.lang = lng;
+    document.documentElement.dir = lng === "ar" ? "rtl" : "ltr";
+
+    ["en", "ru", "ar"].forEach(function (code) {
+      const b = document.getElementById("b-" + code);
+      if (b) b.classList.toggle("active", code === lng);
+    });
+
+    const sub = document.getElementById("sub-txt");
+    if (sub) { sub.style.color = ""; sub.textContent = UI_TEXT[lng].sub; }
+
+    const backBtn = document.getElementById("back-txt");
+    if (backBtn) backBtn.textContent = UI_TEXT[lng].back;
+
+    setGems(getGems());
+
+    const grid = document.getElementById("grid");
+    if (!grid) return;
+    grid.replaceChildren();
+
+    MODULES.forEach(function (m) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.setAttribute("role", "button");
+      tile.setAttribute("tabindex", "0");
+
+      const ic = document.createElement("div");
+      ic.className = "icon";
+      ic.textContent = m.ic;
+
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = m.t[lng] || m.t.en;
+
+      const desc = document.createElement("div");
+      desc.className = "desc";
+      desc.textContent = m.d[lng] || m.d.en;
+
+      tile.appendChild(ic);
+      tile.appendChild(title);
+      tile.appendChild(desc);
+      tile.onclick = function () { openModule(m.id); };
+      grid.appendChild(tile);
+    });
+  }
+
+  function openModule(id) {
+    const lng = currentLang;
+    if (id === "mushaf") {
+      if (typeof window.initMushafUI === "function") window.initMushafUI(lng);
+      return;
+    }
+
+    cleanupActiveModules();
+    const home = document.getElementById("home");
+    const modScreen = document.getElementById("mod-screen");
+    const modBox = document.getElementById("mod-box");
+    if (!home || !modScreen || !modBox) return;
+
+    home.style.display = "none";
+    modScreen.style.display = "block";
+    modBox.dir = lng === "ar" ? "rtl" : "ltr";
+    modBox.innerHTML = "";
+
+    let html = "";
+    if (id === "ai" && typeof window.renderAI === "function") html = window.renderAI(lng, modBox);
+    else if (id === "finance" && typeof window.renderFinanceModule === "function") html = window.renderFinanceModule(lng);
+    else if (id === "biz" && typeof window.renderBiz === "function") html = window.renderBiz(lng);
+    else if (id === "build" && typeof window.renderBuildModule === "function") html = window.renderBuildModule(lng);
+    else if (id === "scan" && typeof window.renderScan === "function") html = window.renderScan(lng);
+    else if (id === "fit" && typeof window.renderFit === "function") html = window.renderFit(lng);
+    else if (id === "edu" && typeof window.renderEdu === "function") html = window.renderEdu(lng);
+    else if (id === "food" && typeof window.renderFood === "function") html = window.renderFood(lng);
+    else if (id === "auto" && typeof window.renderAuto === "function") html = window.renderAuto(lng);
+    else if (id === "qibla" && typeof window.renderQibla === "function") html = window.renderQibla(lng);
+    else if (id === "cards" && typeof window.renderEidCards === "function") {
+      const tMap = { en: "💌 Eid & Greeting Cards", ru: "💌 Исламские открытки", ar: "💌 بطاقات تهنئة" };
+      html = "<h2 style='margin-bottom:12px;font-size:21px;'>" + tMap[lng] + "</h2>" + window.renderEidCards(lng);
+    } else if (id === "club" && typeof window.renderClub === "function") {
+      modBox.innerHTML = window.renderClub(lng);
+      if (typeof window.bindClubEvents === "function") window.bindClubEvents();
+      if (typeof window.renderClubFeed === "function") window.renderClubFeed();
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (typeof html === "string" && html.trim()) {
+      modBox.innerHTML = html;
+    } else if (!modBox.childNodes.length) {
+      modBox.textContent = UI_TEXT[lng].modErr;
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function closeModule() {
+    cleanupActiveModules();
+    const home = document.getElementById("home");
+    const modScreen = document.getElementById("mod-screen");
+    const modBox = document.getElementById("mod-box");
+    if (modBox) modBox.innerHTML = "";
+    if (modScreen) modScreen.style.display = "none";
+    if (home) home.style.display = "block";
+    window.scrollTo(0, 0);
+  }
+
+  function setLanguage(lng) {
+    if (lng !== "en" && lng !== "ru" && lng !== "ar") return;
+    currentLang = lng;
+    window.lang = lng;
+    try { localStorage.setItem(STORAGE_LANG, lng); } catch (e) {}
+    const modScreen = document.getElementById("mod-screen");
+    const isModOpen = modScreen && modScreen.style.display === "block";
+    renderHome();
+    if (isModOpen) closeModule();
+  }
+
+  function bootstrap() {
+    ["en", "ru", "ar"].forEach(function (code) {
+      const btn = document.getElementById("b-" + code);
+      if (btn) btn.onclick = function () { setLanguage(code); };
+    });
+    const backBtn = document.getElementById("back-txt");
+    if (backBtn) backBtn.onclick = closeModule;
+    const walletBtn = document.getElementById("wallet-btn");
+    if (walletBtn) {
+      walletBtn.onclick = function () {
+        if (typeof window.openWalletModal === "function") window.openWalletModal(currentLang);
+      };
+    }
+    renderHome();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
