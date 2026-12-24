@@ -1,19 +1,23 @@
 // ===== AURA ONE: ИИ через прокси + плитки меню =====
 
-window.AURA_AI_URL = "https://" + ["billowing-king-09fa", "maga660976", "workers", "dev"].join(".");
-window.AURA_AI_MODEL = "openai/gpt-oss-120b";
+window.AURA_AI_URL = window.AURA_AI_URL || ("https://" + ["billowing-king-09fa", "maga660976", "workers", "dev"].join("."));
+window.AURA_AI_MODEL = window.AURA_AI_MODEL || "openai/gpt-oss-120b";
 window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
 
 // ---- 1. Перехват старых запросов к Groq на прокси ----
 (function () {
+  if (window.__auraFetchPatched) return;
+  window.__auraFetchPatched = true;
+
   const GROQ = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/";
   const origFetch = window.fetch.bind(window);
+
   window.fetch = function (input, init) {
     try {
       const url = typeof input === "string" ? input : (input && input.url) || "";
       if (url.indexOf(GROQ) === 0) {
         const path = url.slice(GROQ.length);
-        const method = String((init && init.method) || "GET").toUpperCase();
+        const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
         if (path.indexOf("models") === 0 && method === "GET") {
           return Promise.resolve(new Response(
             JSON.stringify({ data: [{ id: window.AURA_AI_MODEL }] }),
@@ -22,10 +26,14 @@ window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
         }
         if (path.indexOf("chat/completions") === 0 && method === "POST") {
           let body = {};
-          try { body = JSON.parse(init.body); } catch (e) {}
-          const hasImage = JSON.stringify(body.messages || []).indexOf('"image_url"') !== -1;
+          if (init && typeof init.body === "string") {
+            try { body = JSON.parse(init.body); } catch (e) { body = {}; }
+          }
+          const messages = Array.isArray(body.messages) ? body.messages : [];
+          const hasImage = JSON.stringify(messages).indexOf('"image_url"') !== -1;
           if (!hasImage) body.model = window.AURA_AI_MODEL;
           if (!body.max_tokens) body.max_tokens = 4096;
+          body.messages = messages;
           return origFetch(window.AURA_AI_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -95,7 +103,7 @@ window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
   ];
 
   function parse(txt) {
-    let t = String(txt).replace(/^\s*\d+[.)]\s*/, "").trim();
+    let t = String(txt || "").replace(/^\s*\d+[.)]\s*/, "").trim();
     let badge = "";
     const m = t.match(/\(([^()]*)\)\s*$/);
     if (m) { badge = m[1].trim(); t = t.slice(0, m.index).trim(); }
@@ -156,42 +164,62 @@ window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
   function scanAll(root) {
     if (root && root.querySelectorAll) root.querySelectorAll("select").forEach(enhance);
   }
-  new MutationObserver(function (muts) {
-    muts.forEach(function (m) {
-      m.addedNodes.forEach(function (n) {
-        if (n.nodeType !== 1) return;
-        if (n.tagName === "SELECT") enhance(n); else scanAll(n);
+
+  function initObserver() {
+    if (!document.body) return;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.tagName === "SELECT") enhance(n); else scanAll(n);
+        });
       });
-    });
-  }).observe(document.body, { childList: true, subtree: true });
-  scanAll(document);
+    }).observe(document.body, { childList: true, subtree: true });
+    scanAll(document);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initObserver, { once: true });
+  } else {
+    initObserver();
+  }
 
   window.auraTiles = { enhance: enhance, parse: parse };
 })();
+
 // ---- 3. Общая функция для запросов к ИИ ----
-window.auraChat = async function(messages, opts) {
+window.auraChat = async function (messages, opts) {
   opts = opts || {};
-  const r = await fetch(window.AURA_AI_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: opts.model || window.AURA_AI_MODEL,
-      temperature: opts.temperature != null ? opts.temperature : 0.3,
-      max_tokens: opts.max_tokens || 4096,
-      messages: messages
-    })
-  });
-  const data = await r.json().catch(() => null);
-  if (!r.ok || !data || !data.choices || !data.choices[0]) {
-    const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + r.status;
-    throw new Error(msg);
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutMs = opts.timeoutMs || 35000;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const r = await fetch(window.AURA_AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller ? controller.signal : undefined,
+      body: JSON.stringify({
+        model: opts.model || window.AURA_AI_MODEL,
+        temperature: opts.temperature != null ? opts.temperature : 0.3,
+        max_tokens: opts.max_tokens || 4096,
+        messages: messages
+      })
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data || !data.choices || !data.choices[0]) {
+      const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + r.status;
+      throw new Error(msg);
+    }
+    const choice = data.choices[0];
+    let text = (choice.message && choice.message.content) || "";
+    if (text && choice.finish_reason === "length") {
+      text += "\n\n… (ответ обрезан по длине: напишите «продолжи» / type 'continue')";
+    }
+    return text;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const choice = data.choices[0];
-  let text = (choice.message && choice.message.content) || "";
-  if (text && choice.finish_reason === "length") {
-    text += "\n\n… (ответ обрезан по длине: напишите «продолжи» / type 'continue')";
-  }
-  return text;
 };
 
 const AURA_CHAT_SYS = {
@@ -200,20 +228,24 @@ const AURA_CHAT_SYS = {
   ar: "أنت مساعد ذكي وواسع المعرفة داخل تطبيق AURA ONE. أجب دائماً بلغة المستخدم. قدّم إجابة شاملة ودقيقة ومنظمة: ابدأ بخلاصة موجزة، ثم اشرح بالتفصيل نقطة نقطة مع أمثلة وخطوات عملية وملاحظات مهمة. إذا كان السؤال غامضاً فاشرح الاحتمالات الرئيسية. لا تختلق معلومات، وإذا لم تكن متأكداً فقل ذلك صراحة. إذا وُجدت معلومة من ويكيبيديا فاعتمد عليها وأضف من معرفتك. في المواضيع الصحية والقانونية والمالية أضف تنبيهاً موجزاً بأنها لا تغني عن استشارة المختص."
 };
 
-window.renderAI = function(lang) {
+let auraRenderSeq = 0;
+
+window.renderAI = function (lang) {
   const curLng = (lang === "ru" || lang === "ar" || lang === "en") ? lang : "en";
+  const seq = ++auraRenderSeq;
   const L = {
-    en: { t: "🤖 AI Studio", m: ["1. AI Chat & Voice (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: "Type or tap 🎤...", btn: "Send", mic: "🎤", wiki: "📖 More on Wikipedia" },
-    ru: { t: "🤖 ИИ-Студия", m: ["1. Умный ИИ-Чат + Голос (1 💎)", "2. Генератор картинок (2 💎)", "3. Озвучка текста (Бесплатно)", "4. Голос в текст (Бесплатно)", "5. Пересказ текста (1 💎)", "6. Генератор рекламы (1 💎)", "7. Исправление ошибок (1 💎)"], ph: "Напишите или нажмите 🎤...", btn: "Отправить", mic: "🎤", wiki: "📖 Дополнительная информация в Википедии" },
-    ar: { t: "🤖 استوديو الذكاء", m: ["1. محادثة وصوت (1 💎)", "2. توليد الصور (2 💎)", "3. النص لصوت (مجاني)", "4. الصوت لنص (مجاني)", "5. تلخيص (1 💎)", "6. إعلانات (1 💎)", "7. تصحيح (1 💎)"], ph: "اكتب أو اضغط 🎤...", btn: "إرسال", mic: "🎤", wiki: "📖 المزيد في ويكيبيديا" }
+    en: { t: "🤖 AI Studio", m: ["1. AI Chat & Voice (1 💎)", "2. Image Generator (2 💎)", "3. Text to Voice (Free)", "4. Voice to Text (Free)", "5. Summarizer (1 💎)", "6. Ad Writer (1 💎)", "7. Grammar Fix (1 💎)"], ph: "Type or tap 🎤...", btn: "Send", mic: "🎤", wiki: "📖 More on Wikipedia", thinking: "Searching for accurate data and thinking...", noMic: "Open in Chrome.", micErr: "No microphone access.", emptyResp: "Empty AI response.", aiErr: "AI error: ", noConn: "no connection" },
+    ru: { t: "🤖 ИИ-Студия", m: ["1. Умный ИИ-Чат + Голос (1 💎)", "2. Генератор картинок (2 💎)", "3. Озвучка текста (Бесплатно)", "4. Голос в текст (Бесплатно)", "5. Пересказ текста (1 💎)", "6. Генератор рекламы (1 💎)", "7. Исправление ошибок (1 💎)"], ph: "Напишите или нажмите 🎤...", btn: "Отправить", mic: "🎤", wiki: "📖 Дополнительная информация в Википедии", thinking: "Ищу точные данные и думаю...", noMic: "Откройте в Chrome.", micErr: "Нет доступа к микрофону.", emptyResp: "Пустой ответ ИИ.", aiErr: "Ошибка ИИ: ", noConn: "нет связи" },
+    ar: { t: "🤖 استوديو الذكاء", m: ["1. محادثة وصوت (1 💎)", "2. توليد الصور (2 💎)", "3. النص لصوت (مجاني)", "4. الصوت لنص (مجاني)", "5. تلخيص (1 💎)", "6. إعلانات (1 💎)", "7. تصحيح (1 💎)"], ph: "اكتب أو اضغط 🎤...", btn: "إرسال", mic: "🎤", wiki: "📖 المزيد في ويكيبيديا", thinking: "جاري البحث والتفكير...", noMic: "افتح في Chrome.", micErr: "لا يوجد إذن للميكروفون.", emptyResp: "رد فارغ من الذكاء.", aiErr: "خطأ: ", noConn: "لا يوجد اتصال" }
   }[curLng];
 
   setTimeout(() => {
+    if (seq !== auraRenderSeq) return;
     const box = document.getElementById("mod-box");
     if (!box) return;
     box.innerHTML = "";
 
-    const history = new Array();
+    const history = [];
 
     const h = document.createElement("h2");
     h.textContent = L.t;
@@ -242,6 +274,7 @@ window.renderAI = function(lang) {
     row.style.gap = "8px";
 
     const micBtn = document.createElement("button");
+    micBtn.type = "button";
     micBtn.className = "cbtn";
     micBtn.style.width = "auto";
     micBtn.style.padding = "0 20px";
@@ -249,11 +282,11 @@ window.renderAI = function(lang) {
     micBtn.textContent = L.mic;
     micBtn.onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { out.style.display = "block"; out.textContent = "Откройте в Chrome."; return; }
+      if (!SR) { out.style.display = "block"; out.textContent = L.noMic; return; }
       const r = new SR();
       r.lang = curLng === "ru" ? "ru-RU" : (curLng === "ar" ? "ar-SA" : "en-US");
       out.style.display = "block";
-      out.textContent = "● Говорите в микрофон...";
+      out.textContent = "● ...";
       r.onresult = (e) => {
         const resList = e.results && e.results[0];
         if (resList && resList[0]) {
@@ -262,13 +295,14 @@ window.renderAI = function(lang) {
         }
       };
       r.onerror = () => {
-        out.textContent = "Нет доступа к микрофону.";
+        out.textContent = L.micErr;
       };
       r.start();
     };
     row.appendChild(micBtn);
 
     const goBtn = document.createElement("button");
+    goBtn.type = "button";
     goBtn.className = "cbtn";
     goBtn.textContent = L.btn;
     row.appendChild(goBtn);
@@ -284,10 +318,12 @@ window.renderAI = function(lang) {
       if (!q) return;
 
       if (mode === 3) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(q);
-        u.lang = curLng === "ru" ? "ru-RU" : (curLng === "ar" ? "ar-SA" : "en-US");
-        window.speechSynthesis.speak(u);
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(q);
+          u.lang = curLng === "ru" ? "ru-RU" : (curLng === "ar" ? "ar-SA" : "en-US");
+          window.speechSynthesis.speak(u);
+        }
         return;
       }
 
@@ -295,16 +331,18 @@ window.renderAI = function(lang) {
         if (window.runAIImg) {
           ta.id = "ai-p";
           out.id = "ai-res";
-          runAIImg();
+          window.runAIImg(false);
         }
         return;
       }
 
-      if (!window.useAuraGems(1)) return;
-      out.style.display = "block";
-      out.textContent = "Ищу точные данные и думаю...";
+      const spend = typeof window.useAuraGems === "function" ? window.useAuraGems : window.takeGems;
+      if (typeof spend === "function" && !spend(1)) return;
 
-      const wiki = (mode === 1 && window.fetchWikiFact) ? await fetchWikiFact(q, curLng) : null;
+      out.style.display = "block";
+      out.textContent = L.thinking;
+
+      const wiki = (mode === 1 && typeof window.fetchWikiFact === "function") ? await window.fetchWikiFact(q, curLng) : null;
       const sysMap = {
         en: { 4: "Clean up this voice transcript:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
         ru: { 4: "Оформи и исправь голосовой текст:", 5: "Сделай выжимку из 5 пунктов:", 6: "Напиши продающее объявление:", 7: "Исправь ошибки в тексте:" },
@@ -322,7 +360,7 @@ window.renderAI = function(lang) {
           history.push({ role: "user", content: q }, { role: "assistant", content: ans });
         }
         out.style.whiteSpace = "pre-wrap";
-        out.textContent = ans || "Пустой ответ ИИ.";
+        out.textContent = ans || L.emptyResp;
         if (wiki && wiki.url) {
           const wrap = document.createElement("div");
           wrap.style.cssText = "margin-top:14px;padding-top:10px;border-top:1px solid #334155;";
@@ -336,7 +374,7 @@ window.renderAI = function(lang) {
           out.appendChild(wrap);
         }
       } catch (e) {
-        out.textContent = "Ошибка ИИ: " + (e && e.message ? e.message : "нет связи");
+        out.textContent = L.aiErr + (e && e.message ? e.message : L.noConn);
       }
     };
   }, 10);
