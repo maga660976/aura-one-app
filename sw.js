@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-one-v5";
+const CACHE_NAME = "aura-one-v6";
 const CORE_ASSETS = ["./", "./index.html", "./manifest.json"];
 const NETWORK_TIMEOUT_MS = 10000;
 
