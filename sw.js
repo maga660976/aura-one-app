@@ -1,3 +1,4 @@
+/* AURA ONE — Service Worker */
 const CACHE_NAME = "aura-one-v6";
 const CORE_ASSETS = ["./", "./index.html", "./manifest.json"];
 const NETWORK_TIMEOUT_MS = 10000;
@@ -11,17 +12,33 @@ function fetchWithTimeout(request, timeoutMs) {
   return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
+async function precacheCore(cache) {
+  for (const url of CORE_ASSETS) {
+    try {
+      const res = await fetchWithTimeout(url, NETWORK_TIMEOUT_MS);
+      if (res && res.ok) {
+        await cache.put(url, res);
+      }
+    } catch (_) {
+      // Не валим установку целиком из-за одного файла
+    }
+  }
+}
+
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then((cache) => precacheCore(cache))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -32,7 +49,7 @@ self.addEventListener("fetch", (e) => {
   let reqUrl;
   try {
     reqUrl = new URL(e.request.url);
-  } catch (err) {
+  } catch (_) {
     return;
   }
 
@@ -53,10 +70,19 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(e.request, { ignoreSearch: e.request.mode === "navigate" });
-        if (cached) return cached;
+        const exact = await caches.match(e.request);
+        if (exact) return exact;
+
+        const byPath = await caches.match(e.request, { ignoreSearch: true });
+        if (byPath) return byPath;
+
         if (e.request.mode === "navigate") {
-          return (await caches.match("./index.html", { ignoreSearch: true })) || Response.error();
+          const shell = await caches.match("./index.html", { ignoreSearch: true });
+          if (shell) return shell;
+          return new Response("Offline", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          });
         }
         return Response.error();
       })
