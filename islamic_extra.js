@@ -84,7 +84,7 @@
     const el = document.createElement("div");
     el.dir = "rtl";
     el.textContent = text;
-    el.style.fontFamily = '"MadaniMushaf1440","Amiri Quran",serif';
+    el.style.fontFamily = "'MadaniMushaf1440', serif";
     el.style.fontSize = sizePx + "px";
     el.style.color = color;
     el.style.lineHeight = "1.9";
