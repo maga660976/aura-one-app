@@ -34,7 +34,7 @@
   const PAD = 0.15;
 
   const PAGE_THEMES = {
-    white: { bg: "#fdfcf4", bar: "#f1f5f9", txt: "#0f172a", filter: "contrast(1.06)", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
+    white: { bg: "#fdfcf4", bar: "#f1f5f9", txt: "#0f172a", filter: "none", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
     cream: { bg: "#fcf6e6", bar: "#f3e8ce", txt: "#451a03", filter: "sepia(0.18) contrast(1.04)", hl: "rgba(245, 158, 11, 0.28)", hlw: "rgba(220, 38, 38, 0.32)" },
     gray:  { bg: "#e2e8f0", bar: "#cbd5e1", txt: "#0f172a", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
     night: { bg: "#090d16", bar: "#121826", txt: "#e2e8f0", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
@@ -300,7 +300,7 @@
     head.id = "ms-head";
     const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;", book);
     vp.id = "ms-viewport";
-    const zw = mk("div", "width:100%;height:100%;transform-origin:center center;transition:transform 0.05s linear;position:relative;", vp);
+    const zw = mk("div", "width:100%;height:100%;transform-origin:center center;position:relative;", vp);
     zw.id = "ms-zoom-wrap";
     const page = mk("div", "position:absolute;left:0;top:0;width:100%;", zw);
     page.id = "ms-page";
@@ -412,14 +412,37 @@
       sy = Math.min(sx * 1.18, vh * 0.98 / ih);
       sx = Math.min(sx, sy / 0.85);
     }
-    const W = nw * sx, H = nh * sy;
+    const W = Math.round(nw * sx), H = Math.round(nh * sy);
     page.style.width = W + "px";
     page.style.height = H + "px";
-    page.style.left = ((vw - (r - l) * W) / 2 - l * W) + "px";
-    page.style.top = (land ? 6 - t * H : (vh - (b - t) * H) / 2 - t * H) + "px";
+    page.style.left = Math.round((vw - (r - l) * W) / 2 - l * W) + "px";
+    page.style.top = Math.round(land ? 6 - t * H : (vh - (b - t) * H) / 2 - t * H) + "px";
     zw.style.height = land ? ((b - t) * H + 12) + "px" : "100%";
     zw.style.overflow = land ? "hidden" : "visible";
     drawBanners(l, r, H);
+  }
+  // Своя векторная рамка: чёткая при любом увеличении
+  function bannerSvg() {
+    const flower = (x, y, k) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' +
+      [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<path transform="rotate(' + a + ')" d="M0 0C-7 -7 -6 -18 0 -21C6 -18 7 -7 0 0Z" fill="' + (a % 90 ? "#f7a8cc" : "#fff") + '" stroke="#14496b" stroke-width="1.2"/>').join("") +
+      '<circle r="6" fill="#d6277c" stroke="#fff" stroke-width="2"/></g>';
+    const vine = d => '<path d="' + d + '" fill="none" stroke="#14496b" stroke-width="5.5" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>';
+    const leaf = (x, y, a) => '<path transform="translate(' + x + ' ' + y + ') rotate(' + a + ')" d="M0 0Q9 -10 22 0Q9 10 0 0Z" fill="#fff" stroke="#14496b" stroke-width="1.2"/><path transform="translate(' + x + ' ' + y + ') rotate(' + a + ')" d="M4 0H15" stroke="#d6277c" stroke-width="2.5"/>';
+    let half = "";
+    ["", "translate(0 110) scale(1 -1)"].forEach(t => {
+      half += '<g transform="' + t + '">' +
+        vine("M24 55C40 12 82 12 92 34C100 52 74 58 72 42") +
+        vine("M92 34C112 62 150 58 158 30C164 12 188 18 180 34C174 42 166 36 170 29") +
+        vine("M158 30C188 8 226 18 232 40C236 56 214 58 214 45") +
+        vine("M232 40C250 22 274 20 294 30") +
+        leaf(48, 27, -55) + leaf(112, 45, 70) + leaf(132, 47, -40) + leaf(196, 23, -30) + leaf(250, 27, 25) + '</g>';
+    });
+    half += flower(50, 55, 1.05) + flower(150, 74, .55) + flower(150, 36, .55) + flower(214, 72, .7) + flower(214, 38, .7) + flower(268, 55, .95);
+    return '<svg viewBox="0 0 1000 110" preserveAspectRatio="none" shape-rendering="geometricPrecision" style="position:absolute;inset:0;width:100%;height:100%">' +
+      '<rect x="1" y="1" width="998" height="108" fill="#fffdf6" stroke="#1c1c1c" stroke-width="2"/>' +
+      '<rect x="8" y="7" width="984" height="96" fill="#1fb4e8" stroke="#1c1c1c" stroke-width="2"/>' +
+      '<g>' + half + '</g><g transform="translate(1000 0) scale(-1 1)">' + half + '</g>' +
+      '<path d="M292 55Q318 52 322 34Q344 34 350 14H650Q656 34 678 34Q682 52 708 55Q682 58 678 76Q656 76 650 96H350Q344 76 322 76Q318 58 292 55Z" fill="#fffdf6" stroke="#14496b" stroke-width="3"/></svg>';
   }
   function drawBanners(l, r, H) {
     const deco = document.getElementById("ms-deco");
@@ -458,16 +481,7 @@
       box.style.width = ((r - l) * 100) + "%";
       box.style.top = (line.top / inkMap.H * 100) + "%";
       box.style.height = (h * 100) + "%";
-      box.innerHTML = '<svg width="100%" height="94%" style="position:absolute;left:0;top:3%">' +
-        '<defs><pattern id="qa-orn" width="26" height="26" patternUnits="userSpaceOnUse">' +
-        '<rect width="26" height="26" fill="#27b5e6"/>' +
-        '<path d="M0 13Q6 0 13 13T26 13M13 0Q0 6 13 13T13 26" fill="none" stroke="#fff" stroke-width="1.6"/>' +
-        '<g fill="#fff"><circle cx="13" cy="9" r="2.6"/><circle cx="13" cy="17" r="2.6"/><circle cx="9" cy="13" r="2.6"/><circle cx="17" cy="13" r="2.6"/></g>' +
-        '<circle cx="13" cy="13" r="2.4" fill="#d9408c"/><circle cx="0" cy="0" r="3" fill="#d9408c"/><circle cx="26" cy="26" r="3" fill="#d9408c"/>' +
-        '</pattern></defs>' +
-        '<rect x="0.5%" y="2%" width="99%" height="96%" fill="#fffdf6" stroke="#222" stroke-width="1.5"/>' +
-        '<rect x="1.5%" y="11%" width="97%" height="78%" fill="url(#qa-orn)" stroke="#222"/>' +
-        '<rect x="30%" y="11%" width="40%" height="78%" rx="14" fill="#fffdf6" stroke="#222" stroke-width="1.5"/></svg>';
+      box.innerHTML = bannerSvg();
       const s = surahList[f[1] - 1];
       const name = mk("span", "position:relative;font-family:'Amiri Quran','Amiri',serif;color:#111;white-space:nowrap;line-height:1;", box, s ? s.name : "");
       name.style.fontSize = Math.round(h * H * 0.46) + "px";
