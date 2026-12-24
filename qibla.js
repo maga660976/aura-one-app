@@ -28,13 +28,13 @@
   function fetchJsonTimeout(url, timeoutMs) {
     const ms = timeoutMs || 12000;
     if (typeof AbortController === "undefined") {
-      return fetch(url).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
     }
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
+    const timer = setTimeout(function () { ctrl.abort(); }, ms);
     return fetch(url, { signal: ctrl.signal })
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .finally(() => clearTimeout(timer));
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .finally(function () { clearTimeout(timer); });
   }
 
   function mk(tag, css, parent, text) {
@@ -67,7 +67,7 @@
 
   function ensureVisibilityGuard() {
     if (visibilityHandler || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
-    visibilityHandler = () => {
+    visibilityHandler = function () {
       if (document.hidden) stopLiveCompass();
     };
     document.addEventListener("visibilitychange", visibilityHandler);
@@ -77,7 +77,7 @@
     const cityIn = document.getElementById("isl-city");
     if (cityIn && cityIn.dataset.qiblaBound !== "1") {
       cityIn.dataset.qiblaBound = "1";
-      cityIn.addEventListener("keydown", (e) => {
+      cityIn.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
           window.loadPrayerCity();
@@ -91,7 +91,7 @@
     const grid = document.getElementById("isl-grid");
     if (!grid || !grid.isConnected) {
       if ((attempt || 0) < 5) {
-        setTimeout(() => hydrateMountedWidgets(lng, seq, (attempt || 0) + 1), 30);
+        setTimeout(function () { hydrateMountedWidgets(lng, seq, (attempt || 0) + 1); }, 30);
       }
       return;
     }
@@ -145,12 +145,11 @@
 
     const wrap = document.createElement("div");
     wrap.dir = lng === "ar" ? "rtl" : "ltr";
-
     mk("h2", "margin-bottom:14px;font-size:22px;margin-top:0;", wrap, L.t);
 
     const grid = mk("div", "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;", wrap);
     grid.id = "isl-grid";
-    L.tiles.forEach((item, i) => {
+    L.tiles.forEach(function (item, i) {
       const tile = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;", grid);
       tile.setAttribute("onclick", "openIslCard(" + (i + 1) + ")");
       mk("div", "font-size:28px;margin-bottom:6px;", tile, item[0]);
@@ -163,7 +162,6 @@
     backBtn.type = "button";
     backBtn.setAttribute("onclick", "backIslGrid()");
 
-    // 1. Prayer Times
     const c1 = mk("div", "display:none;", wrap);
     c1.id = "isl-1";
     const gpsBtn = mk("button", "background:#22c55e;margin-bottom:10px;", c1, L.gps);
@@ -183,7 +181,6 @@
     pRes.id = "isl-p-res";
     pRes.className = "resbox";
 
-    // 2. Live Qibla
     const c2 = mk("div", "display:none;text-align:center;", wrap);
     c2.id = "isl-2";
     const compBtn = mk("button", "background:#f59e0b;margin-bottom:14px;", c2, L.compassBtn);
@@ -199,26 +196,23 @@
     const hint = mk("div", "margin-top:12px;font-size:14px;color:#94a3b8;", c2);
     hint.id = "compass-hint";
 
-    // 3. Mushaf slot
     const c3 = mk("div", "display:none;", wrap);
     c3.id = "isl-3";
 
-    // 4. Hijri
     const c4 = mk("div", "display:none;", wrap);
     c4.id = "isl-4";
     const hBox = mk("div", "display:block;margin-top:0;", c4);
     hBox.id = "hijri-box";
     hBox.className = "resbox";
 
-    // 5. Zakat
     const c5 = mk("div", "display:none;", wrap);
     c5.id = "isl-5";
-    [["zk-c", L.zkCash], ["zk-g", L.zkGold], ["zk-t", L.zkTrade], ["zk-d", L.zkDebt], ["zk-n", L.zkNisab]].forEach(([id, ph]) => {
+    [["zk-c", L.zkCash], ["zk-g", L.zkGold], ["zk-t", L.zkTrade], ["zk-d", L.zkDebt], ["zk-n", L.zkNisab]].forEach(function (pair) {
       const inp = mk("input", "", c5);
-      inp.id = id;
+      inp.id = pair[0];
       inp.className = "inp";
       inp.type = "number";
-      inp.placeholder = ph;
+      inp.placeholder = pair[1];
     });
     const zkBtn = mk("button", "", c5, L.zkBtn);
     zkBtn.className = "cbtn";
@@ -228,21 +222,18 @@
     zkRes.id = "zk-res";
     zkRes.className = "resbox";
 
-    // 6. Azkar
     const c6 = mk("div", "display:none;", wrap);
     c6.id = "isl-6";
     const azBox = mk("div", "display:block;margin-top:0;max-height:420px;overflow-y:auto;", c6);
     azBox.id = "azkar-box";
     azBox.className = "resbox";
 
-    // 7. 99 Names
     const c7 = mk("div", "display:none;", wrap);
     c7.id = "isl-7";
     const nmBox = mk("div", "display:block;margin-top:0;max-height:420px;overflow-y:auto;", c7);
     nmBox.id = "names-box";
     nmBox.className = "resbox";
 
-    // 8. Hadith & Tasbih
     const c8 = mk("div", "display:none;text-align:center;", wrap);
     c8.id = "isl-8";
     const hdBox = mk("div", "display:block;margin-top:0;margin-bottom:12px;text-align:left;", c8);
@@ -255,13 +246,7 @@
     const sel = mk("select", "", c8);
     sel.id = "ts-phrase";
     sel.className = "inp";
-    [
-      "سُبْحَانَ اللَّهِ (SubhanAllah)",
-      "الْحَمْدُ لِلَّهِ (Alhamdulillah)",
-      "اللَّهُ أَكْبَرُ (Allahu Akbar)",
-      "أَسْتَغْفِرُ اللَّهَ (Astaghfirullah)",
-      "لَا إِلَٰهَ إِلَّا اللَّهُ (La ilaha illallah)"
-    ].forEach(txt => {
+    ["سُبْحَانَ اللَّهِ (SubhanAllah)", "الْحَمْدُ لِلَّهِ (Alhamdulillah)", "اللَّهُ أَكْبَرُ (Allahu Akbar)", "أَسْتَغْفِرُ اللَّهَ (Astaghfirullah)", "لَا إِلَٰهَ إِلَّا اللَّهُ (La ilaha illallah)"].forEach(function (txt) {
       const o = mk("option", "", sel, txt);
       o.value = txt;
     });
@@ -276,7 +261,6 @@
     rstBtn.type = "button";
     rstBtn.setAttribute("onclick", "if(window.resetTasbih)resetTasbih()");
 
-    // 9. Eid Cards
     const c9 = mk("div", "display:none;", wrap);
     c9.id = "isl-9";
     if (typeof window.renderEidCards === "function") {
@@ -285,12 +269,11 @@
       else if (typeof cardRes === "string" && cardRes.trim()) c9.innerHTML = cardRes;
     }
 
-    setTimeout(() => hydrateMountedWidgets(lng, seq, 0), 0);
-
+    setTimeout(function () { hydrateMountedWidgets(lng, seq, 0); }, 0);
     return wrap.outerHTML;
   };
 
-  window.openIslCard = function (v) {
+    window.openIslCard = function (v) {
     const idx = Number(v);
     bindFallbackDomEvents();
     const grid = document.getElementById("isl-grid");
@@ -329,7 +312,7 @@
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      function (pos) {
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
         qiblaAngle = calcQiblaBearing(lat, lon);
@@ -338,7 +321,7 @@
         const url = "https://" + ["api", "aladhan", "com"].join(".") + "/v1/timings?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&method=4";
         renderPrayerData(url, "GPS");
       },
-      () => { window.loadPrayerCity("Mecca"); }
+      function () { window.loadPrayerCity("Mecca"); }
     );
   };
 
@@ -386,12 +369,12 @@
       box.replaceChildren();
       mk("div", "color:#f59e0b;font-weight:800;margin-bottom:6px;", box, "📅 " + hijriStr);
       mk("div", "color:#38bdf8;font-size:15px;margin-bottom:10px;", box, "📍 " + label);
-      rows.forEach(([ic, lbl, val]) => {
+      rows.forEach(function (item) {
         const row = mk("div", "", box);
-        row.appendChild(document.createTextNode(ic + " " + lbl + ": "));
-        mk("b", "", row, String(val || ""));
+        row.appendChild(document.createTextNode(item[0] + " " + item[1] + ": "));
+        mk("b", "", row, String(item[2] || ""));
       });
-    } catch (_) {
+    } catch (e) {
       if (box.isConnected) box.textContent = "Network error";
     }
   }
@@ -405,7 +388,7 @@
     }
     if (compassActive) return;
 
-    const handler = (e) => {
+    const handler = function (e) {
       let heading = 0;
       if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
         heading = e.webkitCompassHeading;
@@ -417,7 +400,7 @@
       if (arr && arr.isConnected) arr.style.transform = "rotate(" + rot + "deg)";
     };
 
-    const bind = () => {
+    const bind = function () {
       stopLiveCompass();
       compassHandler = handler;
       compassActive = true;
@@ -427,20 +410,16 @@
 
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
       DeviceOrientationEvent.requestPermission()
-        .then(res => {
+        .then(function (res) {
           if (res === "granted") {
             bind();
           } else if (hint) {
-            hint.textContent = currentLang === "ru"
-              ? "Доступ к компасу не разрешён."
-              : (currentLang === "ar" ? "لم يتم السماح بالوصول إلى البوصلة." : "Compass permission denied.");
+            hint.textContent = currentLang === "ru" ? "Доступ к компасу не разрешён." : (currentLang === "ar" ? "لم يتم السماح بالوصول إلى البوصلة." : "Compass permission denied.");
           }
         })
-        .catch(() => {
+        .catch(function () {
           if (hint) {
-            hint.textContent = currentLang === "ru"
-              ? "Не удалось запросить доступ к компасу."
-              : (currentLang === "ar" ? "تعذر طلب إذن البوصلة." : "Failed to request compass permission.");
+            hint.textContent = currentLang === "ru" ? "Не удалось запросить доступ к компасу." : (currentLang === "ar" ? "تعذر طلب إذن البوصلة." : "Failed to request compass permission.");
           }
         });
     } else {
@@ -459,8 +438,52 @@
         lang === "ar" ? "ar-SA-u-ca-islamic" : (lang === "ru" ? "ru-RU-u-ca-islamic" : "en-US-u-ca-islamic"),
         { day: "numeric", month: "long", year: "numeric" }
       ).format(now);
-    } catch (_) {}
+    } catch (e) {}
 
     const events = {
       en: [["1 Muharram", "Islamic New Year"], ["10 Muharram", "Day of Ashura"], ["1 Ramadan", "Start of Holy Ramadan"], ["27 Ramadan", "Laylat al-Qadr"], ["1 Shawwal", "Eid al-Fitr"], ["9 Dhul Hijjah", "Day of Arafah"], ["10 Dhul Hijjah", "Eid al-Adha"]],
-      ru: [["1 Мухаррам", "Исламский Новый год"], ["10 Мухаррам", "День Ашура"], ["1 Рамадан", 
+      ru: [["1 Мухаррам", "Исламский Новый год"], ["10 Мухаррам", "День Ашура"], ["1 Рамадан", "Начало священного Рамадана"], ["27 Рамадан", "Ночь предопределения (Ляйлятуль-Кадр)"], ["1 Шавваль", "Ид аль-Фитр (Ураза-байрам)"], ["9 Зуль-Хиджа", "День Арафа"], ["10 Зуль-Хиджа", "Ид аль-Адха (Курбан-байрам)"]],
+      ar: [["1 محرم", "رأس السنة الهجرية"], ["10 محرم", "يوم عاشوراء"], ["1 رمضان", "بداية شهر رمضان المبارك"], ["27 رمضان", "ليلة القدر"], ["1 شوال", "عيد الفطر المبارك"], ["9 ذو الحجة", "يوم عرفة"], ["10 ذو الحجة", "عيد الأضحى المبارك"]]
+    }[lang] || [];
+
+    box.replaceChildren();
+    mk("div", "color:#f59e0b;font-size:19px;font-weight:800;margin-bottom:10px;", box, "📅 " + hijriToday);
+    events.forEach(function (pair) {
+      const row = mk("div", "padding:6px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;gap:8px;", box);
+      mk("span", "color:#38bdf8;font-weight:700;", row, pair[0]);
+      mk("span", "color:#e2e8f0;", row, pair[1]);
+    });
+  };
+
+  window.calcZakat = function () {
+    const out = document.getElementById("zk-res");
+    if (!out) return;
+    const cash = readNum("zk-c");
+    const gold = readNum("zk-g");
+    const trade = readNum("zk-t");
+    const debt = readNum("zk-d");
+    const nisab = readNum("zk-n");
+    const net = Math.max(0, (cash + gold + trade) - debt);
+
+    const T = {
+      en: { net: "Net Zakatable Wealth:", below: "Below Nisab — Zakat is not obligatory.", due: "Zakat Due (2.5%):" },
+      ru: { net: "Чистое имущество для Закята:", below: "Ниже порога Нисаба — Закят не обязателен.", due: "Сумма Закята (2.5%):" },
+      ar: { net: "صافي المال الخاضع للزكاة:", below: "أقل من النصاب — لا تجب فيه الزكاة.", due: "مقدار الزكاة (2.5%):" }
+    }[currentLang];
+
+    out.style.display = "block";
+    out.replaceChildren();
+    const row1 = mk("div", "", out);
+    row1.appendChild(document.createTextNode(T.net + " "));
+    mk("b", "color:#38bdf8;", row1, net.toFixed(2));
+
+    if (nisab > 0 && net < nisab) {
+      mk("div", "color:#94a3b8;margin-top:6px;", out, T.below);
+    } else {
+      const zakat = net * 0.025;
+      const row2 = mk("div", "margin-top:6px;", out);
+      row2.appendChild(document.createTextNode(T.due + " "));
+      mk("b", "color:#22c55e;font-size:20px;", row2, zakat.toFixed(2));
+    }
+  };
+})();
