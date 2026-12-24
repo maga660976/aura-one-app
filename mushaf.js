@@ -422,9 +422,18 @@
     const arr = Object.keys(m).map(k => m[k]).sort((a, b) => a.line - b.line);
     return arr.length ? arr : null;
   }
-  function lineTopPct(ln) {
-    const first = (mushafPage === 1 || mushafPage === 2);
-    return (first ? HL.top12 : HL.top) + (ln - 1) * (first ? HL.step12 : HL.step);
+  
+function lineTopPct(ln) {
+  const first = (mushafPage === 1 || mushafPage === 2);
+
+  // На первых двух страницах исправляем смещение на одну строку.
+  const lineOffset = first ? 1 : 0;
+
+  return (first ? HL.top12 : HL.top) +
+    (ln - 1 + lineOffset) *
+    (first ? HL.step12 : HL.step);
+}
+  
   }
   function addBar(layer, line, left, width, color, opacity) {
     const bar = document.createElement("div");
