@@ -44,17 +44,12 @@ window.bizOpen = function (mode) {
   const L = window.bizL;
   window.bizClose();
 
-  const round = "width:48px;height:48px;border-radius:50%;border:0;background:#38bdf8;font-size:22px;cursor:pointer;";
-  // маленький красный крестик над микрофоном
-  const tools = (id) => `<div style="position:absolute;bottom:10px;inset-inline-end:10px;display:flex;flex-direction:column;align-items:center;gap:8px;">
-    <button type="button" aria-label="✕" onclick="bizClear('${id}')" style="width:30px;height:30px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:15px;cursor:pointer;">✕</button>
-    <button type="button" aria-label="🎤" data-label="🎤" onclick="bizMic('${id}', this)" style="${round}">🎤</button></div>`;
   const field = "width:100%;box-sizing:border-box;margin:0;font-size:18px;";
-  const num = (id, ph) => `<div style="position:relative;margin-bottom:12px;flex-shrink:0;"><input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}" style="${field}height:104px;padding-inline-end:70px;">${tools(id)}</div>`;
+  const num = (id, ph) => `<div style="position:relative;margin-bottom:12px;flex-shrink:0;"><input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}" style="${field}height:64px;"></div>`;
 
   const body = mode === 3
     ? `<div style="flex:1;min-height:0;overflow-y:auto;">${num("bz-s", L.spend)}${num("bz-r", L.rev)}<div id="bz-res" class="resbox"></div></div>`
-    : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><textarea id="bz-${mode}" class="inp" placeholder="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;padding-bottom:110px;"></textarea>${tools("bz-" + mode)}</div>
+    : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><textarea id="bz-${mode}" class="inp" placeholder="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;"></textarea></div>
        <div id="bz-res" class="resbox" style="max-height:45%;overflow-y:auto;flex-shrink:0;"></div>`;
 
   const win = document.createElement("div");
@@ -65,11 +60,26 @@ window.bizOpen = function (mode) {
       <button type="button" onclick="bizClose()" aria-label="Back" style="background:#1e293b;border:1px solid #334155;border-radius:10px;color:#fff;font-size:20px;padding:6px 14px;cursor:pointer;">${window.bizLng === "ar" ? "→" : "←"}</button>
       <b style="font-size:16px;">${L.m[mode - 1].replace(/^\d+\.\s*/, "")}</b></div>
     ${body}
-    <button type="button" class="cbtn" style="margin:0;flex-shrink:0;" onclick="${mode === 3 ? "runBizRoi()" : `runBizAI(${mode})`}">${mode === 3 ? L.btnRoi : L.btnGen}</button>`;
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+      <button type="button" aria-label="✕" onclick="bizClear(window.bizActive)" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:16px;cursor:pointer;">✕</button>
+      <button type="button" aria-label="🎤" data-label="🎤" onclick="bizMic(window.bizActive, this)" style="width:52px;height:52px;flex-shrink:0;border-radius:50%;border:1px solid #334155;background:#1e293b;font-size:24px;cursor:pointer;">🎤</button>
+      <button type="button" class="cbtn" style="margin:0;flex:1;width:auto;" onclick="${mode === 3 ? "runBizRoi()" : `runBizAI(${mode})`}">${mode === 3 ? L.btnRoi : L.btnGen}</button>
+    </div>`;
   document.body.appendChild(win);
   document.body.style.overflow = "hidden";
 
-  win.querySelectorAll("textarea, input").forEach((f) => { f.value = window.bizDraft[f.id] || ""; });
+  window.bizActive = mode === 3 ? "bz-s" : "bz-" + mode;
+  win.querySelectorAll("textarea, input").forEach((f) => {
+    f.value = window.bizDraft[f.id] || "";
+    f.addEventListener("focus", () => {
+      window.bizActive = f.id;
+      if (mode === 3) markActive();
+    });
+  });
+  function markActive() {
+    win.querySelectorAll("input").forEach((f) => { f.style.borderColor = f.id === window.bizActive ? "#38bdf8" : "#334155"; });
+  }
+  if (mode === 3) markActive();
 };
 
 window.bizClose = function () {
