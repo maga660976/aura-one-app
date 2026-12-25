@@ -17,7 +17,7 @@
   let pageLinesMap = {};
   let pageLayout = {};
   let curAyahIdx = 0;
-  let inkMap = null, fittedLayout = null;
+  let inkMap = null, fittedLayout = null, frameMissing = false;
   let curSurahNum = 1;
   let loadSeq = 0;
   let imgSeq = 0;
@@ -482,6 +482,12 @@
       box.style.top = (line.top / inkMap.H * 100) + "%";
       box.style.height = (h * 100) + "%";
       box.innerHTML = bannerSvg();
+      // своя картинка рамки (surah-frame.png рядом с index.html) заменяет нарисованную
+      if (!frameMissing) {
+        const pic = mk("img", "position:absolute;inset:0;width:100%;height:100%;", box);
+        pic.onerror = () => { frameMissing = true; pic.remove(); };
+        pic.src = "surah-frame.png";
+      }
       const s = surahList[f[1] - 1];
       const name = mk("span", "position:relative;font-family:'Amiri Quran','Amiri',serif;color:#111;white-space:nowrap;line-height:1;", box, s ? s.name : "");
       name.style.fontSize = Math.round(h * H * 0.46) + "px";
@@ -1327,4 +1333,49 @@
     highlightCurrentAyah(idx);
     if (au && autoStart) au.play().catch(() => {});
   };
+})();
+
+/* AURA ONE — в главном меню «Исламский центр» стоит перед «Финансами» */
+(function () {
+  "use strict";
+  function icons(emoji) {
+    const out = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue.indexOf(emoji) !== -1) out.push(node.parentElement);
+    }
+    return out;
+  }
+  function moveCard() {
+    if (!document.body || document.getElementById("qa-root")) return;
+    const mosques = icons("🕌");
+    for (const money of icons("💰")) {
+      for (const mosque of mosques) {
+        // ищем общую сетку меню: контейнер, где обе иконки лежат в разных плитках
+        let grid = money.parentElement;
+        while (grid && !grid.contains(mosque)) grid = grid.parentElement;
+        if (!grid || grid.children.length < 8) continue;
+        const cards = Array.from(grid.children);
+        const fin = cards.find(c => c.contains(money));
+        const isl = cards.find(c => c.contains(mosque));
+        if (!fin || !isl || fin === isl) continue;
+        if (cards.indexOf(isl) > cards.indexOf(fin)) grid.insertBefore(isl, fin);
+        return;
+      }
+    }
+  }
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; moveCard(); });
+  }
+  function start() {
+    schedule();
+    // меню может перерисоваться, например при смене языка
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
 })();
