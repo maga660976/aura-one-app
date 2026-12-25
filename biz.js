@@ -7,8 +7,7 @@ window.renderBiz = function (lang) {
       phIdea: "Describe your business idea or niche (e.g. coffee shop in Cairo)...",
       phAd: "Describe product/service to sell...",
       phName: "Describe your brand or shop...",
-      btnGen: "Generate", spend: "Ad Budget ($)", rev: "Revenue from Ads ($)", btnRoi: "Calculate ROI",
-      mic: "🎤 Speak", clr: "🗑 Clear"
+      btnGen: "Generate", spend: "Ad Budget ($)", rev: "Revenue from Ads ($)", btnRoi: "Calculate ROI"
     },
     ru: {
       t: "💼 Бизнес и Маркетинг (4 инструмента)",
@@ -16,8 +15,7 @@ window.renderBiz = function (lang) {
       phIdea: "Опишите идею бизнеса (например: кофейня или онлайн-магазин)...",
       phAd: "Какой товар или услугу нужно продать?",
       phName: "Опишите суть вашего бренда или магазина...",
-      btnGen: "Сгенерировать", spend: "Бюджет на рекламу", rev: "Выручка с рекламы", btnRoi: "Рассчитать окупаемость",
-      mic: "🎤 Сказать голосом", clr: "🗑 Очистить"
+      btnGen: "Сгенерировать", spend: "Бюджет на рекламу", rev: "Выручка с рекламы", btnRoi: "Рассчитать окупаемость"
     },
     ar: {
       t: "💼 الأعمال والتسويق (4 أدوات)",
@@ -25,24 +23,65 @@ window.renderBiz = function (lang) {
       phIdea: "صف فكرة مشروعك (مثلاً: مقهى أو متجر إلكتروني)...",
       phAd: "ما المنتج أو الخدمة التي تريد تسويقها؟",
       phName: "صف نشاطك التجاري لاقتراح أسماء...",
-      btnGen: "إنشاء", spend: "ميزانية الإعلان", rev: "إيرادات الإعلان", btnRoi: "احسب العائد",
-      mic: "🎤 تحدث", clr: "🗑 مسح"
+      btnGen: "إنشاء", spend: "ميزانية الإعلان", rev: "إيرادات الإعلان", btnRoi: "احسب العائد"
     }
   }[curLng];
 
-  const btnCss = "flex:1;cursor:pointer;font-weight:700;";
-  const micBtn = (id) => `<div style="display:flex;gap:8px;"><button type="button" class="inp" data-label="${L.mic}" style="${btnCss}border-color:#38bdf8;" onclick="bizMic('${id}', this)">${L.mic}</button><button type="button" class="inp" style="${btnCss}border-color:#ef4444;" onclick="bizClear('${id}')">${L.clr}</button></div>`;
-  const txt = (n, ph) => `<textarea id="bz-${n}" class="inp" rows="3" placeholder="${ph}"></textarea>${micBtn("bz-" + n)}<button type="button" class="cbtn" onclick="runBizAI(${n})">${L.btnGen}</button>`;
-  const numInp = (id, ph) => `<input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}">${micBtn(id)}`;
-  const opts = L.m.map((n, i) => `<option value="${i + 1}">${n}</option>`).join("");
+  window.bizL = L;
+  window.bizLng = curLng;
+  window.bizClose(); // если экран был открыт (например, при смене языка)
+
+  const icons = ["💼", "📢", "📢", "🏷️"];
+  const cards = L.m.map((n, i) => `<button type="button" onclick="bizOpen(${i + 1})" style="background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px 8px;color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer;"><div style="font-size:30px;margin-bottom:8px;">${icons[i]}</div>${n.replace(/^\d+\.\s*/, "")}</button>`).join("");
 
   return `<h2 style="margin-bottom:12px;font-size:19px;">${L.t}</h2>
-    <select class="inp" style="border-color:#38bdf8;font-weight:700;" onchange="swTab('bzt-',4,this.value,'bz-res')">${opts}</select>
-    <div id="bzt-1">${txt(1, L.phIdea)}</div>
-    <div id="bzt-2" style="display:none">${txt(2, L.phAd)}</div>
-    <div id="bzt-3" style="display:none">${numInp("bz-s", L.spend)}${numInp("bz-r", L.rev)}<button type="button" class="cbtn" onclick="runBizRoi()">${L.btnRoi}</button></div>
-    <div id="bzt-4" style="display:none">${txt(4, L.phName)}</div>
-    <div id="bz-res" class="resbox"></div>`;
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>`;
+};
+
+window.bizDraft = window.bizDraft || {};
+
+window.bizOpen = function (mode) {
+  const L = window.bizL;
+  window.bizClose();
+
+  const round = "width:48px;height:48px;border-radius:50%;border:0;background:#38bdf8;font-size:22px;cursor:pointer;";
+  // маленький красный крестик над микрофоном
+  const tools = (id) => `<div style="position:absolute;bottom:10px;inset-inline-end:10px;display:flex;flex-direction:column;align-items:center;gap:8px;">
+    <button type="button" aria-label="✕" onclick="bizClear('${id}')" style="width:30px;height:30px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:15px;cursor:pointer;">✕</button>
+    <button type="button" aria-label="🎤" data-label="🎤" onclick="bizMic('${id}', this)" style="${round}">🎤</button></div>`;
+  const field = "width:100%;box-sizing:border-box;margin:0;font-size:18px;";
+  const num = (id, ph) => `<div style="position:relative;margin-bottom:12px;flex-shrink:0;"><input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}" style="${field}height:104px;padding-inline-end:70px;">${tools(id)}</div>`;
+
+  const body = mode === 3
+    ? `<div style="flex:1;min-height:0;overflow-y:auto;">${num("bz-s", L.spend)}${num("bz-r", L.rev)}<div id="bz-res" class="resbox"></div></div>`
+    : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><textarea id="bz-${mode}" class="inp" placeholder="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;padding-bottom:110px;"></textarea>${tools("bz-" + mode)}</div>
+       <div id="bz-res" class="resbox" style="max-height:45%;overflow-y:auto;flex-shrink:0;"></div>`;
+
+  const win = document.createElement("div");
+  win.id = "bz-win";
+  win.dir = window.bizLng === "ar" ? "rtl" : "ltr";
+  win.style.cssText = "position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:9999;background:#0f172a;color:#fff;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));";
+  win.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
+      <button type="button" onclick="bizClose()" aria-label="Back" style="background:#1e293b;border:1px solid #334155;border-radius:10px;color:#fff;font-size:20px;padding:6px 14px;cursor:pointer;">${window.bizLng === "ar" ? "→" : "←"}</button>
+      <b style="font-size:16px;">${L.m[mode - 1].replace(/^\d+\.\s*/, "")}</b></div>
+    ${body}
+    <button type="button" class="cbtn" style="margin:0;flex-shrink:0;" onclick="${mode === 3 ? "runBizRoi()" : `runBizAI(${mode})`}">${mode === 3 ? L.btnRoi : L.btnGen}</button>`;
+  document.body.appendChild(win);
+  document.body.style.overflow = "hidden";
+
+  win.querySelectorAll("textarea, input").forEach((f) => { f.value = window.bizDraft[f.id] || ""; });
+};
+
+window.bizClose = function () {
+  if (window.bizRec) {
+    window.bizRec.rec.abort();
+    window.bizRec = null;
+  }
+  const win = document.getElementById("bz-win");
+  if (!win) return;
+  win.querySelectorAll("textarea, input").forEach((f) => { window.bizDraft[f.id] = f.value; });
+  win.remove();
+  document.body.style.overflow = "";
 };
 
 window.bizClear = function (id) {
@@ -63,9 +102,9 @@ window.bizClear = function (id) {
 window.bizMic = function (id, btn) {
   const curLng = (window.lang === "ru" || window.lang === "ar" || window.lang === "en") ? window.lang : "en";
   const M = {
-    en: { on: "⏹ Listening... tap to stop", no: "Voice input is not supported in this browser. Please type.", deny: "Allow microphone access in browser settings.", err: "Didn't catch that. Try again.", num: "No number heard. Say digits, e.g. 500." },
-    ru: { on: "⏹ Слушаю... нажмите, чтобы остановить", no: "Этот браузер не поддерживает голосовой ввод. Напишите текстом.", deny: "Разрешите доступ к микрофону в настройках браузера.", err: "Не расслышал. Попробуйте ещё раз.", num: "Число не распознано. Назовите, например: 500." },
-    ar: { on: "⏹ أستمع... اضغط للإيقاف", no: "هذا المتصفح لا يدعم الإدخال الصوتي. يرجى الكتابة.", deny: "اسمح بالوصول إلى الميكروفون من إعدادات المتصفح.", err: "لم أسمع جيداً. حاول مرة أخرى.", num: "لم يتم التعرف على رقم. قل مثلاً: 500." }
+    en: { no: "Voice input is not supported in this browser. Please type.", deny: "Allow microphone access in browser settings.", err: "Didn't catch that. Try again.", num: "No number heard. Say digits, e.g. 500." },
+    ru: { no: "Этот браузер не поддерживает голосовой ввод. Напишите текстом.", deny: "Разрешите доступ к микрофону в настройках браузера.", err: "Не расслышал. Попробуйте ещё раз.", num: "Число не распознано. Назовите, например: 500." },
+    ar: { no: "هذا المتصفح لا يدعم الإدخال الصوتي. يرجى الكتابة.", deny: "اسمح بالوصول إلى الميكروفون من إعدادات المتصفح.", err: "لم أسمع جيداً. حاول مرة أخرى.", num: "لم يتم التعرف على رقم. قل مثلاً: 500." }
   }[curLng];
 
   // повторное нажатие на любой микрофон останавливает запись
@@ -107,7 +146,7 @@ window.bizMic = function (id, btn) {
   try {
     rec.start();
     window.bizRec = { rec, btn };
-    btn.textContent = M.on;
+    btn.textContent = "⏹";
   } catch (e) {
     alert(M.err);
   }
