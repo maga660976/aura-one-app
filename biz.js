@@ -8,7 +8,7 @@ window.renderBiz = function (lang) {
       phAd: "Describe product/service to sell...",
       phName: "Describe your brand or shop...",
       btnGen: "Generate", spend: "Ad Budget ($)", rev: "Revenue from Ads ($)", btnRoi: "Calculate ROI",
-      mic: "🎤 Speak"
+      mic: "🎤 Speak", clr: "🗑 Clear"
     },
     ru: {
       t: "💼 Бизнес и Маркетинг (4 инструмента)",
@@ -17,7 +17,7 @@ window.renderBiz = function (lang) {
       phAd: "Какой товар или услугу нужно продать?",
       phName: "Опишите суть вашего бренда или магазина...",
       btnGen: "Сгенерировать", spend: "Бюджет на рекламу", rev: "Выручка с рекламы", btnRoi: "Рассчитать окупаемость",
-      mic: "🎤 Сказать голосом"
+      mic: "🎤 Сказать голосом", clr: "🗑 Очистить"
     },
     ar: {
       t: "💼 الأعمال والتسويق (4 أدوات)",
@@ -26,11 +26,12 @@ window.renderBiz = function (lang) {
       phAd: "ما المنتج أو الخدمة التي تريد تسويقها؟",
       phName: "صف نشاطك التجاري لاقتراح أسماء...",
       btnGen: "إنشاء", spend: "ميزانية الإعلان", rev: "إيرادات الإعلان", btnRoi: "احسب العائد",
-      mic: "🎤 تحدث"
+      mic: "🎤 تحدث", clr: "🗑 مسح"
     }
   }[curLng];
 
-  const micBtn = (id) => `<button type="button" class="inp" data-label="${L.mic}" style="cursor:pointer;font-weight:700;border-color:#38bdf8;" onclick="bizMic('${id}', this)">${L.mic}</button>`;
+  const btnCss = "flex:1;cursor:pointer;font-weight:700;";
+  const micBtn = (id) => `<div style="display:flex;gap:8px;"><button type="button" class="inp" data-label="${L.mic}" style="${btnCss}border-color:#38bdf8;" onclick="bizMic('${id}', this)">${L.mic}</button><button type="button" class="inp" style="${btnCss}border-color:#ef4444;" onclick="bizClear('${id}')">${L.clr}</button></div>`;
   const txt = (n, ph) => `<textarea id="bz-${n}" class="inp" rows="3" placeholder="${ph}"></textarea>${micBtn("bz-" + n)}<button type="button" class="cbtn" onclick="runBizAI(${n})">${L.btnGen}</button>`;
   const numInp = (id, ph) => `<input id="${id}" class="inp" type="number" inputmode="decimal" placeholder="${ph}">${micBtn(id)}`;
   const opts = L.m.map((n, i) => `<option value="${i + 1}">${n}</option>`).join("");
@@ -42,6 +43,21 @@ window.renderBiz = function (lang) {
     <div id="bzt-3" style="display:none">${numInp("bz-s", L.spend)}${numInp("bz-r", L.rev)}<button type="button" class="cbtn" onclick="runBizRoi()">${L.btnRoi}</button></div>
     <div id="bzt-4" style="display:none">${txt(4, L.phName)}</div>
     <div id="bz-res" class="resbox"></div>`;
+};
+
+window.bizClear = function (id) {
+  // сначала отменяем запись, чтобы распознанный текст не вернулся в поле
+  if (window.bizRec) {
+    window.bizRec.rec.abort();
+    window.bizRec = null;
+  }
+  const field = document.getElementById(id);
+  if (field) field.value = "";
+  const out = document.getElementById("bz-res");
+  if (out) {
+    out.textContent = "";
+    out.style.display = "none";
+  }
 };
 
 window.bizMic = function (id, btn) {
