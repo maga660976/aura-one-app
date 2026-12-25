@@ -54,6 +54,10 @@
     #fin-base-cur { width:auto !important; min-width:108px !important; flex:0 0 auto !important; padding:10px 8px !important; font-size:18px !important; }
     #fin-rate-search { width:100% !important; min-width:0 !important; flex:1 1 auto !important; padding:10px !important; font-size:17px !important; }
     #fin-rate-search::placeholder { font-size:15.5px !important; }
+    #mod-box button[onclick="refreshAllRates()"] { font-size:15px !important; padding:8px 10px !important; flex:0 0 auto; }
+    #mod-box div:has(> #fin-rate-search) { flex-wrap:wrap; }
+    #mod-box #fin-rate-search { flex:1 1 100% !important; }
+    #mod-box .edu-tabs button { font-size:13px !important; padding:10px 2px !important; }
   </style>
 </head>
 <body>
@@ -130,11 +134,262 @@
   <script src="edu.js?v=17"></script>
   <script src="food.js?v=23"></script>
   <script src="auto.js?v=17"></script>
-  <script src="eid_cards.js?v=19"></script>
+  <script src="eid_cards.js?v=20"></script>
   <script src="mushaf.js?v=786"></script>
   <script src="islamic_extra.js?v=19"></script>
   <script src="qibla.js?v=34"></script>
+  <script src="islam_plus.js?v=1"></script>
   <script src="club.js?v=34"></script>
   <script src="app.js?v=66"></script>
-</body>
-</html>
+  <script>
+/* AURA ONE — микрофон во всех текстовых полях */
+(function () {
+  "use strict";
+
+  const FIELDS = "textarea, input:not([type]), input[type='text'], input[type='search'], input[type='number']:not(#ms-pg-in)";
+  const MSG = {
+    ru: { say: "Голосовой ввод", no: "Здесь голосовой ввод недоступен. Нажмите на микрофон на клавиатуре телефона.", deny: "Разрешите приложению доступ к микрофону.", err: "Не расслышал. Попробуйте ещё раз." },
+    en: { say: "Voice input", no: "Voice input is unavailable here. Use the microphone on your keyboard.", deny: "Allow microphone access.", err: "Didn't catch that. Try again." },
+    ar: { say: "الإدخال الصوتي", no: "الإدخال الصوتي غير متاح هنا. استخدم ميكروفون لوحة المفاتيح.", deny: "اسمح بالوصول إلى الميكروفون.", err: "لم أسمع جيداً. حاول مرة أخرى." }
+  };
+  let active = null;
+
+  function lang() {
+    const l = String(window.lang || document.documentElement.lang || "ru").slice(0, 2);
+    return MSG[l] ? l : "ru";
+  }
+
+  function toast(text) {
+    const t = document.createElement("div");
+    t.textContent = text;
+    t.style.cssText = "position:fixed;left:12px;right:12px;bottom:24px;z-index:10000;background:#7f1d1d;color:#fff;padding:12px;border-radius:12px;font-size:16px;text-align:center;";
+    (document.fullscreenElement || document.body).appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+
+  function listen(field, btn) {
+    if (active) {
+      const same = active.btn === btn;
+      active.rec.stop();
+      if (same) return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast(MSG[lang()].no); field.focus(); return; }
+
+    const rec = new SR();
+    rec.lang = { ru: "ru-RU", en: "en-US", ar: "ar-SA" }[lang()];
+    rec.interimResults = true;
+    rec.continuous = false;
+    // сказанное добавляется к уже набранному
+    const before = field.value ? field.value.replace(/\s*$/, " ") : "";
+
+    const done = () => {
+      btn.textContent = "🎤";
+      btn.style.background = "#334155";
+      if (active && active.rec === rec) active = null;
+    };
+    rec.onresult = e => {
+      if (!field.isConnected) { rec.abort(); return; }
+      const said = Array.from(e.results).map(r => r[0].transcript).join("");
+      if (field.type === "number") {
+        // в числовое поле попадает только число из сказанного
+        const n = said.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/(\d)\s+(?=\d{3}(\D|$))/g, "$1").replace(",", ".").match(/\d+(\.\d+)?/);
+        if (!n) return;
+        field.value = n[0];
+      } else field.value = before + said;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    rec.onerror = e => {
+      if (e.error === "not-allowed") toast(MSG[lang()].deny);
+      else if (e.error === "service-not-allowed" || e.error === "network") toast(MSG[lang()].no);
+      else if (e.error !== "aborted") toast(MSG[lang()].err);
+    };
+    rec.onend = done;
+    try {
+      rec.start();
+      active = { rec: rec, btn: btn };
+      btn.textContent = "⏹";
+      btn.style.background = "#dc2626";
+    } catch (_) {
+      done();
+      toast(MSG[lang()].no);
+    }
+  }
+
+  function addMic(field) {
+    if (field.dataset.mic || field.readOnly || !field.parentNode) return;
+    field.dataset.mic = "1";
+    const style = getComputedStyle(field);
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:relative;width:100%;min-width:0;";
+    wrap.style.flex = style.flex;
+    wrap.style.marginBottom = style.marginBottom;
+    if (field.id === "fin-rate-search") {
+      wrap.style.flex = "1 1 100%";
+      field.parentNode.style.flexWrap = "wrap";
+    }
+    field.parentNode.insertBefore(wrap, field);
+    wrap.appendChild(field);
+    field.style.marginBottom = "0";
+    field.style.width = "100%";
+    field.style.display = "block";
+    field.style.setProperty("padding-inline-end", "54px", "important");
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "🎤";
+    btn.setAttribute("aria-label", MSG[lang()].say);
+    btn.style.cssText = "position:absolute;inset-inline-end:5px;width:44px;height:44px;border:none;border-radius:50%;background:#334155;color:#fff;cursor:pointer;z-index:2;" +
+      (field.tagName === "TEXTAREA" ? "bottom:6px;" : "top:50%;transform:translateY(-50%);");
+    btn.onclick = () => listen(field, btn);
+    wrap.appendChild(btn);
+  }
+
+  let queued = false;
+  function scan() {
+    queued = false;
+    document.querySelectorAll(FIELDS).forEach(addMic);
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(scan);
+  }
+  function start() {
+    schedule();
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && active) active.rec.abort(); });
+})();
+  </script>
+  <script>
+/* AURA ONE — исправления разделов */
+(function () {
+  "use strict";
+  const lang = () => ["ru", "en", "ar"].indexOf(window.lang) !== -1 ? window.lang : "ru";
+  const pick = (ru, en, ar) => ({ ru: ru, en: en, ar: ar }[lang()]);
+  const byId = id => document.getElementById(id);
+  function show(id, text) { const el = byId(id); if (el) { el.style.display = "block"; el.textContent = text; } }
+
+  // Время намаза: метод расчёта выбирается по месту, а не всегда мекканский
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (url, opts) {
+    if (typeof url === "string" && url.indexOf("api.aladhan.com/v1/timings") !== -1) url = url.replace("&method=4", "");
+    return realFetch(url, opts);
+  };
+
+  // Математика: принимает × ÷ − и «х», а ошибка больше не пишет про интернет
+  const solve = window.eduSolveMath;
+  if (solve) window.eduSolveMath = function () {
+    const inp = byId("edu-math-input");
+    if (!inp) return;
+    inp.value = inp.value.replace(/[×·]|(?<=[\d)%]\s*)[xXхХ](?=\s*[\d(])/g, "*").replace(/[÷:]/g, "/").replace(/[−–—]/g, "-").replace(/=\s*$/, "");
+    solve();
+    const out = byId("edu-math-result");
+    const word = pick("Результат", "Result", "النتيجة");
+    if (inp.value.trim() && out && out.textContent.indexOf(word) !== 0 && out.textContent.indexOf("Result") !== 0)
+      show("edu-math-result", pick("Проверьте пример: нужны цифры, знаки + − × ÷ и скобки.", "Check the expression.", "تحقق من العملية."));
+  };
+  // на цифровой клавиатуре нет знаков и скобок
+  new MutationObserver(() => { const m = byId("edu-math-input"); if (m && m.inputMode !== "text") m.inputMode = "text"; })
+    .observe(document.body, { childList: true, subtree: true });
+
+  // Разговорник: кнопка «Следующая фраза» меняет и саму фразу
+  const next = window.nextEduWord;
+  if (next) window.nextEduWord = function () { next(); if (window.eduShowPhrase) window.eduShowPhrase(); };
+
+  // Перевод в «Учёбе»: длинный текст и одинаковые языки больше не дают служебную ошибку вместо перевода
+  window.eduTranslate = async function () {
+    const text = ((byId("edu-translate-text") || {}).value || "").trim();
+    if (!byId("edu-translate-result")) return;
+    if (!text) return show("edu-translate-result", pick("Сначала введите текст.", "Please enter some text first.", "اكتب النص أولاً."));
+    const from = byId("edu-from").value, to = byId("edu-to").value;
+    if (from === to) return show("edu-translate-result", text);
+    show("edu-translate-result", "⏳...");
+    try {
+      let out = "";
+      for (const part of text.match(/[\s\S]{1,1500}(\s|$)|[\s\S]{1,1500}/g)) {
+        const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + from + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(part));
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        out += (await r.json())[0].map(x => x[0]).join("");
+      }
+      show("edu-translate-result", out);
+    } catch (_) {
+      show("edu-translate-result", pick("Ошибка перевода. Проверьте интернет.", "Translation error.", "خطأ في الترجمة."));
+    }
+  };
+
+  // Финансы: при пустых или неверных полях появляется подсказка вместо тишины
+  const fin = window.runFin;
+  if (fin) window.runFin = async function (id) {
+    const out = byId("fin-res");
+    if (out) { out.style.display = "none"; out.textContent = ""; }
+    await fin(id);
+    if (out && out.style.display === "none")
+      show("fin-res", id === 7
+        ? pick("Заполните все поля. Цена продажи должна быть больше себестоимости.", "Fill all fields. Price must exceed cost.", "املأ الحقول. يجب أن يكون السعر أكبر من التكلفة.")
+        : pick("Заполните поля числами больше нуля.", "Fill the fields with numbers above zero.", "املأ الحقول بأرقام أكبر من صفر."));
+  };
+})();
+  </script>
+  <script>
+/* AURA ONE — исправления раздела «Еда» */
+(function () {
+  "use strict";
+  // значки вместо пустых ромбиков на плитках «Состав и халяль» и «Рацион»
+  function icons() {
+    const box = document.getElementById("mod-box");
+    if (!box) return;
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue.trim() !== "🔹") continue;
+      const text = node.parentElement.parentElement.textContent;
+      if (/халяль|Halal|الحلال/i.test(text)) node.nodeValue = "🔍";
+      else if (/Рацион|Meal|وجبات/i.test(text)) node.nodeValue = "🥗";
+    }
+  }
+  new MutationObserver(icons).observe(document.body, { childList: true, subtree: true });
+  // норма воды: при неподходящем весе появляется подсказка
+  const swap = window.runFoodSwap;
+  if (swap) window.runFoodSwap = function () {
+    swap();
+    const wt = document.getElementById("fd-wt"), out = document.getElementById("food-res");
+    const v = wt ? parseFloat(wt.value) : NaN;
+    if (!out || !wt.value || (v >= 20 && v <= 400)) return;
+    const lng = window.lang === "en" || window.lang === "ar" ? window.lang : "ru";
+    const note = document.createElement("div");
+    note.textContent = { ru: "Для расчёта воды введите вес от 20 до 400 кг.", en: "Enter a weight from 20 to 400 kg.", ar: "أدخل وزناً بين 20 و400 كجم." }[lng];
+    note.style.color = "#f59e0b";
+    out.appendChild(note);
+  };
+})();
+  </script>
+  <script>
+/* AURA ONE — исправления клуба */
+(function () {
+  "use strict";
+  const lang = () => window.lang === "en" || window.lang === "ar" ? window.lang : "ru";
+  const read = () => { try { const a = JSON.parse(localStorage.getItem("aura_club") || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+  // фильтр ищет грубые слова с начала слова: «употребляю», «учеба», «рублями» больше не блокируются
+  const banned = /(https?:|www\.|\.ru\b|\.com\b|t\.me|@|\bsex\b|porn|nude|escort|хуй|хуе|пизд|(^|[^а-яё])(бля($|[^а-яё])|бляд|сука($|[^а-яё])|суки($|[^а-яё])|сучк|[её]ба[тлнш]|шлюх|секс|порно|интим)|جنس[يى]|سكس|[اإ]باحي)/i;
+
+  // пометка у двух примеров, чтобы их не принимали за настоящих людей
+  const feed = window.renderClubFeed;
+  if (feed) window.renderClubFeed = function () {
+    feed();
+    const box = document.getElementById("cl-feed");
+    if (!box) return;
+    Array.from(box.children).slice(-2).forEach(card => {
+      const tag = document.createElement("div");
+      tag.textContent = { ru: "Пример анкеты (не настоящий человек)", en: "Sample profile (not a real person)", ar: "مثال (ليس شخصاً حقيقياً)" }[lang()];
+      tag.style.cssText = "font-size:13px;color:#f59e0b;margin-bottom:4px;";
+      card.prepend(tag);
+    });
+  };
+
+  window.submitClub = function (okMsg, badMsg, ageMsg, fillMsg, dupMsg) {
+    const el = ["name", "age", "city", "goal", "bio", "res"].map(k => document.getElementById("cl-" + k));
+    
