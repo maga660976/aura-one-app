@@ -553,3 +553,63 @@ window.renderAI = function (lang, targetBox) {
   if (document.readyState === "complete") install();
   else window.addEventListener("load", install, { once: true });
 })();
+// ---- 6. ИИ-Студия: каждая плитка открывает экран на весь телефон ----
+(function () {
+  function open(tile) {
+    const grid = tile.parentElement;
+    const ta = grid.nextElementSibling;
+    const row = ta && ta.nextElementSibling;
+    const out = row && row.nextElementSibling;
+    // только ИИ-Студия: плитки, поле, кнопки, ответ
+    if (!ta || ta.tagName !== "TEXTAREA" || !out || row.children.length !== 2) return;
+
+    const mic = row.children[0], go = row.children[1];
+    const saved = [ta, mic, go, out].map((el) => [el, el.style.cssText]);
+
+    const win = document.createElement("div");
+    win.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:9998;background:#0f172a;color:#fff;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));";
+
+    const head = document.createElement("div");
+    head.style.cssText = "display:flex;align-items:center;gap:12px;";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.textContent = "←";
+    back.style.cssText = "background:#1e293b;border:1px solid #334155;border-radius:10px;color:#fff;font-size:20px;padding:6px 14px;";
+    const title = document.createElement("b");
+    title.textContent = (tile.querySelector(".tt") || tile).textContent;
+    head.append(back, title);
+
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;align-items:center;gap:10px;flex-shrink:0;";
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.textContent = "✕";
+    clear.style.cssText = "width:34px;height:34px;flex-shrink:0;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:16px;";
+    clear.onclick = () => {
+      ta.value = "";
+      out.textContent = "";
+      out.style.display = "none";
+    };
+
+    ta.style.cssText += ";flex:1;min-height:20%;width:100%;margin:0;resize:none;box-sizing:border-box;font-size:18px;";
+    out.style.cssText += ";max-height:60%;overflow-y:auto;flex-shrink:0;margin:0;";
+    mic.style.cssText += ";width:48px;height:48px;flex-shrink:0;border-radius:50%;padding:0;margin:0;";
+    go.style.cssText += ";flex:1;width:auto;margin:0;";
+
+    bar.append(clear, mic, go);
+    win.append(head, ta, out, bar);
+    document.body.appendChild(win);
+
+    back.onclick = () => {
+      saved.forEach(([el, css]) => { const shown = el.style.display; el.style.cssText = css; if (el === out) el.style.display = shown; });
+      row.append(mic, go);
+      grid.after(ta, row, out);
+      win.remove();
+    };
+  }
+
+  document.addEventListener("click", (e) => {
+    const tile = e.target.closest && e.target.closest(".aura-tile");
+    if (tile) open(tile);
+  });
+})();
