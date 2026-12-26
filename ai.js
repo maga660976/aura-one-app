@@ -436,19 +436,39 @@ window.renderAI = function (lang, targetBox) {
   let run = 0;
 
   const TEXT = {
-    ru: { prep: "Готовлю запрос...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Готово: ${n}.`, open: "💾 Открыть и сохранить", stop: "⏹ Остановить", fail: "Сервис картинок не ответил. Попробуйте позже.", gems: "Не хватает 💎." },
-    en: { prep: "Preparing...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Done: ${n}.`, open: "💾 Open and save", stop: "⏹ Stop", fail: "The image service did not respond. Try later.", gems: "Not enough 💎." },
-    ar: { prep: "جاري التحضير...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `تم: ${n}.`, open: "💾 فتح وحفظ", stop: "⏹ إيقاف", fail: "خدمة الصور لا تستجيب. حاول لاحقاً.", gems: "لا يوجد ما يكفي من 💎." }
+    ru: { prep: "Готовлю запрос...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Готово: ${n}.`, open: "🔍 Открыть", save: "💾 Сохранить", close: "✕ Закрыть", stop: "⏹ Остановить", fail: "Сервис картинок не ответил. Попробуйте позже.", gems: "Не хватает 💎." },
+    en: { prep: "Preparing...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Done: ${n}.`, open: "🔍 Open", save: "💾 Save", close: "✕ Close", stop: "⏹ Stop", fail: "The image service did not respond. Try later.", gems: "Not enough 💎." },
+    ar: { prep: "جاري التحضير...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `تم: ${n}.`, open: "🔍 فتح", save: "💾 حفظ", close: "✕ إغلاق", stop: "⏹ إيقاف", fail: "خدمة الصور لا تستجيب. حاول لاحقاً.", gems: "لا يوجد ما يكفي من 💎." }
   };
 
-  function load(url) {
-    return new Promise((ok, bad) => {
+  // картинка скачивается один раз и хранится в памяти: открываем и сохраняем именно её
+  async function load(url) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 90000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
       const img = new Image();
-      const timer = setTimeout(() => bad(new Error("timeout")), 90000);
-      img.onload = () => { clearTimeout(timer); ok(img); };
-      img.onerror = () => { clearTimeout(timer); bad(new Error("load")); };
-      img.src = url;
-    });
+      img.src = URL.createObjectURL(await r.blob());
+      return img;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function show(src, label) {
+    const win = document.createElement("div");
+    win.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:#000;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;";
+    const pic = new Image();
+    pic.src = src;
+    pic.style.cssText = "flex:1;min-height:0;width:100%;object-fit:contain;";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "cbtn";
+    close.textContent = label;
+    close.onclick = () => win.remove();
+    win.append(pic, close);
+    document.body.appendChild(win);
   }
 
   async function generate() {
@@ -460,7 +480,7 @@ window.renderAI = function (lang, targetBox) {
     const me = ++run;
 
     const digits = q.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-        const words = { один: 1, одну: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14, пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, двадцать: 20 };
+    const words = { один: 1, одну: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14, пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, двадцать: 20 };
     const found = digits.toLowerCase().split(/[^a-zа-яё0-9]+/)
       .map((w) => (/^\d+$/.test(w) ? Number(w) : words[w]))
       .find((n) => n >= 1);
@@ -502,12 +522,22 @@ window.renderAI = function (lang, targetBox) {
         // списываем 2 💎 только за загруженную картинку
         if (typeof spend === "function" && !spend(2)) { noGems = true; return; }
         img.style.cssText = "width:100%;border-radius:12px;margin-top:12px;";
-        const a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.textContent = T.open;
-        a.style.cssText = "display:block;padding:8px 0;color:#38bdf8;font-weight:700;";
-        list.append(img, a);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:8px;margin-top:8px;";
+        const view = document.createElement("button");
+        view.type = "button";
+        view.className = "cbtn";
+        view.textContent = T.open;
+        view.style.cssText = "flex:1;margin:0;";
+        view.onclick = () => show(img.src, T.close);
+        const save = document.createElement("a");
+        save.href = img.src;
+        save.download = "aura-" + Date.now() + "-" + (ready + 1) + ".jpg";
+        save.className = "cbtn";
+        save.textContent = T.save;
+        save.style.cssText = "flex:1;margin:0;text-align:center;text-decoration:none;box-sizing:border-box;background:#22c55e;";
+        row.append(view, save);
+        list.append(img, row);
         ready++;
       } catch (e) {}
       if (alive()) status.textContent = T.load(++done, count);
