@@ -190,43 +190,70 @@ window.AURA_GROQ_KEY = window.AURA_GROQ_KEY || "via-proxy";
 // ---- 3. Общая функция для запросов к ИИ ----
 window.auraChat = async function (messages, opts) {
   opts = opts || {};
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timeoutMs = opts.timeoutMs || 35000;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  let msgs = messages.slice(), full = "";
 
-  try {
-    const r = await fetch(window.AURA_AI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller ? controller.signal : undefined,
-      body: JSON.stringify({
-        model: opts.model || window.AURA_AI_MODEL,
-        temperature: opts.temperature != null ? opts.temperature : 0.3,
-        max_tokens: opts.max_tokens || 4096,
-        messages: messages
-      })
-    });
-    const data = await r.json().catch(() => null);
-    if (!r.ok || !data || !data.choices || !data.choices[0]) {
-      const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + r.status;
-      throw new Error(msg);
+  // если ответ не поместился, дописываем его сами (до 3 продолжений)
+  for (let part = 0; part < 4; part++) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), opts.timeoutMs || 45000) : null;
+    try {
+      const r = await fetch(window.AURA_AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          model: opts.model || window.AURA_AI_MODEL,
+          temperature: opts.temperature != null ? opts.temperature : 0.3,
+          max_tokens: opts.max_tokens || 4096,
+          messages: msgs
+        })
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok || !data || !data.choices || !data.choices[0]) {
+        throw new Error(data && data.error && data.error.message ? data.error.message : "HTTP " + r.status);
+      }
+      const choice = data.choices[0];
+      const text = (choice.message && choice.message.content) || "";
+      full += text;
+      if (choice.finish_reason !== "length" || !text) return full;
+      msgs = messages.concat([
+        { role: "assistant", content: full },
+        { role: "user", content: "Продолжи ровно с того места, где остановился, без повторов и вступлений. Заверши ответ кратко." }
+      ]);
+    } catch (e) {
+      if (!full) throw e;
+      break;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    const choice = data.choices[0];
-    let text = (choice.message && choice.message.content) || "";
-    if (text && choice.finish_reason === "length") {
-      text += "\n\n… (ответ обрезан по длине: напишите «продолжи» / type 'continue')";
-    }
-    return text;
-  } finally {
-    if (timer) clearTimeout(timer);
   }
+  return full + "\n\nЧтобы получить окончание, напишите «продолжи».";
 };
 
 const AURA_CHAT_SYS = {
   en: "You are a smart, knowledgeable assistant inside the AURA ONE app. Always answer in the user's language. Give a thorough, accurate and well-structured answer: start with a short conclusion, then explain in detail point by point, with examples, practical steps and important nuances. If the question is ambiguous, cover the main interpretations. Never invent facts: if you are not sure, say so openly. If a Wikipedia reference is provided, rely on it and add your own knowledge. For health, legal and financial topics, add a brief note that this does not replace a professional.",
-  ru: "Ты умный, эрудированный ассистент в приложении AURA ONE. Всегда отвечай на языке пользователя, грамотно и понятно. Давай исчерпывающий, точный и хорошо структурированный ответ: сначала краткий вывод, затем подробное объяснение по пунктам, с примерами, практическими шагами и важными нюансами. Если вопрос неоднозначен, разбери основные варианты. Не выдумывай факты: если не уверен, прямо скажи об этом. Если дана справка из Википедии, опирайся на неё и дополняй своими знаниями. По темам здоровья, права и финансов добавляй короткое напоминание, что это не заменяет консультацию специалиста.",
+  ru: "Ты умный, эрудированный ассистент в приложении AURA ONE. Всегда отвечай на языке пользователя, грамотно и понятно. Давай исчерпывающий, точный и хорошо структурированный ответ: сначала краткий вывод, затем подробное объяснение по пунктам, с примерами, практическими шагами и важными нюансами. Если вопрос неоднозначен, разбери основные варианты. Не выдумывай факты: если не уверен, прямо скажи об этом. Если дана справка из Википедии, опирайся на неё и дополняй своими знаниями. По темам здоровья, права и финансов добавляй короткое напоминание, что это не заменяет консультацию специалиста. Пиши простым текстом: без таблиц, звёздочек и решёток. Укладывайся примерно в 400 слов, если пользователь не просит подробнее.",
   ar: "أنت مساعد ذكي وواسع المعرفة داخل تطبيق AURA ONE. أجب دائماً بلغة المستخدم. قدّم إجابة شاملة ودقيقة ومنظمة: ابدأ بخلاصة موجزة، ثم اشرح بالتفصيل نقطة نقطة مع أمثلة وخطوات عملية وملاحظات مهمة. إذا كان السؤال غامضاً فاشرح الاحتمالات الرئيسية. لا تختلق معلومات، وإذا لم تكن متأكداً فقل ذلك صراحة. إذا وُجدت معلومة من ويكيبيديا فاعتمد عليها وأضف من معرفتك. في المواضيع الصحية والقانونية والمالية أضف تنبيهاً موجزاً بأنها لا تغني عن استشارة المختص."
 };
+
+// статья Википедии по теме вопроса; если не нашлась, ссылка на поиск
+async function wikiLink(q, lang) {
+  const site = "https://" + lang + ".wikipedia.org";
+  let topic = q.slice(0, 100);
+  try {
+    const t = await window.auraChat([
+      { role: "system", content: "Назови главную тему вопроса: название статьи Википедии из 1-4 слов на языке с кодом " + lang + ". Ответь только названием." },
+      { role: "user", content: q }
+    ], { temperature: 0, max_tokens: 500 });
+    if (t) topic = t.trim().slice(0, 100);
+  } catch (e) {}
+  try {
+    const r = await fetch(site + "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(topic));
+    const hit = (await r.json()).query.search[0];
+    if (hit) return { title: hit.title, url: site + "/wiki/" + encodeURIComponent(hit.title.replace(/ /g, "_")) };
+  } catch (e) {}
+  return { title: topic, url: site + "/w/index.php?search=" + encodeURIComponent(topic) };
+}
 
 let auraRenderSeq = 0;
 
@@ -341,16 +368,18 @@ window.renderAI = function (lang, targetBox) {
         history.push({ role: "user", content: q }, { role: "assistant", content: ans });
       }
       out.style.whiteSpace = "pre-wrap";
-      out.textContent = ans || L.emptyResp;
-      if (wiki && wiki.url) {
+      out.textContent = (ans || L.emptyResp).replace(/\*\*/g, "").replace(/^#+\s*/gm, "");
+      const found = (wiki && wiki.url) ? wiki : (mode === 1 ? await wikiLink(q, curLng) : null);
+      if (seq !== auraRenderSeq) return;
+      if (found) {
         const wrap = document.createElement("div");
         wrap.style.cssText = "margin-top:14px;padding-top:10px;border-top:1px solid #334155;";
         const link = document.createElement("a");
-        link.href = wiki.url;
+        link.href = found.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.style.cssText = "color:#38bdf8;font-weight:700;text-decoration:none;display:inline-block;";
-        link.textContent = L.wiki + " (" + wiki.title + ") ↗";
+        link.textContent = L.wiki + " (" + found.title + ") ↗";
         wrap.appendChild(link);
         out.appendChild(wrap);
       }
@@ -558,7 +587,7 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
 
   // Whisper распознаёт, затем ИИ исправляет и пишет названия на их языке
   async function toText(blob) {
-    const r = await fetch(API, { method: "POST", body: new Blob([blob], { type: "text/plain" }) });
+    const r = await fetch(window.AURA_AI_URL, { method: "POST", body: new Blob([blob], { type: "text/plain" }) });
     const raw = (await r.text()).trim();
     if (!r.ok || !raw) throw new Error(raw || "нет ответа");
     try {
@@ -621,6 +650,17 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
 
     mic.onclick = async () => {
       if (rec) { rec.stop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (window.auraNoWhisper && SR) {
+        const s = new SR();
+        s.lang = ar ? "ar-SA" : (window.lang === "en" ? "en-US" : "ru-RU");
+        s.onresult = (ev) => { ed.textContent = (ed.innerText.trim() + " " + ev.results[0][0].transcript).trim(); };
+        s.onend = () => { mic.textContent = "🎤"; };
+        s.onerror = () => alert("Не расслышал. Попробуйте ещё раз.");
+        mic.textContent = "👂";
+        s.start();
+        return;
+      }
       mic.disabled = true;
       let stream;
       try {
@@ -646,7 +686,12 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
           const text = await toText(new Blob(chunks));
           ed.textContent = (ed.innerText.trim() + " " + text).trim();
         } catch (e) {
-          alert("Не удалось распознать речь: " + e.message);
+          if (/4006|neurons/.test(e.message)) {
+            window.auraNoWhisper = true;
+            alert("Дневной лимит закончился. Нажмите 🎤 ещё раз: включится обычное распознавание.");
+          } else {
+            alert("Не удалось распознать речь: " + e.message);
+          }
         }
         mic.textContent = "🎤";
         mic.disabled = go.disabled = false;
