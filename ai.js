@@ -381,3 +381,52 @@ window.renderAI = function (lang, targetBox) {
 
   return "";
 };
+
+// ---- 4. Убирает значки микрофона, наложенные поверх полей ввода (во всём приложении) ----
+(function () {
+  const FIELDS = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], [contenteditable="true"]';
+
+  function clean() {
+    const fields = Array.from(document.querySelectorAll(FIELDS))
+      .map((f) => f.getBoundingClientRect())
+      .filter((r) => r.width && r.height);
+    if (!fields.length) return;
+
+    document.body.querySelectorAll("button, div, span, a, i, label").forEach((el) => {
+      const t = el.textContent.trim();
+      if (t.length > 3 || !/🎤|🎙/.test(t)) return;
+
+      // ищем «плавающий» контейнер значка: обычные кнопки под полем не трогаем
+      let box = el;
+      while (box && box !== document.body && box.textContent.trim() === t) {
+        const pos = getComputedStyle(box).position;
+        if (pos === "absolute" || pos === "fixed") break;
+        box = box.parentElement;
+      }
+      if (!box || box === document.body || box.textContent.trim() !== t) return;
+
+      const b = box.getBoundingClientRect();
+      if (!b.width) return;
+      const x = b.left + b.width / 2, y = b.top + b.height / 2;
+      if (fields.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) {
+        box.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; clean(); });
+  }
+
+  function start() {
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    document.addEventListener("focusin", schedule);
+    schedule();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+  else start();
+})();
