@@ -255,6 +255,50 @@ async function wikiLink(q, lang) {
   return { title: topic, url: site + "/w/index.php?search=" + encodeURIComponent(topic) };
 }
 
+// кнопка озвучки нижнего поля (ответа ИИ)
+function auraAddSpeak(out, lang) {
+  if (!window.speechSynthesis) return;
+  const name = { ru: ["🔊 Озвучить ответ", "⏹ Остановить"], en: ["🔊 Read answer", "⏹ Stop"], ar: ["🔊 استمع للإجابة", "⏹ إيقاف"] }[lang];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "cbtn";
+  btn.textContent = name[0];
+  btn.style.display = "none";
+  out.before(btn);
+  let playing = false;
+  const reset = () => { playing = false; btn.textContent = name[0]; };
+
+  // только сам ответ, без ссылки на Википедию
+  const answer = () => (out.firstChild && out.firstChild.nodeType === 3 ? out.firstChild.textContent.trim() : "");
+
+  new MutationObserver(() => {
+    if (playing) { speechSynthesis.cancel(); reset(); }
+    const t = answer();
+    btn.style.display = t.length > 60 ? "" : "none";
+  }).observe(out, { childList: true });
+
+  btn.onclick = () => {
+    speechSynthesis.cancel();
+    if (playing) { reset(); return; }
+    // арабские куски читаем арабским голосом; длинный текст делим на части
+    const parts = [];
+    (answer().match(/[\u0600-\u06FF][\u0600-\u06FF\s،؛؟]*|[^\u0600-\u06FF]+/g) || []).forEach((run) => {
+      (run.match(/[\s\S]{1,180}(?=\s|$)|[\s\S]{1,180}/g) || []).forEach((p) => {
+        if (/[a-zа-яё0-9\u0600-\u06FF]/i.test(p)) parts.push(p);
+      });
+    });
+    if (!parts.length) return;
+    playing = true;
+    btn.textContent = name[1];
+    parts.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = /[\u0600-\u06FF]/.test(p) ? "ar-SA" : (/[а-яё]/i.test(p) || lang === "ru" && !/[a-z]/i.test(p) ? "ru-RU" : "en-US");
+      if (i === parts.length - 1) u.onend = reset;
+      speechSynthesis.speak(u);
+    });
+  };
+}
+
 let auraRenderSeq = 0;
 
 window.renderAI = function (lang, targetBox) {
@@ -318,6 +362,7 @@ window.renderAI = function (lang, targetBox) {
   row.appendChild(goBtn);
   box.appendChild(row);
   box.appendChild(out);
+  auraAddSpeak(out, curLng);
 
   goBtn.onclick = async () => {
     const q = ta.value.trim();
