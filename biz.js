@@ -32,7 +32,7 @@ window.renderBiz = function (lang) {
   window.bizClose(); // если экран был открыт (например, при смене языка)
 
   const icons = ["💼", "📢", "📢", "🏷️"];
-  const cards = L.m.map((n, i) => `<button type="button" onclick="bizOpen(${i + 1})" style="background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px 8px;color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer;"><div style="font-size:30px;margin-bottom:8px;">${icons[i]}</div>${n.replace(/^\d+\.\s*/, "")}</button>`).join("");
+  const cards = L.m.map((n, i) => `<button type="button" onclick="bizOpen(${i + 1})" style="background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px 8px;color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;"><div style="font-size:30px;margin-bottom:8px;">${icons[i]}</div>${n.replace(/^\d+\.\s*/, "")}</button>`).join("");
 
   return `<h2 style="margin-bottom:12px;font-size:19px;">${L.t}</h2>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>`;
@@ -62,10 +62,17 @@ window.bizOpen = function (mode) {
     ${body}
     <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
       <button type="button" aria-label="✕" onclick="bizClear(window.bizActive)" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:16px;cursor:pointer;">✕</button>
-      <button type="button" aria-label="🎤" data-label="🎤" onclick="bizMic(window.bizActive, this)" style="width:52px;height:52px;flex-shrink:0;border-radius:50%;border:1px solid #334155;background:#1e293b;font-size:24px;cursor:pointer;">🎤</button>
+      <button type="button" data-own="1" aria-label="🎤" data-label="🎤" onclick="bizMic(window.bizActive, this)" style="width:52px;height:52px;flex-shrink:0;border-radius:50%;border:1px solid #334155;background:#1e293b;font-size:24px;cursor:pointer;">🎤</button>
       <button type="button" class="cbtn" style="margin:0;flex:1;width:auto;" onclick="${mode === 3 ? "runBizRoi()" : `runBizAI(${mode})`}">${mode === 3 ? L.btnRoi : L.btnGen}</button>
     </div>`;
   document.body.appendChild(win);
+  // другой скрипт приложения добавляет свой микрофон в поля: прячем всё, кроме нашего
+  const hideExtraMics = () => win.querySelectorAll("*:not([data-own])").forEach((el) => {
+    const t = el.textContent.trim();
+    if (t.includes("🎤") && t.length <= 3) el.style.setProperty("display", "none", "important");
+  });
+  new MutationObserver(hideExtraMics).observe(win, { childList: true, subtree: true });
+  hideExtraMics();
   document.body.style.overflow = "hidden";
 
   window.bizActive = mode === 3 ? "bz-s" : "bz-" + mode;
