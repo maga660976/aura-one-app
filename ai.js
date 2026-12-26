@@ -300,6 +300,32 @@ function auraAddSpeak(out, lang) {
   };
 }
 
+// настоящие сведения из Википедии по теме вопроса
+async function wikiFacts(q, lang) {
+  const site = "https://" + lang + ".wikipedia.org";
+  let topic = q.slice(0, 150);
+  try {
+    const t = await window.auraChat([
+      { role: "system", content: "Выдели из запроса только название того, о чём спрашивают, в начальной форме на языке с кодом " + lang + ". Убери повторы и слова вроде «расскажи», «село», исправь явные ошибки. Не меняй название на другое похожее. Ответь только названием." },
+      { role: "user", content: q }
+    ], { temperature: 0, max_tokens: 500 });
+    if (t) topic = t.trim().slice(0, 150);
+  } catch (e) {}
+  try {
+    const r = await fetch(site + "/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exlimit=3&format=json&origin=*&gsrsearch=" + encodeURIComponent(topic));
+    const pages = Object.values((await r.json()).query.pages).sort((a, b) => a.index - b.index).filter((p) => p.extract);
+    if (!pages.length) return null;
+    return {
+      title: pages[0].title,
+      url: site + "/wiki/" + encodeURIComponent(pages[0].title.replace(/ /g, "_")),
+      text: "Справка из Википедии (используй только то, что относится к вопросу):\n" +
+        pages.map((p) => p.title + ": " + p.extract.slice(0, 1200)).join("\n\n")
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
 let auraRenderSeq = 0;
 
 window.renderAI = function (lang, targetBox) {
@@ -407,7 +433,7 @@ window.renderAI = function (lang, targetBox) {
     out.style.display = "block";
     out.textContent = L.thinking;
 
-    const wiki = (mode === 1 && typeof window.fetchWikiFact === "function") ? await window.fetchWikiFact(q, curLng) : null;
+    const wiki = mode === 1 ? await wikiFacts(q, curLng) : null;
     const sysMap = {
       en: { 4: "Clean up this voice transcript:", 5: "Summarize in 5 points:", 6: "Write a sales ad:", 7: "Fix grammar:" },
       ru: { 4: "Оформи и исправь голосовой текст:", 5: "Сделай выжимку из 5 пунктов:", 6: "Напиши продающее объявление:", 7: "Исправь ошибки в тексте:" },
@@ -415,7 +441,10 @@ window.renderAI = function (lang, targetBox) {
     }[curLng];
 
     try {
-      const system = mode === 1 ? AURA_CHAT_SYS[curLng] : (sysMap[mode] || AURA_CHAT_SYS[curLng]);
+      let system = mode === 1 ? AURA_CHAT_SYS[curLng] : (sysMap[mode] || AURA_CHAT_SYS[curLng]);
+      if (mode === 1) {
+        system += " Строгое правило точности: сведения о конкретных местах, людях, книгах и цифры бери из справки Википедии, если она к ним относится. Если подходящей справки нет и ты не знаешь точно, так и скажи и попроси уточнить. Никогда не придумывай адреса, районы, даты и числа.";
+      }
       const messages = [{ role: "system", content: system }];
       if (mode === 1) history.slice(-8).forEach((m) => messages.push(m));
       messages.push({ role: "user", content: wiki ? (q + "\n\n" + wiki.text) : q });
