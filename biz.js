@@ -10,12 +10,12 @@ window.renderBiz = function (lang) {
       btnGen: "Generate", spend: "Ad Budget ($)", rev: "Revenue from Ads ($)", btnRoi: "Calculate ROI"
     },
     ru: {
-      t: "💼 Бизнес и Маркетинг (4 инструмента)",
-      m: ["1. ИИ Бизнес-план и запуск", "2. Продающие тексты и реклама", "3. Калькулятор окупаемости рекламы (ROI)", "4. Генератор названий и слоганов"],
+      t: "💼 Бизнес и маркетинг (4 инструмента)",
+      m: ["1. Бизнес-план и запуск с ИИ", "2. Продающие тексты и реклама", "3. Калькулятор окупаемости рекламы (ROI)", "4. Генератор названий и слоганов"],
       phIdea: "Опишите идею бизнеса (например: кофейня или онлайн-магазин)...",
       phAd: "Какой товар или услугу нужно продать?",
       phName: "Опишите суть вашего бренда или магазина...",
-      btnGen: "Сгенерировать", spend: "Бюджет на рекламу", rev: "Выручка с рекламы", btnRoi: "Рассчитать окупаемость"
+      btnGen: "Сгенерировать", spend: "Бюджет на рекламу", rev: "Выручка от рекламы", btnRoi: "Рассчитать окупаемость"
     },
     ar: {
       t: "💼 الأعمال والتسويق (4 أدوات)",
@@ -210,12 +210,16 @@ window.runBizAI = async function (mode) {
   try {
     if (typeof window.auraChat !== "function") throw new Error("No AI");
     const ans = await window.auraChat([
-      { role: "system", content: sys },
+      { role: "system", content: sys + " " + {
+        en: "Use flawless spelling, grammar and punctuation. Proofread before answering.",
+        ru: "Пиши грамотным, естественным русским языком, без орфографических, пунктуационных и стилистических ошибок. Не вставляй слова на других языках без необходимости. Перед ответом перепроверь текст.",
+        ar: "اكتب بلغة عربية فصحى سليمة خالية من الأخطاء الإملائية والنحوية، وراجع النص قبل الإرسال."
+      }[curLng] },
       { role: "user", content: q }
-    ], { temperature: 0.45, max_tokens: 1800 });
-    out.textContent = ans || { en: "Service busy, try again.", ru: "Сервер перегружен, нажмите ещё раз.", ar: "الخادم مشغول، حاول مرة أخرى." }[curLng];
+    ], { temperature: 0.3, max_tokens: 1800 });
+    out.textContent = ans || { en: "Service busy, try again.", ru: "Сервер перегружен. Нажмите ещё раз.", ar: "الخادم مشغول، حاول مرة أخرى." }[curLng];
   } catch (e) {
-    out.textContent = "Network error.";
+    out.textContent = { en: "Network error.", ru: "Ошибка сети.", ar: "خطأ في الشبكة." }[curLng];
   }
 };
 
