@@ -460,8 +460,11 @@ window.renderAI = function (lang, targetBox) {
     const me = ++run;
 
     const digits = q.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const m = digits.match(/(\d+)\s*(картин|фото|изображ|вариант|image|picture|photo|صور)/i);
-    const count = Math.min(MAX, Math.max(1, m ? +m[1] : 1));
+        const words = { один: 1, одну: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14, пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, двадцать: 20 };
+    const found = digits.toLowerCase().split(/[^a-zа-яё0-9]+/)
+      .map((w) => (/^\d+$/.test(w) ? Number(w) : words[w]))
+      .find((n) => n >= 1);
+    const count = Math.min(MAX, found || 1);
 
     out.style.display = "block";
     out.style.whiteSpace = "normal";
