@@ -49,18 +49,18 @@ window.bizOpen = function (mode) {
 
   const body = mode === 3
     ? `<div style="flex:1;min-height:0;overflow-y:auto;">${num("bz-s", L.spend)}${num("bz-r", L.rev)}<div id="bz-res" class="resbox"></div></div>`
-    : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><textarea id="bz-${mode}" class="inp" placeholder="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;"></textarea></div>
+    : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><style>#bz-win [data-ph]:empty::before{content:attr(data-ph);color:#94a3b8;}</style><div id="bz-${mode}" class="inp" contenteditable="true" role="textbox" aria-multiline="true" data-ph="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;overflow-y:auto;white-space:pre-wrap;text-align:start;"></div></div>
        <div id="bz-res" class="resbox" style="max-height:45%;overflow-y:auto;flex-shrink:0;"></div>`;
 
   const win = document.createElement("div");
   win.id = "bz-win";
   win.dir = window.bizLng === "ar" ? "rtl" : "ltr";
-  win.style.cssText = "position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:9999;background:#0f172a;color:#fff;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));";
+  win.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:#0f172a;color:#fff;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));";
   win.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
       <button type="button" onclick="bizClose()" aria-label="Back" style="background:#1e293b;border:1px solid #334155;border-radius:10px;color:#fff;font-size:20px;padding:6px 14px;cursor:pointer;">${window.bizLng === "ar" ? "→" : "←"}</button>
       <b style="font-size:16px;">${L.m[mode - 1].replace(/^\d+\.\s*/, "")}</b></div>
-    ${body}
-    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+    <div style="position:absolute;left:12px;right:12px;top:calc(68px + env(safe-area-inset-top,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;">${body}</div>
+    <div style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;">
       <button type="button" aria-label="✕" onclick="bizClear(window.bizActive)" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:16px;cursor:pointer;">✕</button>
       <button type="button" data-own="1" aria-label="🎤" data-label="🎤" onclick="bizMic(window.bizActive, this)" style="width:52px;height:52px;flex-shrink:0;border-radius:50%;border:1px solid #334155;background:#1e293b;font-size:24px;cursor:pointer;">🎤</button>
       <button type="button" class="cbtn" style="margin:0;flex:1;width:auto;" onclick="${mode === 3 ? "runBizRoi()" : `runBizAI(${mode})`}">${mode === 3 ? L.btnRoi : L.btnGen}</button>
@@ -76,7 +76,16 @@ window.bizOpen = function (mode) {
   document.body.style.overflow = "hidden";
 
   window.bizActive = mode === 3 ? "bz-s" : "bz-" + mode;
-  win.querySelectorAll("textarea, input").forEach((f) => {
+  // поле-блок ведёт себя как обычное: у него есть value
+  win.querySelectorAll("[contenteditable]").forEach((f) => {
+    Object.defineProperty(f, "value", { get: () => f.innerText, set: (v) => { f.textContent = v; } });
+    f.addEventListener("input", () => { if (!f.innerText.trim()) f.textContent = ""; });
+    f.addEventListener("paste", (e) => {
+      e.preventDefault();
+      document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+    });
+  });
+  win.querySelectorAll("[contenteditable], input").forEach((f) => {
     f.value = window.bizDraft[f.id] || "";
     f.addEventListener("focus", () => {
       window.bizActive = f.id;
@@ -96,7 +105,7 @@ window.bizClose = function () {
   }
   const win = document.getElementById("bz-win");
   if (!win) return;
-  win.querySelectorAll("textarea, input").forEach((f) => { window.bizDraft[f.id] = f.value; });
+  win.querySelectorAll("[contenteditable], input").forEach((f) => { window.bizDraft[f.id] = f.value; });
   win.remove();
   document.body.style.overflow = "";
 };
