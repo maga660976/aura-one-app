@@ -430,3 +430,93 @@ window.renderAI = function (lang, targetBox) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
+// ---- 5. Картинки все сразу через свой Worker aura-images ----
+(function () {
+  const API = "https://aura-images.maga660976.workers.dev/", MAX = 20;
+  let run = 0;
+
+  const TEXT = {
+    ru: { prep: "Готовлю запрос...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Готово: ${n}.`, open: "💾 Открыть и сохранить", stop: "⏹ Остановить", fail: "Сервис картинок не ответил. Попробуйте позже.", gems: "Не хватает 💎." },
+    en: { prep: "Preparing...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `Done: ${n}.`, open: "💾 Open and save", stop: "⏹ Stop", fail: "The image service did not respond. Try later.", gems: "Not enough 💎." },
+    ar: { prep: "جاري التحضير...", load: (k, n) => `⏳ ${k} / ${n}`, done: (n) => `تم: ${n}.`, open: "💾 فتح وحفظ", stop: "⏹ إيقاف", fail: "خدمة الصور لا تستجيب. حاول لاحقاً.", gems: "لا يوجد ما يكفي من 💎." }
+  };
+
+  function load(url) {
+    return new Promise((ok, bad) => {
+      const img = new Image();
+      const timer = setTimeout(() => bad(new Error("timeout")), 90000);
+      img.onload = () => { clearTimeout(timer); ok(img); };
+      img.onerror = () => { clearTimeout(timer); bad(new Error("load")); };
+      img.src = url;
+    });
+  }
+
+  async function generate() {
+    const input = document.getElementById("ai-p");
+    const out = document.getElementById("ai-res");
+    const q = input ? input.value.trim() : "";
+    if (!q || !out) return;
+    const T = TEXT[window.lang] || TEXT.ru;
+    const me = ++run;
+
+    const digits = q.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const m = digits.match(/(\d+)\s*(картин|фото|изображ|вариант|image|picture|photo|صور)/i);
+    const count = Math.min(MAX, Math.max(1, m ? +m[1] : 1));
+
+    out.style.display = "block";
+    out.style.whiteSpace = "normal";
+    out.innerHTML = "";
+    const status = document.createElement("div");
+    const stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "cbtn";
+    stop.textContent = T.stop;
+    const list = document.createElement("div");
+    out.append(status, stop, list);
+    const alive = () => me === run && status.isConnected;
+    stop.onclick = () => { run++; stop.remove(); status.textContent = ""; };
+
+    status.textContent = T.prep;
+    let prompt = q;
+    try {
+      const short = await window.auraChat([
+        { role: "system", content: "Turn the request into one short English image prompt describing only the scene. No counts, no commands. Reply with the prompt only." },
+        { role: "user", content: q }
+      ], { temperature: 0.4, max_tokens: 600 });
+      if (short) prompt = short.trim().slice(0, 300);
+    } catch (e) {}
+    if (!alive()) return;
+
+    let done = 0, ready = 0, noGems = false;
+    status.textContent = T.load(0, count);
+    const spend = typeof window.useAuraGems === "function" ? window.useAuraGems : window.takeGems;
+
+    await Promise.all(Array.from({ length: count }, async () => {
+      const url = API + "?prompt=" + encodeURIComponent(prompt) + "&seed=" + Math.floor(Math.random() * 1e9);
+      try {
+        const img = await load(url);
+        if (!alive() || noGems) return;
+        // списываем 2 💎 только за загруженную картинку
+        if (typeof spend === "function" && !spend(2)) { noGems = true; return; }
+        img.style.cssText = "width:100%;border-radius:12px;margin-top:12px;";
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.textContent = T.open;
+        a.style.cssText = "display:block;padding:8px 0;color:#38bdf8;font-weight:700;";
+        list.append(img, a);
+        ready++;
+      } catch (e) {}
+      if (alive()) status.textContent = T.load(++done, count);
+    }));
+
+    if (!alive()) return;
+    stop.remove();
+    status.textContent = noGems ? T.gems : ready ? T.done(ready) : T.fail;
+  }
+
+  // ставим после загрузки всех скриптов, чтобы заменить старый генератор
+  function install() { window.runAIImg = generate; }
+  if (document.readyState === "complete") install();
+  else window.addEventListener("load", install, { once: true });
+})();
