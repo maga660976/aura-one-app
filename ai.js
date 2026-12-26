@@ -264,6 +264,7 @@ function auraAddSpeak(out, lang) {
   btn.className = "cbtn";
   btn.textContent = name[0];
   btn.style.display = "none";
+  btn.style.marginTop = "10px";
   out.before(btn);
   let playing = false;
   const reset = () => { playing = false; btn.textContent = name[0]; };
@@ -364,6 +365,18 @@ window.renderAI = function (lang, targetBox) {
   box.appendChild(out);
   auraAddSpeak(out, curLng);
 
+  // переход в другой пункт: всё очищаем
+  let lastMode = sel.value;
+  sel.addEventListener("change", () => {
+    if (sel.value === lastMode) return;
+    lastMode = sel.value;
+    ta.value = "";
+    out.textContent = "";
+    out.style.display = "none";
+    history.length = 0;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  });
+
   goBtn.onclick = async () => {
     const q = ta.value.trim();
     const mode = parseInt(sel.value, 10);
@@ -408,14 +421,14 @@ window.renderAI = function (lang, targetBox) {
       messages.push({ role: "user", content: wiki ? (q + "\n\n" + wiki.text) : q });
 
       const ans = await window.auraChat(messages, { temperature: mode === 1 ? 0.3 : 0.2 });
-      if (seq !== auraRenderSeq) return;
+      if (seq !== auraRenderSeq || sel.value !== String(mode)) return;
       if (mode === 1 && ans) {
         history.push({ role: "user", content: q }, { role: "assistant", content: ans });
       }
       out.style.whiteSpace = "pre-wrap";
       out.textContent = (ans || L.emptyResp).replace(/\*\*/g, "").replace(/^#+\s*/gm, "");
       const found = (wiki && wiki.url) ? wiki : (mode === 1 ? await wikiLink(q, curLng) : null);
-      if (seq !== auraRenderSeq) return;
+      if (seq !== auraRenderSeq || sel.value !== String(mode)) return;
       if (found) {
         const wrap = document.createElement("div");
         wrap.style.cssText = "margin-top:14px;padding-top:10px;border-top:1px solid #334155;";
