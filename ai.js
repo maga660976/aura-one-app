@@ -613,3 +613,59 @@ window.renderAI = function (lang, targetBox) {
     if (tile) open(tile);
   });
 })();
+// ---- 7. Голос в ИИ-Студии: распознавание Whisper и арабские названия ----
+AURA_CHAT_SYS.ru += " Текст пользователя может быть записан с голоса с ошибками: пойми по смыслу, что он имел в виду. Арабские названия книг, имена и термины, записанные русскими буквами, пиши также по-арабски, например «Аль-Арабияту байна ядайк» — это العربية بين يديك. Если не уверен, какая книга или термин имеется в виду, переспроси.";
+
+(function () {
+  const API = "https://aura-images.maga660976.workers.dev/";
+  let rec = null;
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest && e.target.closest("button");
+    if (!btn) return;
+    const go = btn.nextElementSibling;
+    if (!go || !["Отправить", "Send", "إرسال"].includes(go.textContent)) return;
+    if (btn.textContent !== "🎤" && btn.textContent !== "⏹") return;
+    const ta = btn.parentElement.parentElement.querySelector(":scope > textarea");
+    if (!ta || !navigator.mediaDevices || !window.MediaRecorder) return;
+
+    // заменяем старое распознавание
+    e.stopPropagation();
+    if (rec) { rec.stop(); return; }
+    if (btn.disabled) return;
+
+    btn.disabled = true;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      btn.disabled = false;
+      alert("Разрешите доступ к микрофону.");
+      return;
+    }
+    const chunks = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (ev) => chunks.push(ev.data);
+    rec.onstop = async () => {
+      clearTimeout(limit);
+      stream.getTracks().forEach((t) => t.stop());
+      rec = null;
+      btn.textContent = "⏳";
+      btn.disabled = true;
+      try {
+        const r = await fetch(API, { method: "POST", body: new Blob(chunks, { type: "text/plain" }) });
+        const text = (await r.text()).trim();
+        if (!r.ok || !text) throw new Error(text);
+        ta.value = (ta.value ? ta.value.trim() + " " : "") + text;
+      } catch (err) {
+        alert("Не удалось распознать речь. Попробуйте ещё раз.");
+      }
+      btn.textContent = "🎤";
+      btn.disabled = false;
+    };
+    rec.start();
+    btn.textContent = "⏹";
+    btn.disabled = false;
+    const limit = setTimeout(() => { if (rec) rec.stop(); }, 60000);
+  }, true);
+})();
