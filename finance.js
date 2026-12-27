@@ -196,22 +196,22 @@
 
     const L = {
       en: {
-        t: "💰 Finance Suite (7 Tools)",
-        m: ["1. 🏦 Loan / Mortgage", "2. 📈 Deposit / Compound", "3. 📊 Margin & Profit", "4. 💱 Currency & Crypto", "5. 🧾 Tax / Commission", "6. 🎯 Savings Goal", "7. ⚖️ Break-Even Point"],
+        t: "💰 Finance Suite (8 Tools)",
+        m: ["1. 🏦 Loan / Mortgage", "2. 📈 Deposit / Compound", "3. 📊 Margin & Profit", "4. 💱 Currency & Crypto", "5. 🧾 Tax / Commission", "6. 🎯 Savings Goal", "7. ⚖️ Break-Even Point", "8. 🧮 Engineering Calculator"],
         amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price",
         tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month", calc: "Calculate",
         liveTitle: "📡 All World Currencies & Crypto (Live)", searchPh: "Search currency (EUR, TRY, EGP, BTC)...", upd: "Refresh"
       },
       ru: {
-        t: "💰 Финансы (7 калькуляторов)",
-        m: ["1. 🏦 Кредит / Ипотека", "2. 📈 Вклад / Сложный %", "3. 📊 Наценка и Маржа", "4. 💱 Конвертер Валют и Крипты", "5. 🧾 Налоги и Комиссии", "6. 🎯 Цель накоплений", "7. ⚖️ Точка безубыточности"],
+        t: "💰 Финансы (8 калькуляторов)",
+        m: ["1. 🏦 Кредит / Ипотека", "2. 📈 Вклад / Сложный %", "3. 📊 Наценка и Маржа", "4. 💱 Конвертер Валют и Крипты", "5. 🧾 Налоги и Комиссии", "6. 🎯 Цель накоплений", "7. ⚖️ Точка безубыточности", "8. 🧮 Инженерный калькулятор"],
         amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи",
         tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес", calc: "Рассчитать",
         liveTitle: "📡 Курсы всех мировых валют и крипты", searchPh: "Поиск валюты (EUR, TRY, EGP, TON)...", upd: "Обновить"
       },
       ar: {
-        t: "💰 المالية (7 حاسبات)",
-        m: ["1. 🏦 القروض والتمويل", "2. 📈 الادخار والفائدة المركبة", "3. 📊 هامش الربح", "4. 💱 محول العملات والكريبتو", "5. 🧾 الضرائب والعمولات", "6. 🎯 هدف الادخار", "7. ⚖️ نقطة التعادل"],
+        t: "💰 المالية (8 حاسبات)",
+        m: ["1. 🏦 القروض والتمويل", "2. 📈 الادخار والفائدة المركبة", "3. 📊 هامش الربح", "4. 💱 محول العملات والكريبتو", "5. 🧾 الضرائب والعمولات", "6. 🎯 هدف الادخار", "7. ⚖️ نقطة التعادل", "8. 🧮 الحاسبة الهندسية"],
         amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع",
         tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً", calc: "احسب",
         liveTitle: "📡 أسعار جميع العملات والكريبتو مباشرة", searchPh: "ابحث عن عملة (SAR, EGP, EUR, BTC)...", upd: "تحديث"
@@ -244,6 +244,70 @@
       "<div id='ft-5' style='display:none;'>" + mkInp("f5-a", L.amt) + mkInp("f5-t", L.tax) + mkBtn("runFin(5)") + "</div>" +
       "<div id='ft-6' style='display:none;'>" + mkInp("f6-g", L.goal) + mkInp("f6-p", L.perMon) + mkInp("f6-r", L.rate) + mkBtn("runFin(6)") + "</div>" +
       "<div id='ft-7' style='display:none;'>" + mkInp("f7-f", L.fix) + mkInp("f7-s", L.sell) + mkInp("f7-c", L.cost) + mkBtn("runFin(7)") + "</div>" +
+      "<div id='ft-8' style='display:none;'>" +
+        "<style>" +
+        "#ft-8 .eng-panel{padding:12px;border-radius:16px;background:linear-gradient(145deg,#111c32,#172943);border:1px solid #334b6b;}" +
+        "#ft-8 .eng-display{width:100%;box-sizing:border-box;min-height:58px;padding:14px;border-radius:12px;background:#07111f;color:#f8fafc;border:1px solid #38516e;font-size:24px;text-align:right;margin-bottom:8px;overflow-wrap:anywhere;}" +
+        "#ft-8 .eng-sub{min-height:20px;text-align:right;color:#9fb4cc;font-size:13px;margin:0 4px 10px;}" +
+        "#ft-8 .eng-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}" +
+        "#ft-8 .eng-btn{min-width:0;min-height:48px;border:1px solid rgba(255,255,255,.13);border-radius:13px;color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 9px rgba(0,0,0,.22);transition:transform .12s,filter .12s;}" +
+        "#ft-8 .eng-btn:active{transform:scale(.94);filter:brightness(1.22);}" +
+        "#ft-8 .eng-number{background:linear-gradient(145deg,#2878e8,#1645a5);}" +
+        "#ft-8 .eng-operator{background:linear-gradient(145deg,#ff9d32,#df570e);}" +
+        "#ft-8 .eng-trig{background:linear-gradient(145deg,#a66aff,#6735bd);}" +
+        "#ft-8 .eng-function{background:linear-gradient(145deg,#20bfc1,#087e91);}" +
+        "#ft-8 .eng-danger{background:linear-gradient(145deg,#ff626b,#c51e36);}" +
+        "#ft-8 .eng-memory{background:linear-gradient(145deg,#27bd78,#087747);}" +
+        "#ft-8 .eng-equals{background:linear-gradient(145deg,#ffe16b,#f39a16);color:#172033;font-size:21px;}" +
+        "#ft-8 .eng-mode{display:flex;gap:7px;margin:0 0 10px;}#ft-8 .eng-mode button{flex:1;padding:9px;border-radius:10px;border:1px solid #48617d;background:#243750;color:#fff;font-weight:800;}#ft-8 .eng-mode button.active{background:#0e9f9a;border-color:#5eead4;}" +
+        "#ft-8 .eng-history{margin-top:12px;padding:10px;border-radius:10px;background:#0a1626;color:#a9bfd8;font-size:12px;max-height:110px;overflow:auto;white-space:pre-wrap;}" +
+        "</style>" +
+        "<div class='eng-panel'>" +
+          "<div class='eng-mode'><button type='button' id='eng-deg' class='active' onclick=\"engSetMode('DEG')\">DEG</button><button type='button' id='eng-rad' onclick=\"engSetMode('RAD')\">RAD</button></div>" +
+          "<div id='eng-display' class='eng-display'>0</div><div id='eng-result' class='eng-sub'>Готов к вычислениям</div>" +
+          "<div class='eng-grid'>" +
+          "<button class='eng-btn eng-danger' onclick=\"engClear()\">AC</button>" +
+          "<button class='eng-btn eng-danger' onclick=\"engDelete()\">DEL</button>" +
+          "<button class='eng-btn eng-memory' onclick=\"engMemory('MC')\">MC</button>" +
+          "<button class='eng-btn eng-memory' onclick=\"engMemory('MR')\">MR</button>" +
+          "<button class='eng-btn eng-memory' onclick=\"engMemory('M+')\">M+</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('sin(')\">sin</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('cos(')\">cos</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('tan(')\">tan</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('^')\">xʸ</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('asin(')\">sin⁻¹</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('acos(')\">cos⁻¹</button>" +
+          "<button class='eng-btn eng-trig' onclick=\"engPress('atan(')\">tan⁻¹</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('log(')\">log</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('ln(')\">ln</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('(')\">(</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress(')')\">)</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('pi')\">π</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('e')\">e</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('%')\">%</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('7')\">7</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('8')\">8</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('9')\">9</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('/')\">÷</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('!')\">x!</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('4')\">4</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('5')\">5</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('6')\">6</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('*')\">×</button>" +
+          "<button class='eng-btn eng-memory' onclick=\"engPress('Ans')\">Ans</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('1')\">1</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('2')\">2</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('3')\">3</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('-')\">−</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('+')\">+</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('0')\">0</button>" +
+          "<button class='eng-btn eng-number' onclick=\"engPress('.')\">.</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('±')\">±</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√x</button>" +
+          "<button class='eng-btn eng-equals' onclick=\"engCalculate()\">=</button>" +
+          "</div><div id='eng-history' class='eng-history'>История вычислений появится здесь.</div>" +
+        "</div></div>" +
       "<div id='fin-res' style='margin-top:16px;padding:14px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:15px;line-height:1.6;display:none;'></div>" +
       "<div style='margin-top:18px;padding:14px;border-radius:14px;background:#0f172a;border:1px solid #334155;'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;'>" +
@@ -260,7 +324,7 @@
   };
 
   window.switchFinTool = function (v) {
-    for (let i = 1; i <= 7; i++) {
+    for (let i = 1; i <= 8; i++) {
       const el = document.getElementById("ft-" + i);
       if (el) el.style.display = (String(i) === String(v)) ? "block" : "none";
     }
@@ -341,4 +405,132 @@
     out.style.color = "#38bdf8";
     out.textContent = lines.join("\n");
   };
+  // Engineering calculator: safe recursive-descent parser (no eval).
+  window.engAngleMode = "DEG";
+  window.engLastAnswer = 0;
+  window.engMemoryValue = 0;
+  window.engExpression = "";
+  window.engHistory = [];
+
+  function engDisplay() {
+    const el = document.getElementById("eng-display");
+    if (el) el.textContent = window.engExpression || "0";
+  }
+  window.engSetMode = function (mode) {
+    window.engAngleMode = mode === "RAD" ? "RAD" : "DEG";
+    const d = document.getElementById("eng-deg"), r = document.getElementById("eng-rad");
+    if (d) d.classList.toggle("active", window.engAngleMode === "DEG");
+    if (r) r.classList.toggle("active", window.engAngleMode === "RAD");
+  };
+  window.engPress = function (v) {
+    if (v === "Ans") v = String(window.engLastAnswer);
+    if (v === "±") {
+      const m = window.engExpression.match(/(-?\d*\.?\d+)$/);
+      if (m) window.engExpression = window.engExpression.slice(0, -m[0].length) + (m[0][0] === "-" ? m[0].slice(1) : "-" + m[0]);
+      else window.engExpression += "-";
+    } else {
+      if (!window.engExpression && /^[+*/^%!]$/.test(v)) return;
+      if (window.engExpression === "0" && /^[0-9.]$/.test(v)) window.engExpression = v;
+      else window.engExpression += v;
+    }
+    engDisplay();
+  };
+  window.engClear = function () {
+    window.engExpression = "";
+    const r = document.getElementById("eng-result"); if (r) r.textContent = "Очищено";
+    engDisplay();
+  };
+  window.engDelete = function () {
+    window.engExpression = window.engExpression.slice(0, -1);
+    engDisplay();
+  };
+  window.engMemory = function (action) {
+    if (action === "MC") window.engMemoryValue = 0;
+    if (action === "MR") window.engPress(String(window.engMemoryValue));
+    if (action === "M+") window.engMemoryValue += window.engLastAnswer;
+    const r = document.getElementById("eng-result");
+    if (r) r.textContent = action === "MC" ? "Память очищена" : action === "MR" ? "Значение памяти вставлено" : "Добавлено в память: " + window.engMemoryValue;
+  };
+  function engParse(source) {
+    const s = source.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "");
+    let i = 0;
+    const peek = () => s[i] || "";
+    const eat = (c) => { if (s.slice(i, i + c.length) === c) { i += c.length; return true; } return false; };
+    const number = () => {
+      const start = i;
+      while (/[0-9.]/.test(peek())) i++;
+      if (peek() === "e" || peek() === "E") { i++; if (peek() === "+" || peek() === "-") i++; while (/[0-9]/.test(peek())) i++; }
+      const n = Number(s.slice(start, i));
+      if (!Number.isFinite(n) || start === i) throw Error("Некорректное число");
+      return n;
+    };
+    const primary = () => {
+      if (eat("+")) return primary();
+      if (eat("-")) return -primary();
+      if (eat("(")) { const v = add(); if (!eat(")")) throw Error("Не закрыта скобка"); return v; }
+      if (/[0-9.]/.test(peek())) return number();
+      const idStart = i; while (/[a-z]/i.test(peek())) i++;
+      if (i > idStart) {
+        const id = s.slice(idStart, i).toLowerCase();
+        if (id === "pi") return Math.PI;
+        if (id === "e") return Math.E;
+        if (id === "ans") return window.engLastAnswer;
+        if (!eat("(")) throw Error("После функции нужны скобки");
+        const x = add(); if (!eat(")")) throw Error("Не закрыта скобка");
+        const a = window.engAngleMode === "DEG" ? x * Math.PI / 180 : x;
+        let value;
+        if (id === "sin") value = Math.sin(a);
+        else if (id === "cos") value = Math.cos(a);
+        else if (id === "tan") { if (Math.abs(Math.cos(a)) < 1e-12) throw Error("Тангенс не определён"); value = Math.tan(a); }
+        else if (id === "asin") value = Math.asin(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
+        else if (id === "acos") value = Math.acos(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
+        else if (id === "atan") value = Math.atan(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
+        else if (id === "sqrt") value = Math.sqrt(x);
+        else if (id === "log") value = Math.log10(x);
+        else if (id === "ln") value = Math.log(x);
+        else if (id === "exp") value = Math.exp(x);
+        else if (id === "abs") value = Math.abs(x);
+        else throw Error("Неизвестная функция: " + id);
+        if (!Number.isFinite(value)) throw Error("Недопустимое значение функции");
+        return value;
+      }
+      throw Error("Ожидалось число или функция");
+    };
+    const postfix = () => {
+      let v = primary();
+      while (true) {
+        if (eat("!")) { if (v < 0 || v > 170 || Math.floor(v) !== v) throw Error("Факториал доступен для целых от 0 до 170"); let f = 1; for (let k = 2; k <= v; k++) f *= k; v = f; }
+        else if (eat("%")) v /= 100;
+        else break;
+      }
+      return v;
+    };
+    const power = () => { let v = postfix(); if (eat("^")) v = Math.pow(v, power()); return v; };
+    const mul = () => { let v = power(); while (true) { if (eat("*")) v *= power(); else if (eat("/")) { const d = power(); if (d === 0) throw Error("Деление на ноль"); v /= d; } else break; } return v; };
+    const add = () => { let v = mul(); while (true) { if (eat("+")) v += mul(); else if (eat("-")) v -= mul(); else break; } return v; };
+    const result = add();
+    if (i !== s.length) throw Error("Лишний символ: " + s[i]);
+    if (!Number.isFinite(result)) throw Error("Результат вне допустимого диапазона");
+    return result;
+  }
+  window.engCalculate = function () {
+    const expr = window.engExpression;
+    const out = document.getElementById("eng-result");
+    if (!expr) { if (out) out.textContent = "Введите выражение"; return; }
+    try {
+      const value = engParse(expr);
+      window.engLastAnswer = value;
+      const formatted = Number(value.toPrecision(12)).toString();
+      window.engHistory.unshift(expr + " = " + formatted);
+      window.engHistory = window.engHistory.slice(0, 8);
+      const hist = document.getElementById("eng-history");
+      if (hist) hist.textContent = window.engHistory.join("\n");
+      if (out) out.textContent = "Результат: " + formatted;
+      window.engExpression = formatted;
+      engDisplay();
+    } catch (e) {
+      if (out) out.textContent = "Ошибка: " + (e && e.message ? e.message : "проверьте выражение");
+    }
+  };
+
 })();
