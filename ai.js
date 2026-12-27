@@ -569,6 +569,31 @@ window.renderAI = function (lang, targetBox) {
     document.body.appendChild(win);
   }
 
+  // настоящие снимки из Викисклада
+  async function realPhotos(q, count) {
+    let names = [q];
+    try {
+      const t = await window.auraChat([
+        { role: "system", content: "Из запроса выдели, что нужно сфотографировать. Ответь двумя строками: название на русском в именительном падеже, затем то же название на английском. Без пояснений." },
+        { role: "user", content: q }
+      ], { temperature: 0, max_tokens: 500 });
+      if (t) names = t.split("\n").map((x) => x.trim()).filter(Boolean);
+    } catch (e) {}
+    for (const name of names) {
+      try {
+        const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=" + Math.max(count, 6) +
+          "&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=1024&format=json&origin=*&gsrsearch=" + encodeURIComponent(name + " filetype:bitmap"));
+        const found = Object.values((await r.json()).query.pages)
+          .map((p) => p.imageinfo && p.imageinfo[0])
+          .filter((i) => i && i.thumburl && /jpeg|png/.test(i.mime))
+          .slice(0, Math.max(count, 6))
+          .map((i) => ({ thumb: i.thumburl, page: i.descriptionurl }));
+        if (found.length) return found;
+      } catch (e) {}
+    }
+    return [];
+  }
+
   async function generate() {
     const input = document.getElementById("ai-p");
     const out = document.getElementById("ai-res");
@@ -598,6 +623,52 @@ window.renderAI = function (lang, targetBox) {
     stop.onclick = () => { run++; stop.remove(); status.textContent = ""; };
 
     status.textContent = T.prep;
+    let done = 0, ready = 0, noGems = false;
+    const addImage = (img) => {
+      img.style.cssText = "width:100%;border-radius:12px;margin-top:12px;";
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;margin-top:8px;";
+      const view = document.createElement("button");
+      view.type = "button";
+      view.className = "cbtn";
+      view.textContent = T.open;
+      view.style.cssText = "flex:1;margin:0;";
+      view.onclick = () => show(img.src, T.close);
+      const save = document.createElement("a");
+      save.href = img.src;
+      save.download = "aura-" + Date.now() + "-" + (ready + 1) + ".jpg";
+      save.className = "cbtn";
+      save.textContent = T.save;
+      save.style.cssText = "flex:1;margin:0;text-align:center;text-decoration:none;box-sizing:border-box;background:#22c55e;";
+      row.append(view, save);
+      list.append(img, row);
+    };
+    if (/фот|photo|صور/i.test(q) && !/нарисуй|draw|ارسم/i.test(q)) {
+      const photos = await realPhotos(q, count);
+      if (!alive()) return;
+      for (const p of photos) {
+        try {
+          const img = await load(p.thumb);
+          if (!alive()) return;
+          addImage(img);
+          const src = document.createElement("a");
+          src.href = p.page;
+          src.target = "_blank";
+          src.textContent = "Wikimedia Commons ↗";
+          src.style.cssText = "display:block;padding:6px 0;color:#38bdf8;";
+          list.append(src);
+          ready++;
+        } catch (e) {}
+      }
+      if (ready) {
+        stop.remove();
+        status.textContent = T.done(ready);
+        return;
+      }
+      status.textContent = "Настоящих фотографий не нашлось. Для рисунка ИИ напишите «нарисуй …».";
+      stop.remove();
+      return;
+    }
     let prompt = q;
     try {
       const short = await window.auraChat([
@@ -608,7 +679,6 @@ window.renderAI = function (lang, targetBox) {
     } catch (e) {}
     if (!alive()) return;
 
-    let done = 0, ready = 0, noGems = false;
     status.textContent = T.load(0, count);
     const spend = typeof window.useAuraGems === "function" ? window.useAuraGems : window.takeGems;
 
@@ -619,31 +689,23 @@ window.renderAI = function (lang, targetBox) {
         if (!alive() || noGems) return;
         // списываем 2 💎 только за загруженную картинку
         if (typeof spend === "function" && !spend(2)) { noGems = true; return; }
-        img.style.cssText = "width:100%;border-radius:12px;margin-top:12px;";
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex;gap:8px;margin-top:8px;";
-        const view = document.createElement("button");
-        view.type = "button";
-        view.className = "cbtn";
-        view.textContent = T.open;
-        view.style.cssText = "flex:1;margin:0;";
-        view.onclick = () => show(img.src, T.close);
-        const save = document.createElement("a");
-        save.href = img.src;
-        save.download = "aura-" + Date.now() + "-" + (ready + 1) + ".jpg";
-        save.className = "cbtn";
-        save.textContent = T.save;
-        save.style.cssText = "flex:1;margin:0;text-align:center;text-decoration:none;box-sizing:border-box;background:#22c55e;";
-        row.append(view, save);
-        list.append(img, row);
+        addImage(img);
         ready++;
       } catch (e) {}
       if (alive()) status.textContent = T.load(++done, count);
     }));
 
+    if (!ready && !noGems && alive()) {
+      // основной сервис не ответил: одна картинка через запасной
+      try {
+        const img = await load("https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 1e9));
+        if (alive() && (typeof spend !== "function" || spend(2))) { addImage(img); ready++; }
+      } catch (e) {}
+    }
+
     if (!alive()) return;
     stop.remove();
-    status.textContent = noGems ? T.gems : ready ? T.done(ready) : T.fail;
+    status.textContent = noGems ? T.gems : ready ? T.done(ready) : T.fail + " Дневной лимит обновляется в 00:00 UTC (02:00 по Каиру).";
   }
 
   // ставим после загрузки всех скриптов, чтобы заменить старый генератор
