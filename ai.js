@@ -722,7 +722,18 @@ window.renderAI = function (lang, targetBox) {
         status.textContent = T.done(ready);
         return;
       }
-      status.textContent = "Настоящих фотографий не нашлось. Для рисунка ИИ напишите «нарисуй …».";
+      status.textContent = "В открытой коллекции таких фотографий нет. Посмотрите их в поиске:";
+      const what = q.replace(/(пришли|отправь|вышли|покажи|найди|сгенерируй|мне|пожалуйста|фотографи[а-я]*|фото)(?![а-яё])/gi, " ").replace(/\s+/g, " ").trim() || q;
+      [["🔎 Фото в Google", "https://www.google.com/search?tbm=isch&q="], ["🔎 Фото в Яндексе", "https://yandex.ru/images/search?text="]].forEach(([label, base]) => {
+        const link = document.createElement("a");
+        link.href = base + encodeURIComponent(what);
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.className = "cbtn";
+        link.textContent = label;
+        link.style.cssText = "display:block;margin-top:10px;text-align:center;text-decoration:none;box-sizing:border-box;";
+        list.append(link);
+      });
       stop.remove();
       return;
     }
@@ -850,7 +861,17 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
 
     $("fs-back").onclick = close;
     $("fs-clear").onclick = () => { if (rec && rec.abort) rec.abort(); ed.textContent = ""; };
+    let sendAfter = false;
     go.onclick = () => {
+      // идёт запись: останавливаем и сразу отправляем
+      if (rec && rec.abort) {
+        rec.abort();
+        rec = null;
+      } else if (rec) {
+        sendAfter = true;
+        rec.stop();
+        return;
+      }
       close();
       if (action) {
         action.click();
@@ -905,6 +926,7 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
         }
         mic.textContent = "🎤";
         mic.disabled = go.disabled = false;
+        if (sendAfter) { sendAfter = false; go.onclick(); }
       };
       r.start();
       mic.textContent = "⏹";
@@ -923,7 +945,6 @@ if (typeof AURA_CHAT_SYS !== "undefined") {
       const limit = setTimeout(stopNow, 60000);
       rec = { stop: stopNow, abort: () => { active = false; sr.onresult = null; sr.abort(); } };
       mic.textContent = "⏹";
-      go.disabled = true;
 
       sr.onresult = (e) => {
         got = true;
