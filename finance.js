@@ -246,40 +246,56 @@
       "<div id='ft-7' style='display:none;'>" + mkInp("f7-f", L.fix) + mkInp("f7-s", L.sell) + mkInp("f7-c", L.cost) + mkBtn("runFin(7)") + "</div>" +
       "<div id='ft-8' style='display:none;'>" +
         "<style>" +
-        "#ft-8 .eng-panel{padding:12px;border-radius:16px;background:linear-gradient(145deg,#111c32,#172943);border:1px solid #334b6b;}" +
-        "#ft-8 .eng-display{width:100%;box-sizing:border-box;min-height:58px;padding:14px;border-radius:12px;background:#07111f;color:#f8fafc;border:1px solid #38516e;font-size:24px;text-align:right;margin-bottom:8px;overflow-wrap:anywhere;}" +
-        "#ft-8 .eng-sub{min-height:20px;text-align:right;color:#9fb4cc;font-size:13px;margin:0 4px 10px;}" +
-        "#ft-8 .eng-grid{display:flex;flex-direction:column;gap:10px;}" +
-        "#ft-8 .eng-group{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}" +
-        "#ft-8 .eng-blue{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:320px;}" +
-        "#ft-8 .eng-yellow{display:block;}" +
-        "#ft-8 .eng-btn{min-width:0;min-height:48px;border:1px solid rgba(255,255,255,.13);border-radius:13px;color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 9px rgba(0,0,0,.22);transition:transform .12s,filter .12s;}" +
-        "#ft-8 .eng-btn:active{transform:scale(.94);filter:brightness(1.22);}" +
-        "#ft-8 .eng-number{background:linear-gradient(145deg,#2878e8,#1645a5);}" +
-        "#ft-8 .eng-operator{background:linear-gradient(145deg,#ff9d32,#df570e);}" +
-        "#ft-8 .eng-trig{background:linear-gradient(145deg,#a66aff,#6735bd);}" +
-        "#ft-8 .eng-function{background:linear-gradient(145deg,#20bfc1,#087e91);}" +
-        "#ft-8 .eng-danger{background:linear-gradient(145deg,#ff626b,#c51e36);}" +
-        "#ft-8 .eng-memory{background:linear-gradient(145deg,#27bd78,#087747);}" +
-        "#ft-8 .eng-equals{background:linear-gradient(145deg,#ffe16b,#f39a16);color:#172033;font-size:21px;}" +
-        "#ft-8 .eng-mode{display:flex;gap:7px;margin:0 0 10px;}#ft-8 .eng-mode button{flex:1;padding:9px;border-radius:10px;border:1px solid #48617d;background:#243750;color:#fff;font-weight:800;}#ft-8 .eng-mode button.active{background:#0e9f9a;border-color:#5eead4;}" +
-        "#ft-8 .eng-history{margin-top:12px;padding:10px;border-radius:10px;background:#0a1626;color:#a9bfd8;font-size:12px;max-height:110px;overflow:auto;white-space:pre-wrap;}" +
+        "#ft-8 .eng-panel{padding:10px;border-radius:16px;background:linear-gradient(145deg,#111c32,#172943);border:1px solid #334b6b;}" +
+        "#ft-8 .eng-display{width:100%;box-sizing:border-box;min-height:68px;padding:14px 16px;border-radius:12px;background:#07111f;color:#f8fafc;border:1px solid #38516e;font-size:28px;text-align:right;margin-bottom:5px;overflow-wrap:anywhere;}" +
+        "#ft-8 .eng-sub{min-height:18px;text-align:right;color:#9fb4cc;font-size:12px;margin:0 3px 8px;}" +
+        "#ft-8 .eng-grid{display:flex;flex-direction:column;gap:7px;width:100%;}" +
+        "#ft-8 .eng-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;box-sizing:border-box;padding:0;margin:0;border:0;border-radius:0;background:transparent;}" +
+        "#ft-8 .eng-group:before{grid-column:1/-1;font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#9fb4cc;padding:1px 2px;margin:0;}" +
+        "#ft-8 .eng-danger-group:before{content:'СБРОС / УДАЛЕНИЕ';}" +
+        "#ft-8 .eng-memory-group:before{content:'ПАМЯТЬ';}" +
+        "#ft-8 .eng-trig-group:before{content:'ТРИГОНОМЕТРИЯ';}" +
+        "#ft-8 .eng-function-group:before{content:'ФУНКЦИИ';}" +
+        "#ft-8 .eng-number-group:before{content:'ЦИФРЫ';}" +
+        "#ft-8 .eng-operator-group:before{content:'ОПЕРАЦИИ';}" +
+        "#ft-8 .eng-equals-group:before{content:'РЕЗУЛЬТАТ';}" +
+        "#ft-8 .eng-danger-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
+        "#ft-8 .eng-memory-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
+        "#ft-8 .eng-trig-group{grid-template-columns:repeat(3,minmax(0,1fr));}" +
+        "#ft-8 .eng-function-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
+        "#ft-8 .eng-number-group{grid-template-columns:repeat(3,minmax(0,1fr));}" +
+        "#ft-8 .eng-number-group .eng-btn:nth-child(11){grid-column:span 2;}" +
+        "#ft-8 .eng-operator-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
+        "#ft-8 .eng-equals-group{grid-template-columns:1fr;}" +
+        "#ft-8 .eng-btn{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;min-width:0;min-height:42px;border:1px solid rgba(255,255,255,.14)!important;border-radius:8px!important;color:#fff!important;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .12s,filter .12s;padding:5px 3px!important;line-height:1.1;}" +
+        "#ft-8 .eng-number{min-height:58px!important;font-size:20px!important;border-radius:10px!important;}" +
+        "#ft-8 .eng-equals{min-height:76px!important;font-size:32px!important;border-radius:11px!important;letter-spacing:.02em;}" +
+        "#ft-8 .eng-btn:active{transform:scale(.96);filter:brightness(1.18);}" +
+        "#ft-8 .eng-number{background:#2166d5!important;}" +
+        "#ft-8 .eng-operator{background:#e87518!important;}" +
+        "#ft-8 .eng-trig{background:#793acb!important;}" +
+        "#ft-8 .eng-function{background:#087f8c!important;}" +
+        "#ft-8 .eng-danger{background:#c9283e!important;}" +
+        "#ft-8 .eng-memory{background:#087747!important;}" +
+        "#ft-8 .eng-equals{background:#f2b51b!important;color:#172033!important;font-size:21px;}" +
+        "#ft-8 .eng-mode{display:flex;gap:5px;margin:0 0 8px;}#ft-8 .eng-mode button{flex:1;padding:9px;border-radius:10px;border:1px solid #48617d;background:#243750;color:#fff;font-weight:800;}#ft-8 .eng-mode button.active{background:#0e9f9a;border-color:#5eead4;}" +
+        "#ft-8 .eng-history{margin-top:8px;padding:10px;border-radius:10px;background:#0a1626;color:#a9bfd8;font-size:12px;max-height:110px;overflow:auto;white-space:pre-wrap;}" +
         "</style>" +
         "<div class='eng-panel'>" +
           "<div class='eng-mode'><button type='button' id='eng-deg' class='active' onclick=\"engSetMode('DEG')\">DEG</button><button type='button' id='eng-rad' onclick=\"engSetMode('RAD')\">RAD</button></div>" +
           "<div id='eng-display' class='eng-display'>0</div><div id='eng-result' class='eng-sub'>Готов к вычислениям</div>" +
           "<div class='eng-grid'>" +
-          "<div class='eng-group'>" +
+          "<div class='eng-group eng-danger-group'>" +
           "<button class='eng-btn eng-danger' onclick=\"engClear()\">AC</button>" +
           "<button class='eng-btn eng-danger' onclick=\"engDelete()\">DEL</button>" +
           "</div>" +
-          "<div class='eng-group'>" +
+          "<div class='eng-group eng-memory-group'>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('MC')\">MC</button>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('MR')\">MR</button>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('M+')\">M+</button>" +
           "<button class='eng-btn eng-memory' onclick=\"engPress('Ans')\">Ans</button>" +
           "</div>" +
-          "<div class='eng-group'>" +
+          "<div class='eng-group eng-trig-group'>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('sin(')\">sin</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('cos(')\">cos</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('tan(')\">tan</button>" +
@@ -287,7 +303,7 @@
           "<button class='eng-btn eng-trig' onclick=\"engPress('acos(')\">cos⁻¹</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('atan(')\">tan⁻¹</button>" +
           "</div>" +
-          "<div class='eng-group'>" +
+          "<div class='eng-group eng-function-group'>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('log(')\">log</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('ln(')\">ln</button>" +
@@ -297,7 +313,7 @@
           "<button class='eng-btn eng-function' onclick=\"engPress('e')\">e</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('!')\">x!</button>" +
           "</div>" +
-          "<div class='eng-group eng-blue'>" +
+          "<div class='eng-group eng-number-group'>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('7')\">7</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('8')\">8</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('9')\">9</button>" +
@@ -310,7 +326,7 @@
           "<button class='eng-btn eng-number' onclick=\"engPress('0')\">0</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('.')\">.</button>" +
           "</div>" +
-          "<div class='eng-group'>" +
+          "<div class='eng-group eng-operator-group'>" +
           "<button class='eng-btn eng-operator' onclick=\"engPress('^')\">xʸ</button>" +
           "<button class='eng-btn eng-operator' onclick=\"engPress('%')\">%</button>" +
           "<button class='eng-btn eng-operator' onclick=\"engPress('/')\">÷</button>" +
@@ -319,7 +335,7 @@
           "<button class='eng-btn eng-operator' onclick=\"engPress('+')\">+</button>" +
           "<button class='eng-btn eng-operator' onclick=\"engPress('±')\">±</button>" +
           "</div>" +
-          "<div class='eng-group eng-yellow'>" +
+          "<div class='eng-group eng-equals-group'>" +
           "<button class='eng-btn eng-equals' onclick=\"engCalculate()\">=</button>" +
           "</div>" +
           "</div><div id='eng-history' class='eng-history'>История вычислений появится здесь.</div>" +
