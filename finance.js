@@ -249,7 +249,10 @@
         "#ft-8 .eng-panel{padding:12px;border-radius:16px;background:linear-gradient(145deg,#111c32,#172943);border:1px solid #334b6b;}" +
         "#ft-8 .eng-display{width:100%;box-sizing:border-box;min-height:58px;padding:14px;border-radius:12px;background:#07111f;color:#f8fafc;border:1px solid #38516e;font-size:24px;text-align:right;margin-bottom:8px;overflow-wrap:anywhere;}" +
         "#ft-8 .eng-sub{min-height:20px;text-align:right;color:#9fb4cc;font-size:13px;margin:0 4px 10px;}" +
-        "#ft-8 .eng-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}" +
+        "#ft-8 .eng-grid{display:flex;flex-direction:column;gap:10px;}" +
+        "#ft-8 .eng-group{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}" +
+        "#ft-8 .eng-blue{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:320px;}" +
+        "#ft-8 .eng-yellow{display:block;}" +
         "#ft-8 .eng-btn{min-width:0;min-height:48px;border:1px solid rgba(255,255,255,.13);border-radius:13px;color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 9px rgba(0,0,0,.22);transition:transform .12s,filter .12s;}" +
         "#ft-8 .eng-btn:active{transform:scale(.94);filter:brightness(1.22);}" +
         "#ft-8 .eng-number{background:linear-gradient(145deg,#2878e8,#1645a5);}" +
@@ -266,46 +269,59 @@
           "<div class='eng-mode'><button type='button' id='eng-deg' class='active' onclick=\"engSetMode('DEG')\">DEG</button><button type='button' id='eng-rad' onclick=\"engSetMode('RAD')\">RAD</button></div>" +
           "<div id='eng-display' class='eng-display'>0</div><div id='eng-result' class='eng-sub'>Готов к вычислениям</div>" +
           "<div class='eng-grid'>" +
+          "<div class='eng-group'>" +
           "<button class='eng-btn eng-danger' onclick=\"engClear()\">AC</button>" +
           "<button class='eng-btn eng-danger' onclick=\"engDelete()\">DEL</button>" +
+          "</div>" +
+          "<div class='eng-group'>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('MC')\">MC</button>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('MR')\">MR</button>" +
           "<button class='eng-btn eng-memory' onclick=\"engMemory('M+')\">M+</button>" +
+          "<button class='eng-btn eng-memory' onclick=\"engPress('Ans')\">Ans</button>" +
+          "</div>" +
+          "<div class='eng-group'>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('sin(')\">sin</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('cos(')\">cos</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('tan(')\">tan</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('^')\">xʸ</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('asin(')\">sin⁻¹</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('acos(')\">cos⁻¹</button>" +
           "<button class='eng-btn eng-trig' onclick=\"engPress('atan(')\">tan⁻¹</button>" +
+          "</div>" +
+          "<div class='eng-group'>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('log(')\">log</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('ln(')\">ln</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('(')\">(</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress(')')\">)</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('pi')\">π</button>" +
           "<button class='eng-btn eng-function' onclick=\"engPress('e')\">e</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('%')\">%</button>" +
+          "<button class='eng-btn eng-function' onclick=\"engPress('!')\">x!</button>" +
+          "</div>" +
+          "<div class='eng-group eng-blue'>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('7')\">7</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('8')\">8</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('9')\">9</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('/')\">÷</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('!')\">x!</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('4')\">4</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('5')\">5</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('6')\">6</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('*')\">×</button>" +
-          "<button class='eng-btn eng-memory' onclick=\"engPress('Ans')\">Ans</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('1')\">1</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('2')\">2</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('3')\">3</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('-')\">−</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('+')\">+</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('0')\">0</button>" +
           "<button class='eng-btn eng-number' onclick=\"engPress('.')\">.</button>" +
+          "</div>" +
+          "<div class='eng-group'>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('^')\">xʸ</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('%')\">%</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('/')\">÷</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('*')\">×</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('-')\">−</button>" +
+          "<button class='eng-btn eng-operator' onclick=\"engPress('+')\">+</button>" +
           "<button class='eng-btn eng-operator' onclick=\"engPress('±')\">±</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√x</button>" +
+          "</div>" +
+          "<div class='eng-group eng-yellow'>" +
           "<button class='eng-btn eng-equals' onclick=\"engCalculate()\">=</button>" +
+          "</div>" +
           "</div><div id='eng-history' class='eng-history'>История вычислений появится здесь.</div>" +
         "</div></div>" +
       "<div id='fin-res' style='margin-top:16px;padding:14px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:15px;line-height:1.6;display:none;'></div>" +
