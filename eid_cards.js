@@ -1,4 +1,4 @@
-/* AURA ONE — Diverse Islamic & Greeting Cards (12 Artistic Styles) */
+/* AURA ONE — Clean Islamic & Greeting Cards */
 (function () {
   "use strict";
 
@@ -7,49 +7,49 @@
   const OCCASIONS = [
     {
       id: "fitr",
-      label: { en: "\uD83C\uDF19 Eid al-Fitr", ru: "\uD83C\uDF19 Ид аль-Фитр (Ураза-байрам)", ar: "\uD83C\uDF19 عيد الفطر المبارك" },
+      label: { en: "Eid al-Fitr", ru: "Ид аль-Фитр (Ураза-байрам)", ar: "عيد الفطر المبارك" },
       arTitle: "عِيدُ فِطْرٍ مُبَارَكٌ",
       sub: { en: "May Allah accept your fasting and good deeds", ru: "Да примет Аллах ваш пост и благие деяния", ar: "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ" }
     },
     {
       id: "adha",
-      label: { en: "\uD83D\uDD4B Eid al-Adha", ru: "\uD83D\uDD4B Ид аль-Адха (Курбан-байрам)", ar: "\uD83D\uDD4B عيد الأضحى المبارك" },
+      label: { en: "Eid al-Adha", ru: "Ид аль-Адха (Курбан-байрам)", ar: "عيد الأضحى المبارك" },
       arTitle: "عِيدُ أَضْحَى مُبَارَكٌ",
       sub: { en: "Wishing you peace, blessings and joy", ru: "Мира, благословения и радости вашему дому", ar: "كُلُّ عَامٍ وَأَنْتُمْ بِخَيْرٍ وَصِحَّةٍ وَسَعَادَةٍ" }
     },
     {
       id: "ramadan",
-      label: { en: "\u2728 Ramadan Kareem", ru: "\u2728 Рамадан Карим", ar: "\u2728 رمضان كريم" },
+      label: { en: "Ramadan Kareem", ru: "Рамадан Карим", ar: "رمضان كريم" },
       arTitle: "رَمَضَانُ كَرِيمٌ",
       sub: { en: "A month of mercy, forgiveness and light", ru: "Месяц милости, прощения и света", ar: "شَهْرُ الرَّحْمَةِ وَالْمَغْفِرَةِ وَالْعِتْقِ مِنَ النَّارِ" }
     },
     {
       id: "jumuah",
-      label: { en: "\uD83D\uDD4C Jumu'ah Mubarak", ru: "\uD83D\uDD4C Благословенная пятница", ar: "\uD83D\uDD4C جمعة مباركة" },
+      label: { en: "Jumu'ah Mubarak", ru: "Благословенная пятница", ar: "جمعة مباركة" },
       arTitle: "جُمُعَةٌ مُبَارَكَةٌ",
       sub: { en: "May your Friday be filled with light and barakah", ru: "Пусть эта пятница будет наполнена светом и баракатом", ar: "أَنَارَ اللَّهُ جُمُعَتَكُمْ بِالْقُرْآنِ وَالذِّكْرِ" }
     },
     {
       id: "nikah",
-      label: { en: "\uD83D\uDC8D Nikah / Wedding", ru: "\uD83D\uDC8D Никах / Свадьба", ar: "\uD83D\uDC8D زواج مبارك" },
+      label: { en: "Nikah / Wedding", ru: "Никах / Свадьба", ar: "زواج مبارك" },
       arTitle: "بَارَكَ اللَّهُ لَكُمَا",
       sub: { en: "May Allah unite you in goodness and love", ru: "Да объединит вас Аллах во благе и любви", ar: "بَارَكَ اللَّهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ" }
     },
     {
       id: "baby",
-      label: { en: "\uD83D\uDC76 Newborn Blessing", ru: "\uD83D\uDC76 Рождение ребёнка", ar: "\uD83D\uDC76 مولود مبارك" },
+      label: { en: "Newborn Blessing", ru: "Рождение ребёнка", ar: "مولود مبارك" },
       arTitle: "بُورِكَ لَكُمْ فِي الْمَوْهُوبِ",
       sub: { en: "May this child grow in faith and righteousness", ru: "Пусть малыш растёт здоровым и праведным", ar: "جَعَلَهُ اللَّهُ مِنْ الصَّالِحِينَ الْبَارِّينَ" }
     },
     {
       id: "hajj",
-      label: { en: "\uD83D\uDD4B Hajj / Umrah", ru: "\uD83D\uDD4B Хадж / Умра", ar: "\uD83D\uDD4B حج مبرور وعمرة مقبولة" },
+      label: { en: "Hajj / Umrah", ru: "Хадж / Умра", ar: "حج مبرور وعمرة مقبولة" },
       arTitle: "حَجٌّ مَبْرُورٌ وَسَعْيٌ مَشْكُورٌ",
       sub: { en: "May your pilgrimage be accepted and rewarded", ru: "Да примет Аллах ваше паломничество", ar: "تَقَبَّلَ اللَّهُ طَاعَتَكُمْ وَرَدَّكُمْ سَالِمِينَ" }
     },
     {
       id: "dua",
-      label: { en: "\uD83E\uDD32 Warm Dua & Barakah", ru: "\uD83E\uDD32 Доброе пожелание", ar: "\uD83E\uDD32 دعاء بالخير والبركة" },
+      label: { en: "Warm Dua & Barakah", ru: "Доброе пожелание", ar: "دعاء بالخير والبركة" },
       arTitle: "جَزَاكُمُ اللَّهُ خَيْرًا",
       sub: { en: "May Allah grant you health, peace and success", ru: "Да дарует вам Аллах здоровье, мир и благополучие", ar: "حَفِظَكُمُ اللَّهُ وَرَعَاكُمْ وَبَارَكَ فِي أَهْلِكُمْ" }
     }
@@ -57,19 +57,19 @@
 
   const STYLES = [
     { id: "mosque", name: { en: "1. Midnight Mosque", ru: "1. Ночная мечеть", ar: "1. مسجد الليل" }, bg1: "#071324", bg2: "#123456", gold: "#f59e0b", txt: "#f8fafc", art: "mosque" },
-    { id: "kaaba", name: { en: "2. Kiswah Black & Gold", ru: "2. Кисва Каабы (Чёрное золото)", ar: "2. كسوة الكعبة" }, bg1: "#09090b", bg2: "#1c1917", gold: "#eab308", txt: "#fefce8", art: "kaaba" },
-    { id: "pearl", name: { en: "3. Royal Pearl & Gold", ru: "3. Жемчуг и золото (Никах)", ar: "3. لؤلؤ وذهب" }, bg1: "#fdfbf7", bg2: "#f3e8d2", gold: "#b45309", txt: "#292524", art: "arch" },
+    { id: "kaaba", name: { en: "2. Kiswah Black & Gold", ru: "2. Кисва Каабы", ar: "2. كسوة الكعبة" }, bg1: "#09090b", bg2: "#1c1917", gold: "#eab308", txt: "#fefce8", art: "kaaba" },
+    { id: "pearl", name: { en: "3. Royal Pearl & Gold", ru: "3. Жемчуг и золото", ar: "3. لؤلؤ وذهب" }, bg1: "#fdfbf7", bg2: "#f3e8d2", gold: "#b45309", txt: "#292524", art: "arch" },
     { id: "emerald", name: { en: "4. Medina Emerald", ru: "4. Изумруд Медины", ar: "4. زمرد المدينة" }, bg1: "#042f2e", bg2: "#065f46", gold: "#fbbf24", txt: "#ecfdf5", art: "mandala" },
-    { id: "lanterns", name: { en: "5. Velvet & Fanous Lanterns", ru: "5. Бордовый бархат и фонари", ar: "5. فوانيس رمضان" }, bg1: "#2e0814", bg2: "#581329", gold: "#fcd34d", txt: "#fff1f2", art: "lanterns" },
-    { id: "desert", name: { en: "6. Golden Desert Sunset", ru: "6. Закат в пустыне", ar: "6. غروب الصحراء" }, bg1: "#3b1507", bg2: "#9a3412", gold: "#fde047", txt: "#fffbeb", art: "desert" },
+    { id: "lanterns", name: { en: "5. Velvet & Lanterns", ru: "5. Бордовый бархат", ar: "5. فوانيس رمضان" }, bg1: "#2e0814", bg2: "#581329", gold: "#fcd34d", txt: "#fff1f2", art: "lanterns" },
+    { id: "desert", name: { en: "6. Desert Sunset", ru: "6. Закат в пустыне", ar: "6. غروب الصحراء" }, bg1: "#3b1507", bg2: "#9a3412", gold: "#fde047", txt: "#fffbeb", art: "desert" },
     { id: "turquoise", name: { en: "7. Samarkand Turquoise", ru: "7. Бирюза Самарканда", ar: "7. فيروز سمرقند" }, bg1: "#083344", bg2: "#0e7490", gold: "#facc15", txt: "#ecfeff", art: "stars" },
     { id: "andalus", name: { en: "8. Andalusian Cream", ru: "8. Андалузский шёлк", ar: "8. حرير الأندلس" }, bg1: "#faf5eb", bg2: "#e7dcc8", gold: "#92400e", txt: "#1e293b", art: "mandala" },
-    { id: "sapphire", name: { en: "9. Sapphire Crescent", ru: "9. Сапфировый полумесяц", ar: "9. هلال الياقوت" }, bg1: "#0f172a", bg2: "#1e3a8a", gold: "#38bdf8", txt: "#f8fafc", art: "crescent" },
-    { id: "olive", name: { en: "10. Olive & Gold Leaf", ru: "10. Олива и сусальное золото", ar: "10. زيتون وذهب" }, bg1: "#1a2416", bg2: "#36492b", gold: "#eab308", txt: "#f7fee7", art: "arch" },
-    { id: "dawn", name: { en: "11. Fajr Morning Dawn", ru: "11. Утренний рассвет (Фаджр)", ar: "11. إشراقة الفجر" }, bg1: "#1e1b4b", bg2: "#4c1d95", gold: "#f9a8d4", txt: "#fdf4ff", art: "crescent" },
+    { id: "sapphire", name: { en: "9. Sapphire Crescent", ru: "9. Сапфир", ar: "9. هلال الياقوت" }, bg1: "#0f172a", bg2: "#1e3a8a", gold: "#38bdf8", txt: "#f8fafc", art: "crescent" },
+    { id: "olive", name: { en: "10. Olive & Gold", ru: "10. Олива и золото", ar: "10. زيتون وذهب" }, bg1: "#1a2416", bg2: "#36492b", gold: "#eab308", txt: "#f7fee7", art: "arch" },
+    { id: "dawn", name: { en: "11. Morning Dawn", ru: "11. Утренний рассвет", ar: "11. إشراقة الفجر" }, bg1: "#1e1b4b", bg2: "#4c1d95", gold: "#f9a8d4", txt: "#fdf4ff", art: "crescent" },
     { id: "silver", name: { en: "12. Moonlight Silver", ru: "12. Лунное серебро", ar: "12. فضة القمر" }, bg1: "#111827", bg2: "#374151", gold: "#e5e7eb", txt: "#f9fafb", art: "stars" }
   ];
-   function getCurLang(fallback) {
+    function getCurLang(fallback) {
     const l = fallback || window.lang || document.documentElement.lang || "ru";
     return (l === "ru" || l === "ar" || l === "en") ? l : "ru";
   }
@@ -201,12 +201,12 @@
     }
     ctx.restore();
   }
-  window.renderEidCards = function (lang) {
+    window.renderEidCards = function (lang) {
     const lng = getCurLang(lang);
     const L = {
-      en: { occ: "Occasion:", stl: "Artistic Style (12 Designs):", rnd: "\uD83C\uDFB2 Random Style", namePh: "Recipient name (optional)...", notePh: "Personal message (optional)...", dl: "\uD83D\uDCE5 Save / Share Card" },
-      ru: { occ: "Повод поздравления:", stl: "Дизайн открытки (12 разных стилей):", rnd: "\uD83C\uDFB2 Случайный дизайн", namePh: "Имя получателя (необязательно)...", notePh: "Своё пожелание (необязательно)...", dl: "\uD83D\uDCE5 Сохранить / Отправить" },
-      ar: { occ: "المناسبة:", stl: "التصميم الفني (12 شكلاً مختلفاً):", rnd: "\uD83C\uDFB2 تصميم عشوائي", namePh: "اسم المُهدى إليه (اختياري)...", notePh: "رسالة إضافية (اختياري)...", dl: "\uD83D\uDCE5 حفظ / مشاركة البطاقة" }
+      en: { occ: "Occasion:", stl: "Artistic Style (12 Designs):", rnd: "Random", namePh: "Recipient name (optional)...", notePh: "Personal message (optional)...", dl: "Save / Share Card" },
+      ru: { occ: "Повод поздравления:", stl: "Дизайн открытки (12 стилей):", rnd: "Случайный", namePh: "Имя получателя (необязательно)...", notePh: "Своё пожелание (необязательно)...", dl: "Сохранить / Отправить" },
+      ar: { occ: "المناسبة:", stl: "التصميم الفني (12 شكلاً):", rnd: "عشوائي", namePh: "اسم المُهدى إليه (اختياري)...", notePh: "رسالة إضافية (اختياري)...", dl: "حفظ / مشاركة البطاقة" }
     }[lng];
 
     const occOpts = OCCASIONS.map(function (o, i) { return "<option value='" + i + "'>" + (o.label[lng] || o.label.en) + "</option>"; }).join("");
