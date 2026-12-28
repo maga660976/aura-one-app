@@ -361,7 +361,7 @@
       if (typeof ResizeObserver !== "undefined") {
         vpObserver = new ResizeObserver(() => {
           applyLayout();
-          followHighlight(0);
+          fitTextPage();
         });
         vpObserver.observe(vp);
       }
@@ -812,43 +812,91 @@
     });
   }
 
+  /* --- Страница текстом: подсветка точно по аяту --- */
+  const textCache = Object.create(null);
+
   function renderHighlightBoxes() {
-    const hlLayer = document.getElementById("ms-hl-layer");
-    if (!hlLayer) return;
-    hlLayer.innerHTML = "";
-    wordEl = null;
-    wordBoxes = [];
-
-    if (!pageAyahs.length || !pageLinesMap[curAyahIdx]) return;
-    const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    const lines = pageLinesMap[curAyahIdx];
-
-    lines.forEach(lineNum => {
-      const topPct = 4.5 + (lineNum - 1) * 6.1;
-      const box = mk("div", `position:absolute;left:${HL.x0}%;width:${HL.x1 - HL.x0}%;top:${topPct}%;height:${HL.h}%;background:${th.hl};border-radius:4px;transition:background 0.15s;`, hlLayer);
-      wordBoxes.push({ el: box, topPct, left: HL.x0, width: HL.x1 - HL.x0, height: HL.h });
-    });
-
-    if (mushafMode === "0" && wordBoxes.length) {
-      wordEl = mk("div", `position:absolute;top:${wordBoxes[0].topPct}%;height:${HL.h}%;width:12%;left:${HL.x1 - 12}%;background:${th.hlw};border-radius:4px;pointer-events:none;`, hlLayer);
-    }
+    const wrap = document.getElementById("ms-zoom-wrap");
+    if (!wrap || !pageAyahs.length) return;
+    const pg = mushafPage;
+    let box = document.getElementById("ms-text");
+    if (box && box.dataset.pg === String(pg)) return paintAyah();
+    if (box) box.remove();
+    showImage(true);
+    if (textCache[pg]) return buildTextPage(pg, textCache[pg]);
+    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&word_fields=text_qpc_hafs,text_uthmani,line_number&per_page=50`, 12000)
+      .then(r => {
+        if (!r || !r.verses || !r.verses.length) return;
+        textCache[pg] = r.verses;
+        if (pg === mushafPage) buildTextPage(pg, r.verses);
+      }).catch(() => {});
   }
 
-  function followHighlight(progress) {
-    if (!wordEl || !wordBoxes.length || mushafMode !== "0") return;
-    const p = Math.min(0.999, Math.max(0, progress));
-    const totalSpan = wordBoxes.length;
-    const exact = p * totalSpan;
-    const lineIdx = Math.min(wordBoxes.length - 1, Math.floor(exact));
-    const lineFrac = exact - lineIdx;
-    const wb = wordBoxes[lineIdx];
-    const wWidth = Math.max(8, Math.min(18, wb.width / 5));
-    const xPos = wb.left + wb.width - wWidth - lineFrac * (wb.width - wWidth);
+  function showImage(on) {
+    const page = document.getElementById("ms-page");
+    if (page) page.style.visibility = on ? "visible" : "hidden";
+  }
 
-    wordEl.style.top = wb.topPct + "%";
-    wordEl.style.height = wb.height + "%";
-    wordEl.style.width = wWidth + "%";
-    wordEl.style.left = xPos + "%";
+  function buildTextPage(pg, verses) {
+    const wrap = document.getElementById("ms-zoom-wrap");
+    if (!wrap || document.getElementById("ms-text")) return;
+    const box = mk("div", "position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;direction:rtl;overflow:hidden;", wrap);
+    box.id = "ms-text";
+    box.dataset.pg = String(pg);
+    const rowCss = "display:flex;justify-content:center;white-space:nowrap;line-height:1.95;font-family:'MadaniMushaf1440',serif;";
+    let row = null, line = -1;
+    verses.forEach(v => {
+      const parts = v.verse_key.split(":").map(Number);
+      const idx = pageAyahs.findIndex(a => a.surah && a.surah.number === parts[0] && a.numberInSurah === parts[1]);
+      if (parts[1] === 1 && pageAyahs[idx]) {
+        mk("div", rowCss + "border:1px solid currentColor;border-radius:8px;padding:0 1em;", box, pageAyahs[idx].surah.name);
+        if (parts[0] !== 1 && parts[0] !== 9) mk("div", rowCss, box, "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ");
+        line = -1;
+      }
+      (v.words || []).forEach(w => {
+        if (w.line_number !== line) { line = w.line_number; row = mk("div", rowCss, box); }
+        const el = mk("span", "padding:0 0.11em;", row, w.text_qpc_hafs || w.text_uthmani || w.text);
+        el.dataset.ayah = String(idx);
+      });
+    });
+    showImage(false);
+    fitTextPage();
+    paintAyah();
+  }
+
+  function fitTextPage() {
+    const box = document.getElementById("ms-text");
+    if (!box || !box.clientWidth) return;
+    box.style.fontSize = "30px";
+    let w = 0, h = 0;
+    Array.from(box.children).forEach(r => {
+      w = Math.max(w, Array.from(r.children).reduce((n, c) => n + c.offsetWidth + 7, 0) || r.scrollWidth);
+      h += r.offsetHeight;
+    });
+    if (w && h) box.style.fontSize = 30 * Math.min((box.clientWidth - 12) / w, box.clientHeight / h, 1.4) + "px";
+  }
+
+  function paintAyah() {
+    const box = document.getElementById("ms-text");
+    if (!box) return;
+    const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
+    box.style.color = th.txt;
+    box.style.background = th.bg;
+    wordBoxes = Array.from(box.querySelectorAll(`span[data-ayah="${curAyahIdx}"]`));
+    box.querySelectorAll("span[data-ayah]").forEach(el => {
+      el.style.background = el.dataset.ayah === String(curAyahIdx) ? th.hl : "transparent";
+    });
+    wordEl = null;
+  }
+
+  /* В режиме слов отмечается примерное слово (по длине слов) */
+  function followHighlight(progress) {
+    if (mushafMode !== "0" || !wordBoxes.length || !progress) return;
+    const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
+    const total = wordBoxes.reduce((n, el) => n + el.textContent.length, 0);
+    let acc = 0;
+    const cur = wordBoxes.find(el => (acc += el.textContent.length) >= progress * total);
+    wordBoxes.forEach(el => { el.style.background = el === cur ? th.hlw : th.hl; });
   }
 
   /* --- Аудиоплеер и синхронизация --- */
@@ -878,6 +926,20 @@
     }
 
     if (!au) return;
+    // если основной сервер не отвечает, пробуем запасной
+    const sNum = ayah.surah ? ayah.surah.number : curSurahNum;
+    const backup = "https://everyayah.com/data/Alafasy_128kbps/" + String(sNum).padStart(3, "0") + String(ayah.numberInSurah).padStart(3, "0") + ".mp3";
+    let wantPlay = !!autoPlay, triedBackup = false;
+    au.onerror = () => {
+      if (!triedBackup) {
+        triedBackup = true;
+        au.src = backup;
+        if (wantPlay) au.play().catch(() => {});
+      } else if (npTr && np) {
+        np.style.display = "block";
+        npTr.textContent = "⚠️ Звук не загрузился. Проверьте интернет или VPN.";
+      }
+    };
     au.src = getAyahAudioUrl(ayah.number);
     au.onended = () => {
       if (curAyahIdx + 1 < pageAyahs.length) {
@@ -889,7 +951,7 @@
         stopSyncLoop();
       }
     };
-    au.onplay = () => startSyncLoop();
+    au.onplay = () => { wantPlay = true; startSyncLoop(); };
     au.onpause = () => stopSyncLoop();
 
     if (autoPlay) {
