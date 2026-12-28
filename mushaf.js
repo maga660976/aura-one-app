@@ -24,8 +24,9 @@
   let bmToastTimer = null;
 
   let wordEl = null, wordBoxes = [], wordCum = [], wordIdx = -1, hlRaf = 0, resizeBound = false;
+  let vpObserver = null;
   let zoomScale = 1, panX = 0, panY = 0, startDist = 0, startScale = 1;
-  let touchStartX = 0, touchStartY = 0, lastPanX = 0, lastPanY = 0, isPinching = false;
+  let touchStartX = 0, touchStartY = 0, lastPanX = 0, lastPanY = 0, isPinching = false, isDragging = false;
 
   const pageCache = Object.create(null);
   const pageCacheOrder = [];
@@ -39,6 +40,13 @@
     gray:  { bg: "#e2e8f0", bar: "#cbd5e1", txt: "#0f172a", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
     night: { bg: "#090d16", bar: "#121826", txt: "#e2e8f0", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
   };
+
+  const RECITER_IDS = [
+    "ar.alafasy",
+    "ar.abdulbasitmurattal",
+    "ar.mahermuaiqly",
+    "ar.husary"
+  ];
 
   const SURAH_START_PAGES = "1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604".split(",").map(Number);
   const JUZ_PAGES = "1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582".split(",").map(Number);
@@ -120,12 +128,18 @@
     if (au) {
       au.pause();
       au.removeAttribute("src");
+      try { au.load(); } catch (_) {}
     }
     stopSyncLoop();
     if (resizeBound) {
       window.removeEventListener("resize", applyLayout);
       resizeBound = false;
     }
+    if (vpObserver) {
+      vpObserver.disconnect();
+      vpObserver = null;
+    }
+    unbindWakeListeners();
     const root = document.getElementById("qa-root");
     if (root) root.remove();
     allowSleep();
@@ -141,6 +155,8 @@
     const lng = getLng();
     if (!safeGetStorage("aura_mushaf_tr") || safeGetStorage("aura_mushaf_tr_lng") !== lng) {
       mushafTrEd = lng === "ru" ? "ru.kuliev" : (lng === "ar" ? "ar.muyassar" : "en.sahih");
+      safeSetStorage("aura_mushaf_tr", mushafTrEd);
+      safeSetStorage("aura_mushaf_tr_lng", lng);
     }
 
     const L = {
@@ -182,6 +198,7 @@
     const root = mk("div", "position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;overflow:hidden;", document.body);
     root.id = "qa-root";
     keepAwake();
+    bindWakeListeners();
     root.dir = lng === "ar" ? "rtl" : "ltr";
 
     const idxScreen = mk("div", "display:flex;flex-direction:column;height:100%;background:#121212;", root);
@@ -199,7 +216,7 @@
 
     const sBox = mk("div", "display:none;padding:8px 12px;background:#1a1a1a;border-bottom:1px solid #2c2c2c;", idxScreen);
     sBox.id = "qa-search-box";
-    const sIn = mk("input", "width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#121212;color:#fff;font-size:16px !important;", sBox);
+    const sIn = mk("input", "width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#121212;color:#fff;font-size:16px !important;box-sizing:border-box;", sBox);
     sIn.id = "qa-search-in";
     sIn.placeholder = L.searchPh;
     sIn.setAttribute("enterkeyhint", "go");
@@ -296,7 +313,7 @@
 
     const book = mk("div", "flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;", rdr);
     book.id = "ms-book";
-    const head = mk("div", "display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top, 0px)) 22px 6px 10px;font-size:15px;z-index:5;", book);
+    const head = mk("div", "display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top, 0px)) 22px 6px 10px;font-size:15px;font-weight:700;z-index:5;", book);
     head.id = "ms-head";
     const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;", book);
     vp.id = "ms-viewport";
@@ -311,7 +328,7 @@
     deco.id = "ms-deco";
     const hl = mk("div", "position:absolute;inset:0;pointer-events:none;", page);
     hl.id = "ms-hl-layer";
-    const foot = mk("div", "text-align:center;padding:4px;font-size:15px;z-index:5;", book);
+    const foot = mk("div", "text-align:center;padding:4px;font-size:15px;font-weight:700;z-index:5;", book);
     foot.id = "ms-foot";
 
     const np = mk("div", "background:#0f172a;padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));border-top:1px solid #334155;display:none;z-index:10;", rdr);
@@ -341,22 +358,28 @@
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener("resize", applyLayout);
-      if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { applyLayout(); followHighlight(0); }).observe(vp);
+      if (typeof ResizeObserver !== "undefined") {
+        vpObserver = new ResizeObserver(() => {
+          applyLayout();
+          followHighlight(0);
+        });
+        vpObserver.observe(vp);
+      }
     }
     setupReaderEvents();
+    setMushafBg(mushafBg);
     loadSurahDirectory();
     renderJuzDirectory();
     renderBookmarksDirectory();
   };
 
   /* --- Экран не гаснет, пока открыт Коран --- */
-  let wakeLock = null, wakePending = false;
+  let wakeLock = null, wakePending = false, wakeBound = false;
   function keepAwake() {
     if (!document.getElementById("qa-root") || !navigator.wakeLock || wakeLock || wakePending || document.visibilityState !== "visible") return;
     wakePending = true;
     navigator.wakeLock.request("screen").then(lock => {
       wakePending = false;
-      // Коран успели закрыть, пока шёл запрос
       if (!document.getElementById("qa-root")) { lock.release().catch(() => {}); return; }
       wakeLock = lock;
       lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
@@ -366,11 +389,635 @@
     if (wakeLock) wakeLock.release().catch(() => {});
     wakeLock = null;
   }
-  // повторный запрос после возврата в приложение и при касании, если телефон отказал
-  document.addEventListener("visibilitychange", keepAwake);
-  document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
-  document.addEventListener("click", keepAwake, true);
+  function bindWakeListeners() {
+    if (wakeBound) return;
+    wakeBound = true;
+    document.addEventListener("visibilitychange", keepAwake);
+    document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
+    document.addEventListener("click", keepAwake, true);
+  }
+  function unbindWakeListeners() {
+    if (!wakeBound) return;
+    wakeBound = false;
+    document.removeEventListener("visibilitychange", keepAwake);
+    document.removeEventListener("touchend", keepAwake, true);
+    document.removeEventListener("click", keepAwake, true);
+  }
 
   /* --- Полный экран, меню и поворот --- */
-  let chromeOn = false;
-  function is
+  let chromeOn = true;
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function enterFull() {
+    const el = document.getElementById("qa-root") || document.documentElement;
+    if (!isFullscreen()) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el).catch(() => {});
+    }
+  }
+  function exitFull() {
+    if (isFullscreen()) {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) ex.call(document).catch(() => {});
+    }
+  }
+  function setChrome(show) {
+    chromeOn = show;
+    const top = document.getElementById("qa-top");
+    const bot = document.getElementById("qa-bot");
+    if (top) top.style.display = show ? "flex" : "none";
+    if (bot) bot.style.display = show ? "block" : "none";
+    if (!show) {
+      const sp = document.getElementById("qa-set-panel");
+      const tp = document.getElementById("qa-trans-panel");
+      if (sp) sp.style.display = "none";
+      if (tp) tp.style.display = "none";
+    }
+    setTimeout(applyLayout, 20);
+  }
+  function toggleQaPanel(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const otherId = id === "qa-set-panel" ? "qa-trans-panel" : "qa-set-panel";
+    const other = document.getElementById(otherId);
+    if (other) other.style.display = "none";
+    el.style.display = el.style.display === "block" ? "none" : "block";
+    setTimeout(applyLayout, 20);
+  }
+
+  function applyTransform() {
+    const zw = document.getElementById("ms-zoom-wrap");
+    if (!zw) return;
+    zw.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+  }
+  function resetMushafZoom() {
+    zoomScale = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  }
+  function applyLayout() {
+    const vp = document.getElementById("ms-viewport");
+    const page = document.getElementById("ms-page");
+    if (!vp || !page) return;
+    const vw = vp.clientWidth;
+    const vh = vp.clientHeight;
+    if (!vw || !vh) return;
+    const ratio = 0.68;
+    let pw = vw;
+    let ph = pw / ratio;
+    if (ph > vh) {
+      ph = vh;
+      pw = ph * ratio;
+    }
+    page.style.width = pw + "px";
+    page.style.height = ph + "px";
+    page.style.left = Math.max(0, (vw - pw) / 2) + "px";
+    page.style.top = Math.max(0, (vh - ph) / 2) + "px";
+    fittedLayout = { pw, ph, left: (vw - pw) / 2, top: (vh - ph) / 2 };
+    applyTransform();
+  }
+
+  /* --- Навигация и списки (Суры, Джузы, Закладки) --- */
+  function switchQaTab(idx) {
+    [1, 2, 3].forEach(n => {
+      const tb = document.getElementById("qa-t-" + n);
+      const lst = document.getElementById("qa-list-" + n);
+      if (tb) {
+        tb.style.borderBottomColor = n === idx ? "#eab308" : "transparent";
+        tb.style.color = n === idx ? "#eab308" : "#9ca3af";
+      }
+      if (lst) lst.style.display = n === idx ? "flex" : "none";
+    });
+    if (idx === 3) renderBookmarksDirectory();
+  }
+  function toggleQaSearch() {
+    const box = document.getElementById("qa-search-box");
+    const inp = document.getElementById("qa-search-in");
+    if (!box) return;
+    const show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    if (show && inp) {
+      inp.value = "";
+      inp.focus();
+      filterQaList();
+    }
+  }
+  function filterQaList() {
+    const inp = document.getElementById("qa-search-in");
+    const q = (inp ? inp.value : "").trim().toLowerCase();
+    const list1 = document.getElementById("qa-list-1");
+    if (!list1) return;
+    Array.from(list1.children).forEach(row => {
+      const txt = (row.dataset.search || row.textContent || "").toLowerCase();
+      row.style.display = !q || txt.includes(q) ? "flex" : "none";
+    });
+  }
+  function goQaSearchPage() {
+    const inp = document.getElementById("qa-search-in");
+    if (!inp) return;
+    const num = parseInt(inp.value.trim(), 10);
+    if (num >= 1 && num <= 604) {
+      openQaReader(num);
+    }
+  }
+
+  function loadSurahDirectory() {
+    const list1 = document.getElementById("qa-list-1");
+    if (!list1) return;
+    if (surahList.length === 114) {
+      renderSurahList(surahList);
+      return;
+    }
+    list1.innerHTML = '<div style="padding:20px;text-align:center;color:#9ca3af;">Загрузка списка сур...</div>';
+    fetchJsonTimeout("https://api.alquran.cloud/v1/surah", 10000)
+      .then(res => {
+        if (res && Array.isArray(res.data)) {
+          surahList = res.data;
+          renderSurahList(surahList);
+        }
+      })
+      .catch(() => {
+        surahList = SURAH_START_PAGES.map((pg, i) => ({
+          number: i + 1,
+          name: "سورة " + (i + 1),
+          englishName: "Surah " + (i + 1),
+          numberOfAyahs: ""
+        }));
+        renderSurahList(surahList);
+      });
+  }
+
+  function renderSurahList(list) {
+    const list1 = document.getElementById("qa-list-1");
+    if (!list1) return;
+    list1.innerHTML = "";
+    list.forEach((s, i) => {
+      const pg = SURAH_START_PAGES[i] || 1;
+      const row = mk("div", "display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #222;cursor:pointer;color:#fff;", list1);
+      row.dataset.search = `${s.number} ${s.englishName} ${s.name} ${pg}`;
+      row.onclick = () => openQaReader(pg);
+      const left = mk("div", "display:flex;align-items:center;gap:10px;", row);
+      mk("span", "background:#27272a;color:#eab308;font-weight:800;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;", left, String(s.number));
+      const info = mk("div", "", left);
+      mk("div", "font-weight:700;font-size:15px;", info, s.englishName);
+      mk("div", "font-size:12px;color:#9ca3af;", info, (s.numberOfAyahs ? s.numberOfAyahs + " аятов · " : "") + "Стр. " + pg);
+      mk("div", "font-size:18px;font-weight:700;color:#eab308;", row, s.name);
+    });
+  }
+
+  function renderJuzDirectory() {
+    const list2 = document.getElementById("qa-list-2");
+    if (!list2) return;
+    list2.innerHTML = "";
+    JUZ_PAGES.forEach((pg, i) => {
+      const row = mk("div", "display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #222;cursor:pointer;color:#fff;", list2);
+      row.onclick = () => openQaReader(pg);
+      mk("span", "font-weight:700;font-size:15px;", row, `Джуз ${i + 1}`);
+      mk("span", "color:#eab308;font-weight:700;font-size:14px;", row, `Стр. ${pg} ➔`);
+    });
+  }
+
+  function renderBookmarksDirectory() {
+    const list3 = document.getElementById("qa-list-3");
+    if (!list3) return;
+    list3.innerHTML = "";
+    const bms = getBookmarks();
+    if (!bms.length) {
+      mk("div", "padding:24px;text-align:center;color:#9ca3af;font-size:14px;", list3, "Закладок пока нет");
+      return;
+    }
+    bms.forEach((bm, idx) => {
+      const row = mk("div", "display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #222;color:#fff;", list3);
+      const go = mk("div", "flex:1;cursor:pointer;", row);
+      go.onclick = () => openQaReader(bm.page);
+      mk("div", "font-weight:700;font-size:15px;color:#eab308;", go, bm.label || `Страница ${bm.page}`);
+      mk("div", "font-size:12px;color:#9ca3af;", go, bm.date || "");
+      const del = mk("button", "background:#3f1d1d;color:#fca5a5;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;", row, "✕");
+      del.type = "button";
+      del.onclick = () => {
+        const arr = getBookmarks();
+        arr.splice(idx, 1);
+        saveBookmarks(arr);
+        renderBookmarksDirectory();
+      };
+    });
+  }
+
+  function addQaBookmark() {
+    const bms = getBookmarks();
+    const sObj = surahList.find(s => s.number === curSurahNum);
+    const label = (sObj ? sObj.englishName + " · " : "") + "Стр. " + mushafPage;
+    const filtered = bms.filter(b => b.page !== mushafPage);
+    filtered.unshift({
+      page: mushafPage,
+      label,
+      date: new Date().toLocaleDateString()
+    });
+    saveBookmarks(filtered);
+    renderBookmarksDirectory();
+    const toast = document.getElementById("qa-bm-toast");
+    if (toast) {
+      toast.textContent = "✓ Сохранено в закладки";
+      clearBmToastTimer();
+      bmToastTimer = setTimeout(() => { toast.textContent = ""; }, 2200);
+    }
+  }
+
+  /* --- Открытие и закрытие читалки --- */
+  function openQaReader(pg) {
+    const idx = document.getElementById("qa-index");
+    const rdr = document.getElementById("qa-reader");
+    if (idx) idx.style.display = "none";
+    if (rdr) rdr.style.display = "flex";
+    setChrome(true);
+    enterFull();
+    loadMushafPage(pg || mushafPage);
+    setTimeout(applyLayout, 30);
+  }
+
+  function closeQaReader() {
+    const au = document.getElementById("ms-audio");
+    if (au) au.pause();
+    stopSyncLoop();
+    exitFull();
+    const idx = document.getElementById("qa-index");
+    const rdr = document.getElementById("qa-reader");
+    if (rdr) rdr.style.display = "none";
+    if (idx) idx.style.display = "flex";
+    const contPg = document.getElementById("qa-cont-pg");
+    if (contPg) contPg.textContent = "Стр. " + mushafPage + " ➔";
+  }
+
+  /* --- Темы оформления и настройки --- */
+  function setMushafBg(themeKey) {
+    if (!PAGE_THEMES[themeKey]) themeKey = "white";
+    mushafBg = themeKey;
+    safeSetStorage("aura_mushaf_bg", themeKey);
+    const th = PAGE_THEMES[themeKey];
+    const book = document.getElementById("ms-book");
+    const head = document.getElementById("ms-head");
+    const foot = document.getElementById("ms-foot");
+    const pImg = document.getElementById("ms-page-img");
+    if (book) book.style.background = th.bg;
+    if (head) { head.style.background = th.bar; head.style.color = th.txt; }
+    if (foot) { foot.style.background = th.bar; foot.style.color = th.txt; }
+    if (pImg) {
+      pImg.style.filter = th.filter;
+      pImg.style.mixBlendMode = themeKey === "night" ? "screen" : "multiply";
+    }
+    Object.keys(PAGE_THEMES).forEach(k => {
+      const btn = document.getElementById("qa-col-" + k);
+      if (btn) btn.style.borderColor = k === themeKey ? "#eab308" : "#444";
+    });
+    renderHighlightBoxes();
+  }
+
+  function setMushafTrEd(ed) {
+    mushafTrEd = ed;
+    safeSetStorage("aura_mushaf_tr", ed);
+    safeSetStorage("aura_mushaf_tr_lng", getLng());
+    loadMushafPage(mushafPage, true);
+  }
+
+  function saveQaAudioPrefs(restart) {
+    const recSel = document.getElementById("ms-rec");
+    const modSel = document.getElementById("ms-mode");
+    if (recSel) {
+      mushafReciter = recSel.value;
+      safeSetStorage("aura_mushaf_rec", mushafReciter);
+    }
+    if (modSel) {
+      mushafMode = modSel.value;
+      safeSetStorage("aura_mushaf_mode", mushafMode);
+    }
+    if (restart && pageAyahs.length) {
+      playAyahAt(curAyahIdx, false);
+    }
+  }
+
+  /* --- Загрузка страницы, текста, перевода и аудио --- */
+  function loadMushafPage(rawPg, forceReload) {
+    const pg = Math.min(604, Math.max(1, parseInt(rawPg, 10) || 1));
+    mushafPage = pg;
+    safeSetStorage("aura_mushaf_page", String(pg));
+
+    const pgIn = document.getElementById("ms-pg-in");
+    if (pgIn) pgIn.value = String(pg);
+    const foot = document.getElementById("ms-foot");
+    if (foot) foot.textContent = String(pg);
+
+    resetMushafZoom();
+    stopSyncLoop();
+    const au = document.getElementById("ms-audio");
+    if (au) au.pause();
+
+    const seq = ++loadSeq;
+    loadPageImage(pg);
+
+    const cacheKey = `${pg}_${mushafTrEd}`;
+    if (!forceReload && pageCache[cacheKey]) {
+      applyPageData(pageCache[cacheKey]);
+      return;
+    }
+
+    const arUrl = `https://api.alquran.cloud/v1/page/${pg}/quran-uthmani`;
+    const trUrl = `https://api.alquran.cloud/v1/page/${pg}/${mushafTrEd || "ru.kuliev"}`;
+
+    Promise.all([
+      fetchJsonTimeout(arUrl, 12000),
+      fetchJsonTimeout(trUrl, 12000).catch(() => null)
+    ]).then(([arRes, trRes]) => {
+      if (seq !== loadSeq) return;
+      const dataObj = {
+        ayahs: (arRes && arRes.data && arRes.data.ayahs) ? arRes.data.ayahs : [],
+        trAyahs: (trRes && trRes.data && trRes.data.ayahs) ? trRes.data.ayahs : []
+      };
+      cacheSetPage(cacheKey, dataObj);
+      applyPageData(dataObj);
+    }).catch(() => {
+      if (seq !== loadSeq) return;
+      pageAyahs = [];
+      pageTrAyahs = [];
+      renderTranslationPanel();
+    });
+  }
+
+  function loadPageImage(pg) {
+    const pImg = document.getElementById("ms-page-img");
+    if (!pImg) return;
+    const urls = getPageImgUrls(pg);
+    const myImgSeq = ++imgSeq;
+    let idx = 0;
+
+    function tryNext() {
+      if (myImgSeq !== imgSeq || idx >= urls.length) return;
+      pImg.onload = () => {
+        if (myImgSeq === imgSeq) applyLayout();
+      };
+      pImg.onerror = () => {
+        idx++;
+        tryNext();
+      };
+      pImg.src = urls[idx];
+    }
+    tryNext();
+  }
+
+  function applyPageData(dataObj) {
+    pageAyahs = dataObj.ayahs || [];
+    pageTrAyahs = dataObj.trAyahs || [];
+    curAyahIdx = 0;
+
+    if (pageAyahs.length) {
+      const first = pageAyahs[0];
+      curSurahNum = first.surah ? first.surah.number : 1;
+      const head = document.getElementById("ms-head");
+      if (head && first.surah) {
+        const juz = first.juz || 1;
+        head.innerHTML = `<span>${first.surah.englishName} (${first.surah.name})</span><span>Джуз ${juz}</span>`;
+      }
+      buildPageLineMapping();
+      prepareAyahAudio(0, false);
+    }
+    renderTranslationPanel();
+    renderHighlightBoxes();
+  }
+
+  /* --- Расчет координат строк на странице (15 строк мединского мусхафа) --- */
+  function buildPageLineMapping() {
+    pageLinesMap = {};
+    if (!pageAyahs.length) return;
+    const startLine = (mushafPage === 1 || mushafPage === 2) ? 5 : 1;
+    const endLine = (mushafPage === 1 || mushafPage === 2) ? 12 : 15;
+    const totalLines = endLine - startLine + 1;
+
+    const weights = pageAyahs.map(a => Math.max(10, (a.text || "").length));
+    const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+
+    let accWeight = 0;
+    pageAyahs.forEach((a, idx) => {
+      const startFrac = accWeight / totalWeight;
+      accWeight += weights[idx];
+      const endFrac = accWeight / totalWeight;
+
+      const lStart = startLine + Math.floor(startFrac * totalLines);
+      const lEnd = Math.min(endLine, startLine + Math.floor((endFrac - 0.0001) * totalLines));
+      const lines = [];
+      for (let l = lStart; l <= Math.max(lStart, lEnd); l++) {
+        lines.push(l);
+      }
+      pageLinesMap[idx] = lines;
+    });
+  }
+
+  function renderHighlightBoxes() {
+    const hlLayer = document.getElementById("ms-hl-layer");
+    if (!hlLayer) return;
+    hlLayer.innerHTML = "";
+    wordEl = null;
+    wordBoxes = [];
+
+    if (!pageAyahs.length || !pageLinesMap[curAyahIdx]) return;
+    const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
+    const lines = pageLinesMap[curAyahIdx];
+
+    lines.forEach(lineNum => {
+      const topPct = 4.5 + (lineNum - 1) * 6.1;
+      const box = mk("div", `position:absolute;left:${HL.x0}%;width:${HL.x1 - HL.x0}%;top:${topPct}%;height:${HL.h}%;background:${th.hl};border-radius:4px;transition:background 0.15s;`, hlLayer);
+      wordBoxes.push({ el: box, topPct, left: HL.x0, width: HL.x1 - HL.x0, height: HL.h });
+    });
+
+    if (mushafMode === "0" && wordBoxes.length) {
+      wordEl = mk("div", `position:absolute;top:${wordBoxes[0].topPct}%;height:${HL.h}%;width:12%;left:${HL.x1 - 12}%;background:${th.hlw};border-radius:4px;pointer-events:none;`, hlLayer);
+    }
+  }
+
+  function followHighlight(progress) {
+    if (!wordEl || !wordBoxes.length || mushafMode !== "0") return;
+    const p = Math.min(0.999, Math.max(0, progress));
+    const totalSpan = wordBoxes.length;
+    const exact = p * totalSpan;
+    const lineIdx = Math.min(wordBoxes.length - 1, Math.floor(exact));
+    const lineFrac = exact - lineIdx;
+    const wb = wordBoxes[lineIdx];
+    const wWidth = Math.max(8, Math.min(18, wb.width / 5));
+    const xPos = wb.left + wb.width - wWidth - lineFrac * (wb.width - wWidth);
+
+    wordEl.style.top = wb.topPct + "%";
+    wordEl.style.height = wb.height + "%";
+    wordEl.style.width = wWidth + "%";
+    wordEl.style.left = xPos + "%";
+  }
+
+  /* --- Аудиоплеер и синхронизация --- */
+  function getAyahAudioUrl(globalAyahNumber) {
+    const recKey = RECITER_IDS[parseInt(mushafReciter, 10) || 0] || "ar.alafasy";
+    return `https://cdn.islamic.network/quran/audio/128/${recKey}/${globalAyahNumber}.mp3`;
+  }
+
+  function prepareAyahAudio(idx, autoPlay) {
+    if (!pageAyahs[idx]) return;
+    curAyahIdx = idx;
+    const ayah = pageAyahs[idx];
+    const au = document.getElementById("ms-audio");
+    const np = document.getElementById("qa-now-playing");
+    const npTr = document.getElementById("qa-np-tr");
+
+    renderHighlightBoxes();
+
+    const trItem = pageTrAyahs[idx];
+    if (np && npTr) {
+      if (trItem && trItem.text) {
+        np.style.display = "block";
+        npTr.textContent = `(${ayah.surah ? ayah.surah.number : curSurahNum}:${ayah.numberInSurah}) ${trItem.text}`;
+      } else {
+        np.style.display = "none";
+      }
+    }
+
+    if (!au) return;
+    au.src = getAyahAudioUrl(ayah.number);
+    au.onended = () => {
+      if (curAyahIdx + 1 < pageAyahs.length) {
+        playAyahAt(curAyahIdx + 1, true);
+      } else if (mushafPage < 604) {
+        loadMushafPage(mushafPage + 1);
+        setTimeout(() => playAyahAt(0, true), 600);
+      } else {
+        stopSyncLoop();
+      }
+    };
+    au.onplay = () => startSyncLoop();
+    au.onpause = () => stopSyncLoop();
+
+    if (autoPlay) {
+      au.play().catch(() => {});
+    }
+  }
+
+  function playAyahAt(idx, autoPlay) {
+    prepareAyahAudio(idx, autoPlay);
+  }
+
+  function startSyncLoop() {
+    stopSyncLoop();
+    function tick() {
+      const au = document.getElementById("ms-audio");
+      if (au && !au.paused && au.duration > 0) {
+        followHighlight(au.currentTime / au.duration);
+      }
+      hlRaf = requestAnimationFrame(tick);
+    }
+    hlRaf = requestAnimationFrame(tick);
+  }
+
+  function stopSyncLoop() {
+    if (hlRaf) {
+      cancelAnimationFrame(hlRaf);
+      hlRaf = 0;
+    }
+  }
+
+  function renderTranslationPanel() {
+    const panel = document.getElementById("qa-trans-panel");
+    if (!panel) return;
+    panel.innerHTML = "";
+    if (!pageAyahs.length) {
+      mk("div", "color:#9ca3af;font-size:14px;", panel, "Перевод недоступен для этой страницы.");
+      return;
+    }
+    pageAyahs.forEach((a, idx) => {
+      const tr = pageTrAyahs[idx];
+      const item = mk("div", "padding:8px 4px;border-bottom:1px solid #1e293b;cursor:pointer;", panel);
+      item.onclick = () => playAyahAt(idx, true);
+      mk("div", "color:#eab308;font-size:13px;font-weight:700;margin-bottom:2px;", item, `${a.surah ? a.surah.englishName : ""} ${a.numberInSurah}`);
+      mk("div", "color:#f1f5f9;font-size:14px;line-height:1.45;", item, tr ? tr.text : a.text);
+    });
+  }
+
+  /* --- Жесты: тап по экрану, свайп страниц, пинч-зум --- */
+  function setupReaderEvents() {
+    const vp = document.getElementById("ms-viewport");
+    if (!vp) return;
+
+    let tapTimer = 0;
+
+    vp.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isPinching = true;
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        startDist = Math.hypot(dx, dy);
+        startScale = zoomScale;
+      } else if (e.touches.length === 1) {
+        isPinching = false;
+        isDragging = true;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        lastPanX = panX;
+        lastPanY = panY;
+      }
+    }, { passive: true });
+
+    vp.addEventListener("touchmove", (e) => {
+      if (isPinching && e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        if (startDist > 0) {
+          zoomScale = Math.min(3.5, Math.max(1, startScale * (dist / startDist)));
+          if (zoomScale === 1) { panX = 0; panY = 0; }
+          applyTransform();
+        }
+      } else if (isDragging && e.touches.length === 1 && zoomScale > 1.05) {
+        panX = lastPanX + (e.touches[0].clientX - touchStartX);
+        panY = lastPanY + (e.touches[0].clientY - touchStartY);
+        applyTransform();
+      }
+    }, { passive: true });
+
+    vp.addEventListener("touchend", (e) => {
+      if (isPinching) {
+        if (e.touches.length < 2) isPinching = false;
+        return;
+      }
+      if (!isDragging) return;
+      isDragging = false;
+
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (zoomScale <= 1.05 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx > 0) {
+          loadMushafPage(mushafPage + 1);
+        } else {
+          loadMushafPage(mushafPage - 1);
+        }
+        return;
+      }
+
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        if (tapTimer) {
+          clearTimeout(tapTimer);
+          tapTimer = 0;
+          if (zoomScale > 1.1) {
+            resetMushafZoom();
+          } else {
+            zoomScale = 2.0;
+            applyTransform();
+          }
+        } else {
+          tapTimer = setTimeout(() => {
+            tapTimer = 0;
+            setChrome(!chromeOn);
+          }, 230);
+        }
+      }
+    }, { passive: true });
+  }
+})();
