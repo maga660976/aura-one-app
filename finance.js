@@ -84,10 +84,14 @@
     if (!selectEl) return;
     if (document.activeElement === selectEl) return;
     const prev = selectEl.value || fallbackVal;
+    const isBase = selectEl.id === "fin-base-cur";
     const currentVals = Array.from(selectEl.options).map((o) => o.value);
     const same = currentVals.length === codes.length && codes.every((c, idx) => currentVals[idx] === c);
     if (!same) {
-      selectEl.innerHTML = codes.map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+      selectEl.innerHTML = codes.map((c) => {
+        const lbl = isBase ? (getCountryFlag(c) + " " + c) : c;
+        return "<option value='" + c + "'>" + lbl + "</option>";
+      }).join("");
     }
     const target = codes.indexOf(prev) !== -1 ? prev : (codes.indexOf(fallbackVal) !== -1 ? fallbackVal : codes[0]);
     if (target && selectEl.value !== target) selectEl.value = target;
@@ -109,7 +113,7 @@
       syncSelectOptions(baseEl, sortedFiat, "RUB");
     }
   }
-  const CUR_INFO = {
+    const CUR_INFO = {
     USD: { f: "🇺🇸", s: "$" }, EUR: { f: "🇪🇺", s: "€" }, RUB: { f: "🇷🇺", s: "₽" },
     EGP: { f: "🇪🇬", s: "ج.م" }, SAR: { f: "🇸🇦", s: "﷼" }, AED: { f: "🇦🇪", s: "د.إ" },
     TRY: { f: "🇹🇷", s: "₺" }, GBP: { f: "🇬🇧", s: "£" }, CNY: { f: "🇨🇳", s: "¥" },
@@ -154,18 +158,15 @@
     return code;
   }
 
-  const renderFlagImg = (code) => "<span style='display:inline-block;font-size:7.5mm;line-height:1;margin-right:6px;vertical-align:middle;'>" + getCountryFlag(code) + "</span>";
-  const renderBigSym = (sym) => "<span style='display:inline-block;font-size:7.5mm;line-height:1;font-weight:900;color:#f59e0b;vertical-align:middle;margin-left:3.5mm;'>" + sym + "</span>";
+  const renderFlagImg = (code) => "<span style='display:inline-block;font-size:7mm;line-height:1;margin-right:6px;vertical-align:middle;'>" + getCountryFlag(code) + "</span>";
   const renderCryptoImg = (sym) => {
     const b = CRYPTO_BADGES[sym] || { ch: sym[0] || "C", bg: "#38bdf8", fg: "#0f172a" };
-    return "<span style='display:inline-flex;align-items:center;justify-content:center;width:7.5mm;height:7.5mm;border-radius:50%;background:" + b.bg + ";color:" + b.fg + ";font-size:4.8mm;font-weight:900;margin-right:6px;flex-shrink:0;'>" + b.ch + "</span>";
+    return "<span style='display:inline-flex;align-items:center;justify-content:center;width:7mm;height:7mm;border-radius:50%;background:" + b.bg + ";color:" + b.fg + ";font-size:4.5mm;font-weight:900;margin-right:6px;flex-shrink:0;'>" + b.ch + "</span>";
   };
 
   function formatMoney(val, base, isCrypto) {
-    const badge = "<span style='display:inline-flex;align-items:center;margin-left:3.5mm;'>" + renderFlagImg(base) + "<span style='font-size:7.5mm;line-height:1;font-weight:900;color:#f59e0b;'>" + getCurSymbol(base) + "</span></span>";
-    if (!Number.isFinite(val) || val <= 0) return "0.00" + badge;
-    const s = (isCrypto && val >= 100) ? Math.round(val).toLocaleString("ru-RU") : (val >= 1 ? val.toFixed(2) : (val >= 0.01 ? val.toFixed(4) : val.toFixed(5)));
-    return s + badge;
+    if (!Number.isFinite(val) || val <= 0) return "0.00";
+    return (isCrypto && val >= 100) ? Math.round(val).toLocaleString("ru-RU") : (val >= 1 ? val.toFixed(2) : (val >= 0.01 ? val.toFixed(4) : val.toFixed(5)));
   }
 
   window.updateLiveBoardUI = function () {
@@ -197,13 +198,15 @@
     const filteredCrypto = cryptoSyms.filter((c) => !q || c.indexOf(q) !== -1);
     const filteredFiat = orderedFiat.filter((c) => c !== base && (!q || c.indexOf(q) !== -1));
 
-    const card = (lbl, val) => "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;'><div style='font-size:19px;color:#cbd5e1;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;'>" + lbl + "</div><div style='font-size:21px;color:#38bdf8;font-weight:900;display:flex;align-items:center;flex-wrap:wrap;word-break:break-word;'>" + val + "</div></div>";
+    const card = (lbl, val) => "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;'><div style='font-size:20px;color:#cbd5e1;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;'>" + lbl + "</div><div style='font-size:21px;color:#38bdf8;font-weight:900;display:flex;align-items:center;flex-wrap:wrap;word-break:break-word;'>" + val + "</div></div>";
     let html = "";
     if (filteredFiat.length) {
       html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.fiat + "</div><div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:380px;overflow-y:auto;padding-right:2px;margin-bottom:14px;'>";
       html += filteredFiat.map((code) => {
         const sym = getCurSymbol(code);
-        return card(renderFlagImg(code) + "1 " + code + (sym !== code ? renderBigSym(sym) : ""), formatMoney(baseRate / (usdRates[code] > 0 ? usdRates[code] : 1), base, false));
+        const symSize = sym.length > 2 ? "5mm" : "7mm";
+        const symHtml = sym !== code ? ("<span style='display:inline-block;font-size:" + symSize + ";line-height:1;font-weight:900;color:#f59e0b;margin-left:2.5mm;'>" + sym + "</span>") : "";
+        return card(renderFlagImg(code) + "1 " + code + symHtml, formatMoney(baseRate / (usdRates[code] > 0 ? usdRates[code] : 1), base, false));
       }).join("") + "</div>";
     }
     if (filteredCrypto.length) {
@@ -265,7 +268,7 @@
     const mkBtn = (fn) => "<button type='button' onclick='" + fn + "' style='width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;'>" + L.calc + "</button>";
     const opts = L.m.map((name, i) => "<option value='" + (i + 1) + "'>" + name + "</option>").join("");
     const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
-    const baseOpts = ["RUB", "USD", "EUR", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+    const baseOpts = ["RUB", "USD", "EUR", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + getCountryFlag(c) + " " + c + "</option>").join("");
 
     if (initTimer) clearTimeout(initTimer);
     initTimer = setTimeout(() => {
@@ -296,7 +299,7 @@
         "</div>" +
         "<div id='fin-rates-status' style='font-size:14px;color:#22c55e;margin-bottom:10px;'>⏳...</div>" +
         "<div style='display:flex;gap:8px;margin-bottom:10px;'>" +
-          "<select id='fin-base-cur' onchange='updateLiveBoardUI()' style='width:95px;padding:10px;border-radius:10px;background:#1e293b;color:#38bdf8;border:1px solid #475569;font-size:16px;font-weight:800;'>" + baseOpts + "</select>" +
+          "<select id='fin-base-cur' onchange='updateLiveBoardUI()' style='width:125px;padding:10px;border-radius:10px;background:#1e293b;color:#38bdf8;border:1px solid #475569;font-size:16px;font-weight:800;'>" + baseOpts + "</select>" +
           "<input id='fin-rate-search' oninput='updateLiveBoardUI()' placeholder='" + L.searchPh + "' style='flex:1;padding:10px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:16px;'>" +
         "</div>" +
         "<div id='fin-rates-grid'></div>" +
