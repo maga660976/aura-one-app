@@ -1,242 +1,338 @@
-/* AURA ONE — Исламские открытки: 10 поздравлений × 8 оформлений на каждую тему */
+/* AURA ONE — Diverse Islamic & Greeting Cards (12 Artistic Styles) */
 (function () {
   "use strict";
 
-  const UI = {
-    en: { occ: ["Eid al-Fitr", "Eid al-Adha", "Ramadan", "Jumu'ah", "Nikah / Wedding"], ph: "Recipient name (optional)...", btn: "📥 Download Card (PNG)", pick: "Choose a card" },
-    ru: { occ: ["Ид аль-Фитр (Ураза-байрам)", "Ид аль-Адха (Курбан-байрам)", "Рамадан", "Джума (пятница)", "Никах / Свадьба"], ph: "Имя получателя (необязательно)...", btn: "📥 Скачать открытку (PNG)", pick: "Выберите открытку" },
-    ar: { occ: ["عيد الفطر", "عيد الأضحى", "رمضان", "الجمعة", "الزواج"], ph: "اكتب اسم المهدى إليه (اختياري)...", btn: "📥 تحميل البطاقة (PNG)", pick: "اختر بطاقة" }
-  };
+  const MUSHAF_FONT = "'MadaniMushaf1440', serif";
 
-  const TITLES = ["عِيدُ فِطْرٍ مُبَارَك", "عِيدُ أَضْحَى مُبَارَك", "رَمَضَانُ كَرِيم", "جُمُعَةٌ مُبَارَكَة", "بَارَكَ اللَّهُ لَكُمَا"];
-
-  const TEXTS = {
-    ru: [
-      "С праздником Ид аль-Фитр!|Пусть Аллах примет ваш пост и молитвы|Мира и баракята вашему дому|Светлого и радостного Ураза-байрама!|Пусть радость этого дня останется с вами|Такаббаллаху минна ва минкум|Здоровья вам и вашим близким|Пусть Всевышний примет ваши добрые дела|Счастья, тепла и милости Аллаха|Пусть ваши дуа будут приняты",
-      "С праздником Ид аль-Адха!|Пусть Аллах примет вашу жертву|Благословенного Курбан-байрама!|Мира и достатка вашей семье|Такаббаллаху минна ва минкум|Пусть Всевышний дарует вам хадж|Крепкой веры и доброго здоровья|Пусть милость Аллаха будет с вами|Радости вашему дому и родным|Пусть ваши добрые дела умножатся",
-      "Благословенного Рамадана!|Пусть пост будет лёгким, а дуа принятыми|Месяца милости и прощения!|Пусть Коран озарит ваше сердце|Мира вашему дому в священный месяц|Пусть Аллах дарует вам Ночь предопределения|Благословенного сухура и ифтара|Пусть этот месяц очистит наши сердца|Рамадан Мубарак вам и вашей семье|Пусть Всевышний примет ваше поклонение",
-      "Благословенной пятницы!|Пусть ваши дуа будут приняты|Мира и света вашему сердцу|Не забудьте прочесть суру «Аль-Кахф»|Побольше салаватов в этот день|Пусть Аллах простит наши грехи|Доброй и благодатной Джумы!|Пусть пятница принесёт облегчение|Здоровья и баракята вам и близким|Да хранит вас Всевышний",
-      "Баракаллаху лякума!|Пусть Аллах благословит ваш союз|Любви и милосердия в вашей семье|Счастливой совместной жизни!|Пусть ваш дом наполнится миром|Да соединит вас Аллах в благом|Праведного и крепкого потомства|Пусть ваша любовь растёт с годами|С благословенным никахом!|Вместе к довольству Всевышнего"
-    ],
-    en: [
-      "Eid al-Fitr Mubarak!|May Allah accept your fasting and prayers|Peace and barakah to your home|A joyful and blessed Eid!|May the joy of this day stay with you|Taqabbalallahu minna wa minkum|Health to you and your loved ones|May your good deeds be accepted|Happiness and the mercy of Allah|May your duas be answered",
-      "Eid al-Adha Mubarak!|May Allah accept your sacrifice|A blessed Eid to you!|Peace and plenty to your family|Taqabbalallahu minna wa minkum|May Allah grant you Hajj|Strong faith and good health|May Allah's mercy be with you|Joy to your home and relatives|May your good deeds multiply",
-      "Ramadan Kareem!|May your fasting be easy and duas accepted|A month of mercy and forgiveness!|May the Quran light your heart|Peace to your home this holy month|May you reach the Night of Decree|A blessed suhoor and iftar|May this month purify our hearts|Ramadan Mubarak to your family|May Allah accept your worship",
-      "Jumu'ah Mubarak!|May your duas be answered|Peace and light to your heart|Remember to read Surah Al-Kahf|Send many salawat today|May Allah forgive our sins|A blessed Friday to you!|May this Friday bring you ease|Health and barakah to your loved ones|May Allah protect you",
-      "Barakallahu lakuma!|May Allah bless your union|Love and mercy in your family|A happy life together!|May your home be filled with peace|May Allah join you in goodness|May you have righteous children|May your love grow with the years|Congratulations on your Nikah!|Together towards Allah's pleasure"
-    ],
-    ar: [
-      "تقبل الله منا ومنكم|كل عام وأنتم بخير|عيدكم مبارك وأيامكم سعيدة|أعاده الله علينا وعليكم باليمن|تقبل الله صيامكم وقيامكم|عيد سعيد لكم ولأحبابكم|أدام الله أفراحكم|جعل الله عيدكم نوراً وسروراً|دمتم بصحة وعافية|استجاب الله دعاءكم",
-      "كل عام وأنتم بخير|تقبل الله طاعاتكم|تقبل الله أضحيتكم|عيد أضحى سعيد عليكم|أعاده الله عليكم بالخير والبركات|رزقكم الله حج بيته الحرام|أدام الله عليكم الصحة والعافية|عيدكم مبارك وعساكم من عواده|جعل الله أيامكم أفراحاً|تقبل الله منا ومنكم",
-      "مبارك عليكم الشهر الفضيل|تقبل الله صيامكم وقيامكم|شهر رحمة ومغفرة|جعل الله القرآن ربيع قلوبكم|بلغكم الله ليلة القدر|رمضان مبارك عليكم وعلى أهلكم|صوماً مقبولاً وإفطاراً شهياً|أهلّه الله علينا بالأمن والإيمان|كل عام وأنتم إلى الله أقرب|اللهم تقبل منا",
-      "جمعة طيبة مباركة|استجاب الله دعاءكم|نوّر الله قلوبكم|لا تنسوا سورة الكهف|أكثروا من الصلاة على النبي|غفر الله لنا ولكم|جمعة خير وبركة|يسّر الله أموركم|حفظكم الله ورعاكم|اللهم اجعلها ساعة إجابة",
-      "بارك الله لكما وبارك عليكما|وجمع بينكما في خير|زواج مبارك|جعل الله بينكما مودة ورحمة|دامت أفراحكم|رزقكم الله الذرية الصالحة|حياة سعيدة مليئة بالبركة|ألف مبروك|أسعد الله أيامكما|على طاعة الله ورضوانه"
-    ]
-  };
-
-  // фон сверху, фон снизу, рамка, заголовок, текст, узор
-  const DESIGNS = [
-    ["#064e3b", "#0f172a", "#f59e0b", "#fde68a", "#f8fafc", "moon"],
-    ["#1e1b4b", "#312e81", "#e9c468", "#fef3c7", "#e0e7ff", "stars"],
-    ["#0b6b5c", "#06332c", "#e9c468", "#fff3d1", "#ecfdf5", "leaves"],
-    ["#fdf6e3", "#f3e3bd", "#a9741c", "#0b6b5c", "#3f2d10", "flowers"],
-    ["#4a0d2b", "#1f0614", "#f0b7c6", "#ffe4ec", "#fff1f5", "lanterns"],
-    ["#f97316", "#4c1d95", "#fde68a", "#fffbeb", "#fff7ed", "mosque"],
-    ["#e0f2fe", "#bae6fd", "#0369a1", "#075985", "#0c4a6e", "mosque"],
-    ["#111111", "#2a2113", "#d4af37", "#f5d77a", "#f7efd8", "rosette"]
+  const OCCASIONS = [
+    {
+      id: "fitr",
+      label: { en: "🌙 Eid al-Fitr", ru: "🌙 Ид аль-Фитр (Ураза-байрам)", ar: "🌙 عيد الفطر المبارك" },
+      arTitle: "عِيدُ فِطْرٍ مُبَارَكٌ",
+      sub: { en: "May Allah accept your fasting and good deeds", ru: "Да примет Аллах ваш пост и благие деяния", ar: "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ" }
+    },
+    {
+      id: "adha",
+      label: { en: "🕋 Eid al-Adha", ru: "🕋 Ид аль-Адха (Курбан-байрам)", ar: "🕋 عيد الأضحى المبارك" },
+      arTitle: "عِيدُ أَضْحَى مُبَارَكٌ",
+      sub: { en: "Wishing you peace, blessings and joy", ru: "Мира, благословения и радости вашему дому", ar: "كُلُّ عَامٍ وَأَنْتُمْ بِخَيْرٍ وَصِحَّةٍ وَسَعَادَةٍ" }
+    },
+    {
+      id: "ramadan",
+      label: { en: "✨ Ramadan Kareem", ru: "✨ Рамадан Карим", ar: "✨ رمضان كريم" },
+      arTitle: "رَمَضَانُ كَرِيمٌ",
+      sub: { en: "A month of mercy, forgiveness and light", ru: "Месяц милости, прощения и света", ar: "شَهْرُ الرَّحْمَةِ وَالْمَغْفِرَةِ وَالْعِتْقِ مِنَ النَّارِ" }
+    },
+    {
+      id: "jumuah",
+      label: { en: "🕌 Jumu'ah Mubarak", ru: "🕌 Благословенная пятница", ar: "🕌 جمعة مباركة" },
+      arTitle: "جُمُعَةٌ مُبَارَكَةٌ",
+      sub: { en: "May your Friday be filled with light and barakah", ru: "Пусть эта пятница будет наполнена светом и баракатом", ar: "أَنَارَ اللَّهُ جُمُعَتَكُمْ بِالْقُرْآنِ وَالذِّكْرِ" }
+    },
+    {
+      id: "nikah",
+      label: { en: "💍 Nikah / Wedding", ru: "💍 Никах / Свадьба", ar: "💍 زواج مبارك" },
+      arTitle: "بَارَكَ اللَّهُ لَكُمَا",
+      sub: { en: "May Allah unite you in goodness and love", ru: "Да объединит вас Аллах во благе и любви", ar: "بَارَكَ اللَّهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ" }
+    },
+    {
+      id: "baby",
+      label: { en: "👶 Newborn Blessing", ru: "👶 Рождение ребёнка", ar: "👶 مولود مبارك" },
+      arTitle: "بُورِكَ لَكُمْ فِي الْمَوْهُوبِ",
+      sub: { en: "May this child grow in faith and righteousness", ru: "Пусть малыш растёт здоровым и праведным", ar: "جَعَلَهُ اللَّهُ مِنْ الصَّالِحِينَ الْبَارِّينَ" }
+    },
+    {
+      id: "hajj",
+      label: { en: "🕋 Hajj / Umrah", ru: "🕋 Хадж / Умра", ar: "🕋 حج مبرور وعمرة مقبولة" },
+      arTitle: "حَجٌّ مَبْرُورٌ وَسَعْيٌ مَشْكُورٌ",
+      sub: { en: "May your pilgrimage be accepted and rewarded", ru: "Да примет Аллах ваше паломничество", ar: "تَقَبَّلَ اللَّهُ طَاعَتَكُمْ وَرَدَّكُمْ سَالِمِينَ" }
+    },
+    {
+      id: "dua",
+      label: { en: "🤲 Warm Dua & Barakah", ru: "🤲 Доброе пожелание", ar: "🤲 دعاء بالخير والبركة" },
+      arTitle: "جَزَاكُمُ اللَّهُ خَيْرًا",
+      sub: { en: "May Allah grant you health, peace and success", ru: "Да дарует вам Аллах здоровье, мир и благополучие", ar: "حَفِظَكُمُ اللَّهُ وَرَعَاكُمْ وَبَارَكَ فِي أَهْلِكُمْ" }
+    }
   ];
-  const COUNT = 80;
-  let selected = 0;
 
-  function curLang(lng) {
-    const l = lng || window.lang;
-    return (l === "ru" || l === "ar" || l === "en") ? l : "en";
+  const STYLES = [
+    { id: "mosque", name: { en: "1. Midnight Mosque", ru: "1. Ночная мечеть", ar: "١. مسجد الليل" }, bg1: "#071324", bg2: "#123456", gold: "#f59e0b", txt: "#f8fafc", art: "mosque" },
+    { id: "kaaba", name: { en: "2. Kiswah Black & Gold", ru: "2. Кисва Каабы (Чёрное золото)", ar: "٢. كسوة الكعبة" }, bg1: "#09090b", bg2: "#1c1917", gold: "#eab308", txt: "#fefce8", art: "kaaba" },
+    { id: "pearl", name: { en: "3. Royal Pearl & Gold", ru: "3. Жемчуг и золото (Никах)", ar: "٣. لؤلؤ وذهب" }, bg1: "#fdfbf7", bg2: "#f3e8d2", gold: "#b45309", txt: "#292524", art: "arch" },
+    { id: "emerald", name: { en: "4. Medina Emerald", ru: "4. Изумруд Медины", ar: "٤. زمرد المدينة" }, bg1: "#042f2e", bg2: "#065f46", gold: "#fbbf24", txt: "#ecfdf5", art: "mandala" },
+    { id: "lanterns", name: { en: "5. Velvet & Fanous Lanterns", ru: "5. Бордовый бархат и фонари", ar: "٥. فوانيس رمضان" }, bg1: "#2e0814", bg2: "#581329", gold: "#fcd34d", txt: "#fff1f2", art: "lanterns" },
+    { id: "desert", name: { en: "6. Golden Desert Sunset", ru: "6. Закат в пустыне", ar: "٦. غروب الصحراء" }, bg1: "#3b1507", bg2: "#9a3412", gold: "#fde047", txt: "#fffbeb", art: "desert" },
+    { id: "turquoise", name: { en: "7. Samarkand Turquoise", ru: "7. Бирюза Самарканда", ar: "٧. فيروز سمرقند" }, bg1: "#083344", bg2: "#0e7490", gold: "#facc15", txt: "#ecfeff", art: "stars" },
+    { id: "andalus", name: { en: "8. Andalusian Cream", ru: "8. Андалузский шёлк", ar: "٨. حرير الأندلس" }, bg1: "#faf5eb", bg2: "#e7dcc8", gold: "#92400e", txt: "#1e293b", art: "mandala" },
+    { id: "sapphire", name: { en: "9. Sapphire Crescent", ru: "9. Сапфировый полумесяц", ar: "٩. هلال الياقوت" }, bg1: "#0f172a", bg2: "#1e3a8a", gold: "#38bdf8", txt: "#f8fafc", art: "crescent" },
+    { id: "olive", name: { en: "10. Olive & Gold Leaf", ru: "10. Олива и сусальное золото", ar: "١٠. زيتون وذهب" }, bg1: "#1a2416", bg2: "#36492b", gold: "#eab308", txt: "#f7fee7", art: "arch" },
+    { id: "dawn", name: { en: "11. Fajr Morning Dawn", ru: "11. Утренний рассвет (Фаджр)", ar: "١١. إشراقة الفجر" }, bg1: "#1e1b4b", bg2: "#4c1d95", gold: "#f9a8d4", txt: "#fdf4ff", art: "crescent" },
+    { id: "silver", name: { en: "12. Moonlight Silver", ru: "12. Лунное серебро", ar: "١٢. فضة القمر" }, bg1: "#111827", bg2: "#374151", gold: "#e5e7eb", txt: "#f9fafb", art: "stars" }
+  ];
+    function getCurLang(fallback) {
+    const l = fallback || window.lang || document.documentElement.lang || "ru";
+    return (l === "ru" || l === "ar" || l === "en") ? l : "ru";
   }
 
-  function oval(ctx, x, y, rx, ry, angle, color) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-  }
-  function star(ctx, x, y, r, color) {
-    ctx.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8, k = i % 2 ? r * 0.45 : r;
-      ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k);
+  function wrapLines(ctx, text, maxW) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = new Array();
+    let line = "";
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? (line + " " + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
     }
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-  }
-  function crescent(ctx, x, y, r, color) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, Math.PI * 0.25, Math.PI * 1.75, false);
-    ctx.quadraticCurveTo(x - r * 0.55, y, x + r * 0.707, y + r * 0.707);
-    ctx.fillStyle = color;
-    ctx.fill();
-    star(ctx, x + r * 0.75, y, r * 0.3, color);
+    if (line) lines.push(line);
+    return lines;
   }
 
-  function decorate(ctx, kind, c) {
-    crescent(ctx, 290, 112, 46, c);
-    const corners = [[70, 70, 1, 1], [530, 70, -1, 1], [70, 530, 1, -1], [530, 530, -1, -1]];
-    if (kind === "stars") {
-      [[110, 100, 14], [180, 160, 8], [455, 95, 11], [500, 180, 16], [90, 230, 7], [420, 165, 6], [95, 470, 10], [505, 455, 12]].forEach(s => star(ctx, s[0], s[1], s[2], c));
-    } else if (kind === "leaves") {
-      corners.forEach(k => {
-        for (let i = 0; i < 6; i++) {
-          oval(ctx, k[0] + k[2] * i * 22, k[1] + k[3] * (i % 2) * 14, 17, 7, k[2] * k[3] * (i % 2 ? 0.8 : -0.5), c);
-          oval(ctx, k[0] + k[2] * (i % 2) * 14, k[1] + k[3] * i * 22, 7, 17, k[2] * k[3] * (i % 2 ? -0.7 : 0.5), c);
-        }
-      });
-    } else if (kind === "flowers") {
-      corners.forEach(k => [[0, 0, 1], [58, 8, 0.6], [8, 58, 0.6]].forEach(f => {
-        const x = k[0] + k[2] * f[0], y = k[1] + k[3] * f[1];
-        for (let i = 0; i < 8; i++) {
-          const a = i * Math.PI / 4;
-          oval(ctx, x + Math.cos(a) * 17 * f[2], y + Math.sin(a) * 17 * f[2], 15 * f[2], 7 * f[2], a, c);
-        }
-        oval(ctx, x, y, 9 * f[2], 9 * f[2], 0, "#d9577a");
-      }));
-    } else if (kind === "lanterns") {
-      [[105, 130], [165, 90], [435, 90], [495, 130]].forEach(p => {
-        ctx.fillStyle = c;
-        ctx.fillRect(p[0] - 1, 36, 2, p[1] - 36);
-        ctx.fillRect(p[0] - 12, p[1], 24, 7);
-        oval(ctx, p[0], p[1] + 30, 20, 25, 0, c);
-        oval(ctx, p[0], p[1] + 30, 9, 16, 0, "#fff7c2");
-        ctx.fillStyle = c;
-        ctx.fillRect(p[0] - 12, p[1] + 52, 24, 7);
-      });
-    } else if (kind === "mosque") {
-      ctx.fillStyle = c;
-      ctx.globalAlpha = 0.45;
-      ctx.fillRect(130, 500, 340, 45);
-      [[300, 500, 62], [200, 512, 34], [400, 512, 34]].forEach(d => {
-        ctx.beginPath(); ctx.arc(d[0], d[1], d[2], Math.PI, 0); ctx.fill();
-      });
-      [90, 494].forEach(x => {
-        ctx.fillRect(x, 430, 16, 115);
-        ctx.beginPath(); ctx.moveTo(x - 4, 430); ctx.lineTo(x + 8, 400); ctx.lineTo(x + 20, 430); ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-    } else if (kind === "rosette") {
-      corners.forEach(k => {
-        for (let i = 0; i < 12; i++) {
-          const a = i * Math.PI / 6;
-          ctx.beginPath();
-          ctx.arc(k[0] + Math.cos(a) * 24, k[1] + Math.sin(a) * 24, 20, 0, Math.PI * 2);
-          ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.stroke();
-        }
-        star(ctx, k[0], k[1], 18, c);
-      });
+  function drawArtLayer(ctx, w, h, st) {
+    ctx.save();
+    ctx.strokeStyle = st.gold;
+    ctx.fillStyle = st.gold;
+
+    if (st.art === "mosque") {
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(w / 2, h - 240, 210, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(w / 2 - 210, h - 240, 420, 240);
+      ctx.fillRect(150, h - 430, 42, 430);
+      ctx.fillRect(w - 192, h - 430, 42, 430);
+      ctx.beginPath();
+      ctx.moveTo(w / 2, h - 490);
+      ctx.lineTo(w / 2 - 16, h - 445);
+      ctx.lineTo(w / 2 + 16, h - 445);
+      ctx.closePath();
+      ctx.fill();
+    } else if (st.art === "kaaba") {
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(110, 250, w - 220, 75);
+      ctx.strokeRect(110, 338, w - 220, 18);
+      for (let x = 150; x < w - 150; x += 95) {
+        ctx.beginPath();
+        ctx.arc(x, 287, 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (st.art === "lanterns") {
+      ctx.globalAlpha = 0.30;
+      ctx.lineWidth = 4;
+      const xs = new Array(220, w / 2, w - 220);
+      const ys = new Array(230, 190, 230);
+      for (let i = 0; i < xs.length; i++) {
+        ctx.beginPath();
+        ctx.moveTo(xs[i], 60);
+        ctx.lineTo(xs[i], ys[i]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(xs[i], ys[i]);
+        ctx.lineTo(xs[i] + 28, ys[i] + 45);
+        ctx.lineTo(xs[i] + 18, ys[i] + 105);
+        ctx.lineTo(xs[i] - 18, ys[i] + 105);
+        ctx.lineTo(xs[i] - 28, ys[i] + 45);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (st.art === "desert") {
+      ctx.globalAlpha = 0.24;
+      ctx.beginPath();
+      ctx.arc(w / 2, h - 320, 150, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.32;
+      ctx.beginPath();
+      ctx.moveTo(0, h - 220);
+      ctx.quadraticCurveTo(w * 0.35, h - 340, w, h - 180);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+    } else if (st.art === "mandala") {
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = 3;
+      for (let r = 120; r <= 380; r += 65) {
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + Math.cos(ang) * 120, h / 2 + Math.sin(ang) * 120);
+        ctx.lineTo(w / 2 + Math.cos(ang) * 380, h / 2 + Math.sin(ang) * 380);
+        ctx.stroke();
+      }
+    } else if (st.art === "arch") {
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(130, h - 110);
+      ctx.lineTo(130, 390);
+      ctx.quadraticCurveTo(130, 160, w / 2, 120);
+      ctx.quadraticCurveTo(w - 130, 160, w - 130, 390);
+      ctx.lineTo(w - 130, h - 110);
+      ctx.stroke();
+    } else if (st.art === "crescent") {
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.arc(w / 2, 260, 105, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(w / 2 + 38, 240, 92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    } else {
+      ctx.globalAlpha = 0.35;
+      const pts = new Array(
+        new Array(180, 200), new Array(890, 230), new Array(230, 420), new Array(840, 460),
+        new Array(160, 940), new Array(910, 910), new Array(300, 1120), new Array(780, 1140)
+      );
+      for (let k = 0; k < pts.length; k++) {
+        ctx.beginPath();
+        ctx.arc(pts[k][0], pts[k][1], (k % 2 === 0 ? 6 : 4), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    ctx.restore();
   }
+    window.renderEidCards = function (lang) {
+    const lng = getCurLang(lang);
+    const L = {
+      en: { occ: "Occasion:", stl: "Artistic Style (12 Designs):", rnd: "🎲 Random Style", namePh: "Recipient name (optional)...", notePh: "Personal message (optional)...", dl: "📥 Save / Share Card" },
+      ru: { occ: "Повод поздравления:", stl: "Дизайн открытки (12 разных стилей):", rnd: "🎲 Случайный дизайн", namePh: "Имя получателя (необязательно)...", notePh: "Своё пожелание (необязательно)...", dl: "📥 Сохранить / Отправить" },
+      ar: { occ: "المناسبة:", stl: "التصميم الفني (12 شكلاً مختلفاً):", rnd: "🎲 تصميم عشوائي", namePh: "اسم المُهدى إليه (اختياري)...", notePh: "رسالة إضافية (اختياري)...", dl: "📥 حفظ / مشاركة البطاقة" }
+    }[lng];
 
-  // перенос длинного текста по строкам
-  function lines(ctx, text, max) {
-    const out = [""];
-    text.split(" ").forEach(w => {
-      const test = out[out.length - 1] ? out[out.length - 1] + " " + w : w;
-      if (ctx.measureText(test).width > max && out[out.length - 1]) out.push(w);
-      else out[out.length - 1] = test;
-    });
-    return out;
-  }
+    const occOpts = OCCASIONS.map(function (o, i) { return "<option value='" + i + "'>" + (o.label[lng] || o.label.en) + "</option>"; }).join("");
+    const stlOpts = STYLES.map(function (s, i) { return "<option value='" + i + "'>" + (s.name[lng] || s.name.en) + "</option>"; }).join("");
 
-  function paint(cv, occ, n, lng, name) {
+    setTimeout(function () {
+      if (document.fonts && document.fonts.load) {
+        document.fonts.load("60px 'MadaniMushaf1440'").then(function () { window.drawIslamicCard(lng); }).catch(function () { window.drawIslamicCard(lng); });
+      } else {
+        window.drawIslamicCard(lng);
+      }
+    }, 30);
+
+    return "<div dir='" + (lng === "ar" ? "rtl" : "ltr") + "'>" +
+      "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.occ + "</div>" +
+      "<select id='ec-occ' class='inp' onchange='drawIslamicCard()'>" + occOpts + "</select>" +
+      "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.stl + "</div>" +
+      "<div style='display:flex;gap:8px;margin-bottom:10px;'>" +
+        "<select id='ec-stl' class='inp' style='margin-bottom:0;flex:1;' onchange='drawIslamicCard()'>" + stlOpts + "</select>" +
+        "<button type='button' class='cbtn' style='width:auto;padding:0 14px;background:#334155;color:#f59e0b;font-size:15px !important;' onclick='randomIslamicStyle()'>" + L.rnd + "</button>" +
+      "</div>" +
+      "<input id='ec-name' class='inp' maxlength='40' placeholder='" + L.namePh + "' oninput='drawIslamicCard()'>" +
+      "<input id='ec-note' class='inp' maxlength='90' placeholder='" + L.notePh + "' oninput='drawIslamicCard()'>" +
+      "<div style='text-align:center;margin:10px 0;'>" +
+        "<canvas id='ec-canvas' width='1080' height='1350' style='width:100%;max-width:360px;height:auto;border-radius:16px;border:2px solid #334155;box-shadow:0 10px 25px rgba(0,0,0,0.45);'></canvas>" +
+      "</div>" +
+      "<button type='button' class='cbtn' style='background:#22c55e;' onclick='shareIslamicCard()'>" + L.dl + "</button>" +
+    "</div>";
+  };
+
+  window.randomIslamicStyle = function () {
+    const sel = document.getElementById("ec-stl");
+    if (!sel) return;
+    const cur = parseInt(sel.value, 10) || 0;
+    let next = Math.floor(Math.random() * STYLES.length);
+    if (next === cur) next = (cur + 1) % STYLES.length;
+    sel.value = String(next);
+    window.drawIslamicCard();
+  };
+
+  window.drawIslamicCard = function (lang) {
+    const cv = document.getElementById("ec-canvas");
+    if (!cv || !cv.getContext) return;
+    const lng = getCurLang(lang);
+    const occEl = document.getElementById("ec-occ");
+    const stlEl = document.getElementById("ec-stl");
+    const nameEl = document.getElementById("ec-name");
+    const noteEl = document.getElementById("ec-note");
+
+    const occ = OCCASIONS[occEl ? (parseInt(occEl.value, 10) || 0) : 0] || OCCASIONS[0];
+    const st = STYLES[stlEl ? (parseInt(stlEl.value, 10) || 0) : 0] || STYLES[0];
+    const recName = nameEl ? nameEl.value.trim() : "";
+    const extraNote = noteEl ? noteEl.value.trim() : "";
+
     const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const d = DESIGNS[(n + Math.floor(n / 10)) % DESIGNS.length];
-    ctx.setTransform(cv.width / 600, 0, 0, cv.width / 600, 0, 0);
-    const g = ctx.createLinearGradient(0, 0, 0, 600);
-    g.addColorStop(0, d[0]); g.addColorStop(1, d[1]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 600, 600);
-    ctx.strokeStyle = d[2]; ctx.lineWidth = 6; ctx.strokeRect(20, 20, 560, 560);
-    ctx.lineWidth = 2; ctx.strokeRect(32, 32, 536, 536);
-    decorate(ctx, d[5], d[2]);
+    const W = cv.width, H = cv.height;
+
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, st.bg1);
+    grad.addColorStop(1, st.bg2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    drawArtLayer(ctx, W, H, st);
+
+    ctx.strokeStyle = st.gold;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(68, 68, W - 136, H - 136);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = d[3];
-    ctx.font = "bold 54px 'Amiri Quran', serif";
-    ctx.fillText(TITLES[occ], 300, 250, 500);
+    ctx.fillStyle = st.gold;
+    ctx.font = "44px " + MUSHAF_FONT;
+    ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", W / 2, 165);
 
-    ctx.fillStyle = d[4];
-    ctx.font = "bold 29px sans-serif";
-    lines(ctx, TEXTS[lng][occ].split("|")[n % 10], 460).forEach((t, i) => ctx.fillText(t, 300, 325 + i * 40, 500));
-
-    if (name) {
-      ctx.fillStyle = d[3];
-      ctx.font = "bold 34px sans-serif";
-      ctx.fillText(name, 300, 450, 480);
+    ctx.font = "bold 78px " + MUSHAF_FONT;
+    const arLines = wrapLines(ctx, occ.arTitle, W - 180);
+    let y = 510;
+    for (let i = 0; i < arLines.length; i++) {
+      ctx.fillText(arLines[i], W / 2, y);
+      y += 105;
     }
-    ctx.fillStyle = d[4];
-    ctx.font = "16px sans-serif";
-    ctx.fillText("AURA ONE", 300, 562);
-  }
 
-  function state() {
-    const typeEl = document.getElementById("ec-type");
-    const nameEl = document.getElementById("ec-name");
-    if (!typeEl || !nameEl) return null;
-    return { occ: Math.max(0, Math.min(4, parseInt(typeEl.value, 10) || 0)), name: nameEl.value.trim() };
-  }
-
-  function drawBig(lng) {
-    const cv = document.getElementById("ec-canvas");
-    const s = state();
-    if (!cv || !s) return;
-    paint(cv, s.occ, selected, lng, s.name);
-    const dl = document.getElementById("ec-dl");
-    if (dl) {
-      try { dl.href = cv.toDataURL("image/png"); } catch (_) {}
+    ctx.fillStyle = st.txt;
+    if (recName) {
+      ctx.font = "bold 54px " + MUSHAF_FONT + ", system-ui, sans-serif";
+      ctx.fillText(recName, W / 2, y + 30);
+      y += 95;
     }
-  }
 
-  function drawGallery(lng) {
-    const grid = document.getElementById("ec-grid");
-    const s = state();
-    if (!grid || !s) return;
-    grid.textContent = "";
-    for (let n = 0; n < COUNT; n++) {
-      const c = document.createElement("canvas");
-      c.width = c.height = 200;
-      c.style.cssText = "width:100%;border-radius:8px;cursor:pointer;border:3px solid " + (n === selected ? "#38bdf8" : "transparent");
-      c.onclick = () => {
-        if (grid.children[selected]) grid.children[selected].style.borderColor = "transparent";
-        selected = n;
-        c.style.borderColor = "#38bdf8";
-        drawBig(lng);
-        const big = document.getElementById("ec-canvas");
-        if (big) big.scrollIntoView({ behavior: "smooth", block: "center" });
-      };
-      grid.appendChild(c);
-      paint(c, s.occ, n, lng, "");
+    const mainSub = extraNote || (occ.sub[lng] || occ.sub.en);
+    const isSubAr = /[\u0600-\u06FF]/.test(mainSub);
+    ctx.font = isSubAr ? ("46px " + MUSHAF_FONT) : "600 40px system-ui, -apple-system, sans-serif";
+    const subLines = wrapLines(ctx, mainSub, W - 200);
+    y += 30;
+    for (let j = 0; j < subLines.length; j++) {
+      ctx.fillText(subLines[j], W / 2, y);
+      y += 64;
     }
-  }
 
-  // вызывается при смене темы и при вводе имени
-  window.drawIslamicCard = function (lng, themeChanged) {
-    const l = curLang(lng);
-    if (themeChanged) {
-      selected = 0;
-      drawGallery(l);
-    }
-    drawBig(l);
+    ctx.fillStyle = st.gold;
+    ctx.globalAlpha = 0.85;
+    ctx.font = "bold 28px system-ui, sans-serif";
+    ctx.fillText("AURA ONE", W / 2, H - 95);
+    ctx.globalAlpha = 1;
   };
 
-  window.renderEidCards = function (lng) {
-    const l = curLang(lng);
-    const t = UI[l];
-    const opts = t.occ.map((x, i) => "<option value='" + i + "'>" + x + "</option>").join("");
-    setTimeout(() => window.drawIslamicCard(l, true), 50);
-
-    return "<select id='ec-type' class='inp' onchange=\"drawIslamicCard('" + l + "',true)\">" + opts + "</select>" +
-      "<input id='ec-name' class='inp' placeholder='" + t.ph + "' oninput=\"drawIslamicCard('" + l + "')\">" +
-      "<canvas id='ec-canvas' width='600' height='600' style='width:100%;border-radius:16px;margin-bottom:12px;'></canvas>" +
-      "<a id='ec-dl' download='AURA_ONE_Card.png' class='cbtn' style='display:block;text-align:center;text-decoration:none;background:#f59e0b;'>" + t.btn + "</a>" +
-      "<div style='margin:14px 0 8px;font-weight:700;'>" + t.pick + " (" + COUNT + ")</div>" +
-      "<div id='ec-grid' style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;'></div>";
+  window.shareIslamicCard = function () {
+    const cv = document.getElementById("ec-canvas");
+    if (!cv) return;
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      const file = new File([blob], "AURA_ONE_Card.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "AURA ONE" }).catch(function () {});
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "AURA_ONE_Card.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    }, "image/png");
   };
 })();
