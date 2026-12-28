@@ -1,4 +1,4 @@
-/* AURA ONE — Finance Suite (7 Calculators + All World Currencies & Crypto Live) */
+/* AURA ONE — Finance Suite (7 Calculators + Engineering Calculator + Large Live Rates) */
 (function () {
   "use strict";
 
@@ -6,6 +6,7 @@
   let liveTimer = null;
   let initTimer = null;
   let boardSeq = 0;
+  let calcDegMode = true;
 
   const CRYPTO_IDS = {
     BTC: "bitcoin", ETH: "ethereum", TON: "the-open-network", SOL: "solana",
@@ -33,14 +34,14 @@
   function fetchJsonWithTimeout(url, timeoutMs) {
     const ms = timeoutMs || 10000;
     if (typeof AbortController === "undefined") {
-      return fetch(url).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      return fetch(url).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+    const timer = setTimeout(function () { controller.abort(); }, ms);
     return fetch(url, { signal: controller.signal })
-      .then((x) => (x.ok ? x.json() : null))
-      .catch(() => null)
-      .finally(() => clearTimeout(timer));
+      .then(function (x) { return x.ok ? x.json() : null; })
+      .catch(function () { return null; })
+      .finally(function () { clearTimeout(timer); });
   }
 
   async function fetchAllMarketRates() {
@@ -55,14 +56,14 @@
         fetchJsonWithTimeout("https://" + cgHost + "/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd", 10000)
       ]);
       if (fxData && fxData.rates && typeof fxData.rates === "object") {
-        Object.keys(fxData.rates).forEach((code) => {
+        Object.keys(fxData.rates).forEach(function (code) {
           const rate = Number(fxData.rates[code]);
           if (isValidCode(code) && Number.isFinite(rate) && rate > 0) next[code] = rate;
         });
         ok = true;
       }
       if (cgData && typeof cgData === "object") {
-        Object.keys(CRYPTO_IDS).forEach((sym) => {
+        Object.keys(CRYPTO_IDS).forEach(function (sym) {
           const id = CRYPTO_IDS[sym];
           const usdPrice = cgData[id] && Number(cgData[id].usd);
           if (Number.isFinite(usdPrice) && usdPrice > 0) {
@@ -75,19 +76,18 @@
     usdRates = next;
     isRatesLive = ok;
     const now = new Date();
-    lastUpdateStr = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+    lastUpdateStr = [now.getHours(), now.getMinutes(), now.getSeconds()].map(function (n) { return String(n).padStart(2, "0"); }).join(":");
     populateConverterSelects();
     return { rates: usdRates, isLive: isRatesLive };
   }
 
   function syncSelectOptions(selectEl, codes, fallbackVal) {
-    if (!selectEl) return;
-    if (document.activeElement === selectEl) return;
+    if (!selectEl || document.activeElement === selectEl) return;
     const prev = selectEl.value || fallbackVal;
-    const currentVals = Array.from(selectEl.options).map((o) => o.value);
-    const same = currentVals.length === codes.length && codes.every((c, idx) => currentVals[idx] === c);
+    const currentVals = Array.from(selectEl.options).map(function (o) { return o.value; });
+    const same = currentVals.length === codes.length && codes.every(function (c, idx) { return currentVals[idx] === c; });
     if (!same) {
-      selectEl.innerHTML = codes.map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+      selectEl.innerHTML = codes.map(function (c) { return "<option value='" + c + "'>" + c + "</option>"; }).join("");
     }
     const target = codes.indexOf(prev) !== -1 ? prev : (codes.indexOf(fallbackVal) !== -1 ? fallbackVal : codes[0]);
     if (target && selectEl.value !== target) selectEl.value = target;
@@ -99,12 +99,11 @@
     if (!fEl || !tEl) return;
     const priority = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL", "BNB", "XRP", "TRX", "DOGE", "LTC"];
     const allCodes = Object.keys(usdRates).filter(isValidCode).sort();
-    const sorted = priority.filter((c) => usdRates[c]).concat(allCodes.filter((c) => priority.indexOf(c) === -1));
+    const sorted = priority.filter(function (c) { return usdRates[c]; }).concat(allCodes.filter(function (c) { return priority.indexOf(c) === -1; }));
     syncSelectOptions(fEl, sorted, "USD");
     syncSelectOptions(tEl, sorted, "RUB");
   }
-
-  window.updateLiveBoardUI = function () {
+    window.updateLiveBoardUI = function () {
     const listEl = document.getElementById("fin-rates-grid");
     const statusEl = document.getElementById("fin-rates-status");
     const baseEl = document.getElementById("fin-base-cur");
@@ -128,23 +127,24 @@
     const q = searchEl ? searchEl.value.trim().toUpperCase() : "";
     const cryptoSyms = Object.keys(CRYPTO_IDS);
     const popularFiat = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "JPY", "KZT", "UZS", "INR", "KWD", "QAR", "BHD", "OMR", "JOD", "CHF", "CAD", "AUD"];
-    const allFiat = Object.keys(usdRates).filter((c) => isValidCode(c) && cryptoSyms.indexOf(c) === -1).sort();
-    const orderedFiat = popularFiat.filter((c) => usdRates[c]).concat(allFiat.filter((c) => popularFiat.indexOf(c) === -1));
+    const allFiat = Object.keys(usdRates).filter(function (c) { return isValidCode(c) && cryptoSyms.indexOf(c) === -1; }).sort();
+    const orderedFiat = popularFiat.filter(function (c) { return usdRates[c]; }).concat(allFiat.filter(function (c) { return popularFiat.indexOf(c) === -1; }));
 
-    const filteredCrypto = cryptoSyms.filter((c) => !q || c.indexOf(q) !== -1);
-    const filteredFiat = orderedFiat.filter((c) => c !== base && (!q || c.indexOf(q) !== -1));
+    const filteredCrypto = cryptoSyms.filter(function (c) { return !q || c.indexOf(q) !== -1; });
+    const filteredFiat = orderedFiat.filter(function (c) { return c !== base && (!q || c.indexOf(q) !== -1); });
 
-    const card = (label, valStr) =>
-      "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;'>" +
-        "<span style='font-size:13px;color:#cbd5e1;font-weight:700;'>" + label + "</span>" +
-        "<span style='font-size:14px;color:#38bdf8;font-weight:800;'>" + valStr + "</span>" +
+    const card = function (label, valStr) {
+      return "<div style='background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;'>" +
+        "<span style='font-size:19px;color:#cbd5e1;font-weight:800;line-height:1.2;'>" + label + "</span>" +
+        "<span style='font-size:22px;color:#38bdf8;font-weight:900;line-height:1.2;word-break:break-all;'>" + valStr + "</span>" +
       "</div>";
+    };
 
     let html = "";
     if (filteredCrypto.length) {
-      html += "<div style='font-size:12px;color:#94a3b8;margin:6px 0;font-weight:700;'>" + T.crypto + "</div>";
-      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;'>";
-      html += filteredCrypto.map((sym) => {
+      html += "<div style='font-size:16px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.crypto + "</div>";
+      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;'>";
+      html += filteredCrypto.map(function (sym) {
         const rate = usdRates[sym] > 0 ? usdRates[sym] : 1;
         const usdPrice = 1 / rate;
         const formatted = usdPrice >= 100 ? "$" + Math.round(usdPrice).toLocaleString("en-US") : (usdPrice >= 1 ? "$" + usdPrice.toFixed(2) : "$" + usdPrice.toFixed(4));
@@ -153,9 +153,9 @@
       html += "</div>";
     }
     if (filteredFiat.length) {
-      html += "<div style='font-size:12px;color:#94a3b8;margin:6px 0;font-weight:700;'>" + T.fiat + " (1 " + base + ")</div>";
-      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:260px;overflow-y:auto;padding-right:2px;'>";
-      html += filteredFiat.map((code) => {
+      html += "<div style='font-size:16px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.fiat + " (1 " + base + ")</div>";
+      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:360px;overflow-y:auto;padding-right:2px;'>";
+      html += filteredFiat.map(function (code) {
         const val = ((usdRates[code] > 0 ? usdRates[code] : 1) / baseRate);
         const formatted = val >= 100 ? val.toFixed(2) : (val >= 1 ? val.toFixed(3) : val.toFixed(4));
         return card(code, formatted);
@@ -180,7 +180,7 @@
   function startFinLiveLoop() {
     if (liveTimer) clearInterval(liveTimer);
     window.refreshAllRates();
-    liveTimer = setInterval(() => {
+    liveTimer = setInterval(function () {
       if (!document.getElementById("fin-rates-grid")) {
         clearInterval(liveTimer);
         liveTimer = null;
@@ -189,6 +189,193 @@
       window.refreshAllRates();
     }, 30000);
   }
+    function buildEngCalcHtml() {
+    const calcBadgeSvg = "<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#38bdf8' stroke-width='2' style='vertical-align:middle;margin-right:8px;'><rect x='4' y='2' width='16' height='20' rx='3' fill='#0f172a'/><rect x='7' y='5' width='10' height='4' rx='1' fill='#38bdf8' stroke='none'/><circle cx='8.5' cy='13' r='1' fill='#f8fafc' stroke='none'/><circle cx='12' cy='13' r='1' fill='#f8fafc' stroke='none'/><circle cx='15.5' cy='13' r='1' fill='#f59e0b' stroke='none'/><circle cx='8.5' cy='17' r='1' fill='#f8fafc' stroke='none'/><circle cx='12' cy='17' r='1' fill='#f8fafc' stroke='none'/><circle cx='15.5' cy='17' r='1' fill='#22c55e' stroke='none'/></svg>";
+    const keys = [
+      ["C", "#ef4444", "#fff"], ["⌫", "#334155", "#fff"], ["(", "#334155", "#38bdf8"], [")", "#334155", "#38bdf8"], ["÷", "#1e293b", "#f59e0b"],
+      ["sin(", "#1e293b", "#38bdf8"], ["7", "#0f172a", "#fff"], ["8", "#0f172a", "#fff"], ["9", "#0f172a", "#fff"], ["×", "#1e293b", "#f59e0b"],
+      ["cos(", "#1e293b", "#38bdf8"], ["4", "#0f172a", "#fff"], ["5", "#0f172a", "#fff"], ["6", "#0f172a", "#fff"], ["−", "#1e293b", "#f59e0b"],
+      ["tan(", "#1e293b", "#38bdf8"], ["1", "#0f172a", "#fff"], ["2", "#0f172a", "#fff"], ["3", "#0f172a", "#fff"], ["+", "#1e293b", "#f59e0b"],
+      ["√(", "#1e293b", "#38bdf8"], ["0", "#0f172a", "#fff"], [".", "#0f172a", "#fff"], ["%", "#1e293b", "#38bdf8"], ["=", "#22c55e", "#0f172a"],
+      ["x²", "#1e293b", "#cbd5e1"], ["^", "#1e293b", "#cbd5e1"], ["ln(", "#1e293b", "#cbd5e1"], ["log(", "#1e293b", "#cbd5e1"], ["π", "#1e293b", "#f59e0b"]
+    ];
+    const btns = keys.map(function (k) {
+      return "<button type='button' onclick=\"engKey('" + k[0] + "')\" style='padding:12px 2px;border-radius:10px;border:1px solid #334155;background:" + k[1] + ";color:" + k[2] + ";font-weight:800;font-size:18px !important;cursor:pointer;'>" + k[0] + "</button>";
+    }).join("");
+
+    return "<div dir='ltr' style='background:#090d16;border:1px solid #334155;border-radius:14px;padding:10px;'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+        "<div style='display:flex;align-items:center;'>" +
+          calcBadgeSvg +
+          "<button type='button' id='eng-deg-btn' onclick='toggleEngDeg()' style='background:#1e293b;color:#f59e0b;border:1px solid #475569;border-radius:8px;padding:5px 12px;font-size:15px !important;font-weight:800;cursor:pointer;'>DEG</button>" +
+        "</div>" +
+        "<span id='eng-hist' style='font-size:15px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;'></span>" +
+      "</div>" +
+      "<input id='eng-disp' type='text' readonly value='0' style='width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#f8fafc;font-size:26px !important;font-weight:800;text-align:right;'>" +
+      "<div style='display:grid;grid-template-columns:repeat(5,1fr);gap:6px;'>" + btns + "</div>" +
+    "</div>";
+  }
+
+  function evalMathSafe(raw) {
+    let s = String(raw || "")
+      .replace(/×/g, "*")
+      .replace(/÷/g, "/")
+      .replace(/−/g, "-")
+      .replace(/√/g, "sqrt")
+      .replace(/\s+/g, "");
+    const openCount = (s.match(/\(/g) || new Array()).length;
+    const closeCount = (s.match(/\)/g) || new Array()).length;
+    if (openCount > closeCount) s += ")".repeat(openCount - closeCount);
+
+    const tokens = new Array();
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/[0-9.]/.test(ch)) {
+        let numStr = "";
+        while (i < s.length && /[0-9.]/.test(s[i])) { numStr += s[i++]; }
+        if ((numStr.match(/\./g) || new Array()).length > 1) throw new Error("Num");
+        tokens.push({ t: "num", v: parseFloat(numStr) });
+      } else if (/[a-zπ]/i.test(ch)) {
+        let idStr = "";
+        while (i < s.length && /[a-zπ]/i.test(s[i])) { idStr += s[i++]; }
+        if (idStr === "π" || idStr === "pi") {
+          tokens.push({ t: "num", v: Math.PI });
+        } else if (["sin", "cos", "tan", "sqrt", "ln", "log"].indexOf(idStr) !== -1) {
+          tokens.push({ t: "fn", v: idStr });
+        } else {
+          throw new Error("Id");
+        }
+      } else if ("+-*/^()%".indexOf(ch) !== -1) {
+        tokens.push({ t: "op", v: ch });
+        i++;
+      } else {
+        throw new Error("Char");
+      }
+    }
+
+    const norm = new Array();
+    for (let j = 0; j < tokens.length; j++) {
+      const cur = tokens[j];
+      const prev = norm[norm.length - 1];
+      if (prev && (prev.t === "num" || (prev.t === "op" && (prev.v === ")" || prev.v === "%"))) &&
+          (cur.t === "num" || cur.t === "fn" || (cur.t === "op" && cur.v === "("))) {
+        norm.push({ t: "op", v: "*" });
+      }
+      norm.push(cur);
+    }
+
+    let pos = 0;
+    function parseAdd() {
+      let val = parseMul();
+      while (pos < norm.length && norm[pos].t === "op" && (norm[pos].v === "+" || norm[pos].v === "-")) {
+        const op = norm[pos++].v;
+        const r = parseMul();
+        val = (op === "+") ? (val + r) : (val - r);
+      }
+      return val;
+    }
+    function parseMul() {
+      let val = parsePow();
+      while (pos < norm.length && norm[pos].t === "op" && (norm[pos].v === "*" || norm[pos].v === "/")) {
+        const op = norm[pos++].v;
+        const r = parsePow();
+        if (op === "/" && r === 0) throw new Error("Zero");
+        val = (op === "*") ? (val * r) : (val / r);
+      }
+      return val;
+    }
+    function parsePow() {
+      let base = parseUnary();
+      if (pos < norm.length && norm[pos].t === "op" && norm[pos].v === "^") {
+        pos++;
+        const exp = parsePow();
+        base = Math.pow(base, exp);
+      }
+      return base;
+    }
+    function parseUnary() {
+      if (pos < norm.length && norm[pos].t === "op" && norm[pos].v === "+") { pos++; return parseUnary(); }
+      if (pos < norm.length && norm[pos].t === "op" && norm[pos].v === "-") { pos++; return -parseUnary(); }
+      return parsePostfix();
+    }
+    function parsePostfix() {
+      let val = parsePrimary();
+      while (pos < norm.length && norm[pos].t === "op" && norm[pos].v === "%") {
+        pos++;
+        val = val / 100;
+      }
+      return val;
+    }
+    function parsePrimary() {
+      if (pos >= norm.length) throw new Error("End");
+      const tk = norm[pos++];
+      if (tk.t === "num") return tk.v;
+      if (tk.t === "op" && tk.v === "(") {
+        const v = parseAdd();
+        if (pos >= norm.length || norm[pos].v !== ")") throw new Error("Paren");
+        pos++;
+        return v;
+      }
+      if (tk.t === "fn") {
+        const arg = parsePrimary();
+        const rad = calcDegMode ? (arg * Math.PI / 180) : arg;
+        if (tk.v === "sin") return Math.sin(rad);
+        if (tk.v === "cos") return Math.cos(rad);
+        if (tk.v === "tan") {
+          if (calcDegMode && Math.abs(arg % 180) === 90) throw new Error("Tan90");
+          return Math.tan(rad);
+        }
+        if (tk.v === "sqrt") { if (arg < 0) throw new Error("Neg"); return Math.sqrt(arg); }
+        if (tk.v === "ln") { if (arg <= 0) throw new Error("Log"); return Math.log(arg); }
+        if (tk.v === "log") { if (arg <= 0) throw new Error("Log"); return Math.log10(arg); }
+      }
+      throw new Error("Syntax");
+    }
+
+    const result = parseAdd();
+    if (pos !== norm.length || !Number.isFinite(result)) throw new Error("Invalid");
+    return result;
+  }
+    window.toggleEngDeg = function () {
+    calcDegMode = !calcDegMode;
+    const btn = document.getElementById("eng-deg-btn");
+    if (btn) btn.textContent = calcDegMode ? "DEG" : "RAD";
+  };
+
+  window.engKey = function (k) {
+    const disp = document.getElementById("eng-disp");
+    const hist = document.getElementById("eng-hist");
+    if (!disp) return;
+    const v = disp.value || "0";
+
+    if (k === "C") {
+      disp.value = "0";
+      if (hist) hist.textContent = "";
+      return;
+    }
+    if (k === "⌫") {
+      disp.value = (v === "Error" || v.length <= 1) ? "0" : v.slice(0, -1);
+      return;
+    }
+    if (k === "=") {
+      try {
+        const res = evalMathSafe(v);
+        if (hist) hist.textContent = v + " =";
+        disp.value = String(Number(res.toFixed(10)));
+      } catch (e) {
+        disp.value = "Error";
+      }
+      return;
+    }
+
+    const add = (k === "x²") ? "^2" : k;
+    if (v === "0" || v === "Error") {
+      disp.value = (add === "." || add === "^2" || add === "%" || add === "+" || add === "−" || add === "×" || add === "÷") ? ("0" + add) : add;
+    } else {
+      disp.value = v + add;
+    }
+  };
 
   window.renderFinanceModule = function (lang) {
     const curLng = getCurLang(lang);
@@ -196,166 +383,70 @@
 
     const L = {
       en: {
-        t: "💰 Finance Suite (8 Tools)",
-        m: ["1. 🏦 Loan / Mortgage", "2. 📈 Deposit / Compound", "3. 📊 Margin & Profit", "4. 💱 Currency & Crypto", "5. 🧾 Tax / Commission", "6. 🎯 Savings Goal", "7. ⚖️ Break-Even Point", "8. 🧮 Engineering Calculator"],
+        t: "💰 Finance & Engineering (8 Tools)",
+        m: ["1. 🏦 Loan / Mortgage", "2. 📈 Deposit / Compound", "3. 📊 Margin & Profit", "4. 💱 Currency & Crypto", "5. 🧾 Tax / Commission", "6. 🎯 Savings Goal", "7. ⚖️ Break-Even Point", "8. 🔢 Engineering Calculator"],
         amt: "Amount", rate: "Annual Rate (%)", mon: "Months", cost: "Cost Price", sell: "Selling Price",
         tax: "Tax / Fee (%)", goal: "Target Amount", perMon: "Monthly Saving", fix: "Fixed Costs / Month", calc: "Calculate",
-        liveTitle: "📡 All World Currencies & Crypto (Live)", searchPh: "Search currency (EUR, TRY, EGP, BTC)...", upd: "Refresh"
+        liveTitle: "📡 World Currencies & Crypto", searchPh: "Search (EUR, TRY, EGP, BTC)...", upd: "Refresh"
       },
       ru: {
-        t: "💰 Финансы (8 калькуляторов)",
-        m: ["1. 🏦 Кредит / Ипотека", "2. 📈 Вклад / Сложный %", "3. 📊 Наценка и Маржа", "4. 💱 Конвертер Валют и Крипты", "5. 🧾 Налоги и Комиссии", "6. 🎯 Цель накоплений", "7. ⚖️ Точка безубыточности", "8. 🧮 Инженерный калькулятор"],
+        t: "💰 Финансы и Инженерный расчёт (8)",
+        m: ["1. 🏦 Кредит / Ипотека", "2. 📈 Вклад / Сложный %", "3. 📊 Наценка и Маржа", "4. 💱 Конвертер Валют и Крипты", "5. 🧾 Налоги и Комиссии", "6. 🎯 Цель накоплений", "7. ⚖️ Точка безубыточности", "8. 🔢 Инженерный калькулятор"],
         amt: "Сумма", rate: "Ставка (% в год)", mon: "Срок (месяцев)", cost: "Себестоимость", sell: "Цена продажи",
         tax: "Налог / Комиссия (%)", goal: "Нужная сумма", perMon: "Откладывать в месяц", fix: "Постоянные расходы/мес", calc: "Рассчитать",
-        liveTitle: "📡 Курсы всех мировых валют и крипты", searchPh: "Поиск валюты (EUR, TRY, EGP, TON)...", upd: "Обновить"
+        liveTitle: "📡 Курсы валют и крипты", searchPh: "Поиск (EUR, TRY, EGP, TON)...", upd: "Обновить"
       },
       ar: {
-        t: "💰 المالية (8 حاسبات)",
-        m: ["1. 🏦 القروض والتمويل", "2. 📈 الادخار والفائدة المركبة", "3. 📊 هامش الربح", "4. 💱 محول العملات والكريبتو", "5. 🧾 الضرائب والعمولات", "6. 🎯 هدف الادخار", "7. ⚖️ نقطة التعادل", "8. 🧮 الحاسبة الهندسية"],
+        t: "💰 المالية والحاسبة العلمية (8 أدوات)",
+        m: ["1. 🏦 القروض والتمويل", "2. 📈 الادخار والفائدة المركبة", "3. 📊 هامش الربح", "4. 💱 محول العملات والكريبتو", "5. 🧾 الضرائب والعمولات", "6. 🎯 هدف الادخار", "7. ⚖️ نقطة التعادل", "8. 🔢 الحاسبة الهندسية والعلمية"],
         amt: "المبلغ", rate: "النسبة السنوية (%)", mon: "المدة (أشهر)", cost: "التكلفة", sell: "سعر البيع",
         tax: "الضريبة / العمولة (%)", goal: "المبلغ المطلوب", perMon: "الادخار الشهري", fix: "التكاليف الثابتة شهرياً", calc: "احسب",
-        liveTitle: "📡 أسعار جميع العملات والكريبتو مباشرة", searchPh: "ابحث عن عملة (SAR, EGP, EUR, BTC)...", upd: "تحديث"
+        liveTitle: "📡 أسعار العملات والكريبتو", searchPh: "بحث (SAR, EGP, EUR, BTC)...", upd: "تحديث"
       }
     }[curLng];
 
-    const mkInp = (id, ph) => "<input id='" + id + "' type='number' inputmode='decimal' placeholder='" + ph + "' style='width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px;'>";
-    const mkBtn = (fn) => "<button type='button' onclick='" + fn + "' style='width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;'>" + L.calc + "</button>";
-    const opts = L.m.map((name, i) => "<option value='" + (i + 1) + "'>" + name + "</option>").join("");
-    const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
-    const baseOpts = ["USD", "EUR", "RUB", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+    const mkInp = function (id, ph) { return "<input id='" + id + "' type='number' inputmode='decimal' placeholder='" + ph + "' style='width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:18px;'>"; };
+    const mkBtn = function (fn) { return "<button type='button' onclick='" + fn + "' style='width:100%;padding:14px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:18px;cursor:pointer;'>" + L.calc + "</button>"; };
+    const opts = L.m.map(function (name, i) { return "<option value='" + (i + 1) + "'>" + name + "</option>"; }).join("");
+    const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map(function (c) { return "<option value='" + c + "'>" + c + "</option>"; }).join("");
+    const baseOpts = ["USD", "EUR", "RUB", "EGP", "SAR", "AED"].map(function (c) { return "<option value='" + c + "'>" + c + "</option>"; }).join("");
 
     if (initTimer) clearTimeout(initTimer);
-    initTimer = setTimeout(() => {
+    initTimer = setTimeout(function () {
       initTimer = null;
       populateConverterSelects();
       startFinLiveLoop();
     }, 50);
 
-    return "<h2 style='margin-bottom:12px;font-size:19px;'>" + L.t + "</h2>" +
-      "<select id='fin-sel' onchange='switchFinTool(this.value)' style='width:100%;padding:12px;margin-bottom:16px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:16px;font-weight:700;'>" + opts + "</select>" +
+    return "<h2 style='margin-bottom:12px;font-size:21px;'>" + L.t + "</h2>" +
+      "<select id='fin-sel' onchange='switchFinTool(this.value)' style='width:100%;padding:12px;margin-bottom:16px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:18px;font-weight:700;'>" + opts + "</select>" +
       "<div id='ft-1'>" + mkInp("f1-a", L.amt) + mkInp("f1-r", L.rate) + mkInp("f1-m", L.mon) + mkBtn("runFin(1)") + "</div>" +
       "<div id='ft-2' style='display:none;'>" + mkInp("f2-a", L.amt) + mkInp("f2-r", L.rate) + mkInp("f2-m", L.mon) + mkBtn("runFin(2)") + "</div>" +
       "<div id='ft-3' style='display:none;'>" + mkInp("f3-c", L.cost) + mkInp("f3-s", L.sell) + mkBtn("runFin(3)") + "</div>" +
       "<div id='ft-4' style='display:none;'>" + mkInp("f4-a", L.amt) +
         "<div style='display:flex;gap:8px;margin-bottom:12px;'>" +
-          "<select id='f4-from' style='flex:1;padding:12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:16px;'>" + initCurs + "</select>" +
-          "<select id='f4-to' style='flex:1;padding:12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:16px;'>" + initCurs + "</select>" +
+          "<select id='f4-from' style='flex:1;padding:12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:18px;'>" + initCurs + "</select>" +
+          "<select id='f4-to' style='flex:1;padding:12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:18px;'>" + initCurs + "</select>" +
         "</div>" + mkBtn("runFin(4)") + "</div>" +
       "<div id='ft-5' style='display:none;'>" + mkInp("f5-a", L.amt) + mkInp("f5-t", L.tax) + mkBtn("runFin(5)") + "</div>" +
       "<div id='ft-6' style='display:none;'>" + mkInp("f6-g", L.goal) + mkInp("f6-p", L.perMon) + mkInp("f6-r", L.rate) + mkBtn("runFin(6)") + "</div>" +
       "<div id='ft-7' style='display:none;'>" + mkInp("f7-f", L.fix) + mkInp("f7-s", L.sell) + mkInp("f7-c", L.cost) + mkBtn("runFin(7)") + "</div>" +
-      "<div id='ft-8' style='display:none;'>" +
-        "<style>" +
-        "#ft-8 .eng-panel{padding:10px;border-radius:16px;background:linear-gradient(145deg,#111c32,#172943);border:1px solid #334b6b;}" +
-        "#ft-8 .eng-display{width:100%;box-sizing:border-box;min-height:68px;padding:14px 16px;border-radius:12px;background:#07111f;color:#f8fafc;border:1px solid #38516e;font-size:28px;text-align:right;margin-bottom:5px;overflow-wrap:anywhere;}" +
-        "#ft-8 .eng-sub{min-height:18px;text-align:right;color:#9fb4cc;font-size:12px;margin:0 3px 8px;}" +
-        "#ft-8 .eng-grid{display:flex;flex-direction:column;gap:5px;width:100%;}" +
-        "#ft-8 .eng-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;width:100%;box-sizing:border-box;padding:0;margin:0;border:0;border-radius:0;background:transparent;align-items:stretch;}" +
-        "#ft-8 .eng-group:before{display:none!important;content:none!important;}" +
-        
-        
-        
-        
-        
-        
-        
-        "#ft-8 .eng-danger-group{grid-template-columns:repeat(2,minmax(0,1fr));}" +
-        "#ft-8 .eng-memory-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
-        "#ft-8 .eng-trig-group{grid-template-columns:repeat(3,minmax(0,1fr));}" +
-        "#ft-8 .eng-function-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
-        "#ft-8 .eng-number-group{grid-template-columns:repeat(3,minmax(0,1fr));}" +
-        "#ft-8 .eng-number-group .eng-btn:nth-child(10){grid-column:span 2;}" +
-        "#ft-8 .eng-operator-group{grid-template-columns:repeat(4,minmax(0,1fr));}" +
-        "#ft-8 .eng-equals-group{grid-template-columns:1fr;}" +
-        "#ft-8 .eng-btn{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;min-width:0;min-height:36px;border:1px solid rgba(255,255,255,.14)!important;border-radius:7px!important;color:#fff!important;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .12s,filter .12s;padding:4px 2px!important;line-height:1.05;margin:0!important;}" +
-        "#ft-8 .eng-number{min-height:62px!important;font-size:22px!important;border-radius:9px!important;}" +
-        "#ft-8 .eng-equals{min-height:88px!important;font-size:42px!important;border-radius:10px!important;letter-spacing:.02em;}" +
-        "#ft-8 .eng-btn:active{transform:scale(.96);filter:brightness(1.18);}" +
-        "#ft-8 .eng-number{background:#2166d5!important;}" +
-        "#ft-8 .eng-operator{background:#e87518!important;}" +
-        "#ft-8 .eng-trig{background:#793acb!important;}" +
-        "#ft-8 .eng-function{background:#087f8c!important;}" +
-        "#ft-8 .eng-danger{background:#c9283e!important;}" +
-        "#ft-8 .eng-memory{background:#087747!important;}" +
-        "#ft-8 .eng-equals{background:#f2b51b!important;color:#172033!important;font-size:42px!important;}" +
-        "#ft-8 .eng-mode{display:flex;gap:4px;margin:0 0 6px;}#ft-8 .eng-mode button{flex:1;padding:7px;border-radius:8px;border:1px solid #48617d;background:#243750;color:#fff;font-weight:800;}#ft-8 .eng-mode button.active{background:#0e9f9a;border-color:#5eead4;}" +
-        "#ft-8 .eng-history{margin-top:8px;padding:10px;border-radius:10px;background:#0a1626;color:#a9bfd8;font-size:12px;max-height:110px;overflow:auto;white-space:pre-wrap;}" +
-        "</style>" +
-        "<div class='eng-panel'>" +
-          "<div class='eng-mode'><button type='button' id='eng-deg' class='active' onclick=\"engSetMode('DEG')\">DEG</button><button type='button' id='eng-rad' onclick=\"engSetMode('RAD')\">RAD</button></div>" +
-          "<div id='eng-display' class='eng-display'>0</div><div id='eng-result' class='eng-sub'>Готов к вычислениям</div>" +
-          "<div class='eng-grid'>" +
-          "<div class='eng-group eng-danger-group'>" +
-          "<button class='eng-btn eng-danger' onclick=\"engClear()\">AC</button>" +
-          "<button class='eng-btn eng-danger' onclick=\"engDelete()\">DEL</button>" +
-          "</div>" +
-          "<div class='eng-group eng-memory-group'>" +
-          "<button class='eng-btn eng-memory' onclick=\"engMemory('MC')\">MC</button>" +
-          "<button class='eng-btn eng-memory' onclick=\"engMemory('MR')\">MR</button>" +
-          "<button class='eng-btn eng-memory' onclick=\"engMemory('M+')\">M+</button>" +
-          "<button class='eng-btn eng-memory' onclick=\"engPress('Ans')\">Ans</button>" +
-          "</div>" +
-          "<div class='eng-group eng-trig-group'>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('sin(')\">sin</button>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('cos(')\">cos</button>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('tan(')\">tan</button>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('asin(')\">sin⁻¹</button>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('acos(')\">cos⁻¹</button>" +
-          "<button class='eng-btn eng-trig' onclick=\"engPress('atan(')\">tan⁻¹</button>" +
-          "</div>" +
-          "<div class='eng-group eng-function-group'>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('sqrt(')\">√</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('log(')\">log</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('ln(')\">ln</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('(')\">(</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress(')')\">)</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('pi')\">π</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('e')\">e</button>" +
-          "<button class='eng-btn eng-function' onclick=\"engPress('!')\">x!</button>" +
-          "</div>" +
-          "<div class='eng-group eng-number-group'>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('7')\">7</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('8')\">8</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('9')\">9</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('4')\">4</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('5')\">5</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('6')\">6</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('1')\">1</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('2')\">2</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('3')\">3</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('0')\">0</button>" +
-          "<button class='eng-btn eng-number' onclick=\"engPress('.')\">.</button>" +
-          "</div>" +
-          "<div class='eng-group eng-operator-group'>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('^')\">xʸ</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('%')\">%</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('/')\">÷</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('*')\">×</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('-')\">−</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('+')\">+</button>" +
-          "<button class='eng-btn eng-operator' onclick=\"engPress('±')\">±</button>" +
-          "</div>" +
-          "<div class='eng-group eng-equals-group'>" +
-          "<button class='eng-btn eng-equals' onclick=\"engCalculate()\">=</button>" +
-          "</div>" +
-          "</div><div id='eng-history' class='eng-history'>История вычислений появится здесь.</div>" +
-        "</div></div>" +
-      "<div id='fin-res' style='margin-top:16px;padding:14px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:15px;line-height:1.6;display:none;'></div>" +
-      "<div style='margin-top:18px;padding:14px;border-radius:14px;background:#0f172a;border:1px solid #334155;'>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;'>" +
-          "<span style='font-size:14px;font-weight:800;color:#f8fafc;'>" + L.liveTitle + "</span>" +
-          "<button type='button' onclick='refreshAllRates()' style='background:#334155;color:#38bdf8;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;'>🔄 " + L.upd + "</button>" +
+      "<div id='ft-8' style='display:none;'>" + buildEngCalcHtml() + "</div>" +
+      "<div id='fin-res' style='margin-top:16px;padding:14px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:18px;line-height:1.6;display:none;'></div>" +
+      "<div style='margin-top:18px;padding:12px;border-radius:14px;background:#0f172a;border:1px solid #334155;'>" +
+        "<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;'>" +
+          "<span style='font-size:17px;font-weight:800;color:#f8fafc;'>" + L.liveTitle + "</span>" +
+          "<button type='button' onclick='refreshAllRates()' style='background:#334155;color:#38bdf8;border:1px solid #475569;border-radius:10px;padding:8px 14px;font-size:15px !important;font-weight:800;cursor:pointer;flex-shrink:0;max-width:100%;'>🔄 " + L.upd + "</button>" +
         "</div>" +
-        "<div id='fin-rates-status' style='font-size:12px;color:#22c55e;margin-bottom:10px;'>⏳...</div>" +
-        "<div style='display:flex;gap:8px;margin-bottom:10px;'>" +
-          "<select id='fin-base-cur' onchange='updateLiveBoardUI()' style='width:95px;padding:10px;border-radius:10px;background:#1e293b;color:#38bdf8;border:1px solid #475569;font-size:14px;font-weight:800;'>" + baseOpts + "</select>" +
-          "<input id='fin-rate-search' oninput='updateLiveBoardUI()' placeholder='" + L.searchPh + "' style='flex:1;padding:10px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:14px;'>" +
+        "<div id='fin-rates-status' style='font-size:15px;color:#22c55e;margin-bottom:10px;font-weight:700;'>⏳...</div>" +
+        "<div style='display:flex;gap:8px;margin-bottom:12px;'>" +
+          "<select id='fin-base-cur' onchange='updateLiveBoardUI()' style='width:105px;padding:10px;border-radius:10px;background:#1e293b;color:#38bdf8;border:1px solid #475569;font-size:17px;font-weight:800;'>" + baseOpts + "</select>" +
+          "<input id='fin-rate-search' oninput='updateLiveBoardUI()' placeholder='" + L.searchPh + "' style='flex:1;padding:10px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:17px;'>" +
         "</div>" +
         "<div id='fin-rates-grid'></div>" +
       "</div>";
   };
-
-  window.switchFinTool = function (v) {
+    window.switchFinTool = function (v) {
     for (let i = 1; i <= 8; i++) {
       const el = document.getElementById("ft-" + i);
       if (el) el.style.display = (String(i) === String(v)) ? "block" : "none";
@@ -367,7 +458,7 @@
   window.runFin = async function (id) {
     const out = document.getElementById("fin-res");
     if (!out) return;
-    const getV = (el) => { const n = document.getElementById(el); return n ? (parseFloat(n.value) || 0) : 0; };
+    const getV = function (el) { const n = document.getElementById(el); return n ? (parseFloat(n.value) || 0) : 0; };
     const curLng = getCurLang();
 
     const R = {
@@ -376,7 +467,7 @@
       ar: { mo: "القسط الشهري:", tot: "إجمالي المدفوعات:", ov: "إجمالي الفائدة:", fin: "المبلغ النهائي:", pr: "الربح:", mk: "نسبة الزيادة:", mg: "هامش الربح:", ld: "جاري تحميل الأسعار...", live: "● سعر السوق المباشر", off: "● سعر احتياطي", fee: "قيمة النسبة:", tm: "المدة المطلوبة:", mos: "شهر", yrs: "سنة", over50: "أكثر من 50 سنة", be: "نقطة التعادل:", un: "وحدة/شهر", rev: "الإيراد المطلوب:" }
     }[curLng];
 
-    const lines = [];
+    const lines = new Array();
     if (id === 1) {
       const P = getV("f1-a"), r = Math.max(0, getV("f1-r")) / 100 / 12, n = getV("f1-m");
       if (P <= 0 || n <= 0) return;
@@ -436,146 +527,5 @@
     out.style.fontWeight = "700";
     out.style.color = "#38bdf8";
     out.textContent = lines.join("\n");
-  };
-  // Engineering calculator: safe recursive-descent parser (no eval).
-  window.engAngleMode = "DEG";
-  window.engLastAnswer = 0;
-  window.engMemoryValue = 0;
-  window.engExpression = "";
-  window.engHistory = [];
-
-  function engDisplay() {
-    const el = document.getElementById("eng-display");
-    if (el) el.textContent = window.engExpression || "0";
-  }
-  window.engSetMode = function (mode) {
-    window.engAngleMode = mode === "RAD" ? "RAD" : "DEG";
-    const d = document.getElementById("eng-deg"), r = document.getElementById("eng-rad");
-    if (d) d.classList.toggle("active", window.engAngleMode === "DEG");
-    if (r) r.classList.toggle("active", window.engAngleMode === "RAD");
-  };
-  window.engPress = function (v) {
-    if (v === "Ans") v = String(window.engLastAnswer);
-    if (v === "±") {
-      const m = window.engExpression.match(/(-?\d*\.?\d+)$/);
-      if (m) window.engExpression = window.engExpression.slice(0, -m[0].length) + (m[0][0] === "-" ? m[0].slice(1) : "-" + m[0]);
-      else window.engExpression += "-";
-    } else {
-      if (!window.engExpression && /^[+*/^%!]$/.test(v)) return;
-      if (window.engExpression === "0" && /^[0-9.]$/.test(v)) window.engExpression = v;
-      else window.engExpression += v;
-    }
-    engDisplay();
-  };
-  window.engClear = function () {
-    window.engExpression = "";
-    const r = document.getElementById("eng-result"); if (r) r.textContent = "Очищено";
-    engDisplay();
-  };
-  window.engDelete = function () {
-    window.engExpression = window.engExpression.slice(0, -1);
-    engDisplay();
-  };
-  window.engMemory = function (action) {
-    if (action === "MC") window.engMemoryValue = 0;
-    if (action === "MR") window.engPress(String(window.engMemoryValue));
-    if (action === "M+") window.engMemoryValue += window.engLastAnswer;
-    const r = document.getElementById("eng-result");
-    if (r) r.textContent = action === "MC" ? "Память очищена" : action === "MR" ? "Значение памяти вставлено" : "Добавлено в память: " + window.engMemoryValue;
-  };
-  function engParse(source) {
-    const s = source.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "");
-    let i = 0;
-    const peek = () => s[i] || "";
-    const eat = (c) => { if (s.slice(i, i + c.length) === c) { i += c.length; return true; } return false; };
-    const number = () => {
-      const start = i;
-      while (/[0-9.]/.test(peek())) i++;
-      if (peek() === "e" || peek() === "E") { i++; if (peek() === "+" || peek() === "-") i++; while (/[0-9]/.test(peek())) i++; }
-      const n = Number(s.slice(start, i));
-      if (!Number.isFinite(n) || start === i) throw Error("Некорректное число");
-      return n;
-    };
-    const primary = () => {
-      if (eat("+")) return primary();
-      if (eat("-")) return -primary();
-      if (eat("(")) { const v = add(); if (!eat(")")) throw Error("Не закрыта скобка"); return v; }
-      if (/[0-9.]/.test(peek())) return number();
-      const idStart = i; while (/[a-z]/i.test(peek())) i++;
-      if (i > idStart) {
-        const id = s.slice(idStart, i).toLowerCase();
-        if (id === "pi") return Math.PI;
-        if (id === "e") return Math.E;
-        if (id === "ans") return window.engLastAnswer;
-        if (!eat("(")) throw Error("После функции нужны скобки");
-        const x = add(); if (!eat(")")) throw Error("Не закрыта скобка");
-        const a = window.engAngleMode === "DEG" ? x * Math.PI / 180 : x;
-        let value;
-        if (id === "sin") value = Math.sin(a);
-        else if (id === "cos") value = Math.cos(a);
-        else if (id === "tan") { if (Math.abs(Math.cos(a)) < 1e-12) throw Error("Тангенс не определён"); value = Math.tan(a); }
-        else if (id === "asin") value = Math.asin(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
-        else if (id === "acos") value = Math.acos(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
-        else if (id === "atan") value = Math.atan(x) * (window.engAngleMode === "DEG" ? 180 / Math.PI : 1);
-        else if (id === "sqrt") value = Math.sqrt(x);
-        else if (id === "log") value = Math.log10(x);
-        else if (id === "ln") value = Math.log(x);
-        else if (id === "exp") value = Math.exp(x);
-        else if (id === "abs") value = Math.abs(x);
-        else throw Error("Неизвестная функция: " + id);
-        if (!Number.isFinite(value)) throw Error("Недопустимое значение функции");
-        return value;
-      }
-      throw Error("Ожидалось число или функция");
-    };
-    const postfix = () => {
-      let v = primary();
-      while (true) {
-        if (eat("!")) { if (v < 0 || v > 170 || Math.floor(v) !== v) throw Error("Факториал доступен для целых от 0 до 170"); let f = 1; for (let k = 2; k <= v; k++) f *= k; v = f; }
-        else if (eat("%")) v /= 100;
-        else break;
-      }
-      return v;
-    };
-    const power = () => { let v = postfix(); if (eat("^")) v = Math.pow(v, power()); return v; };
-    const mul = () => { let v = power(); while (true) { if (eat("*")) v *= power(); else if (eat("/")) { const d = power(); if (d === 0) throw Error("Деление на ноль"); v /= d; } else break; } return v; };
-    const add = () => { let v = mul(); while (true) { if (eat("+")) v += mul(); else if (eat("-")) v -= mul(); else break; } return v; };
-    const result = add();
-    if (i !== s.length) throw Error("Лишний символ: " + s[i]);
-    if (!Number.isFinite(result)) throw Error("Результат вне допустимого диапазона");
-    return result;
-  }
-  window.engCalculate = function () {
-    const expr = window.engExpression;
-    const out = document.getElementById("eng-result");
-    if (!expr) { if (out) out.textContent = "Введите выражение"; return; }
-    try {
-      const value = engParse(expr);
-      window.engLastAnswer = value;
-      const formatted = Number(value.toPrecision(12)).toString();
-      window.engHistory.unshift(expr + " = " + formatted);
-      window.engHistory = window.engHistory.slice(0, 8);
-      const hist = document.getElementById("eng-history");
-      if (hist) hist.textContent = window.engHistory.join("\n");
-      if (out) out.textContent = "Результат: " + formatted;
-      window.engExpression = formatted;
-      engDisplay();
-    } catch (e) {
-      if (out) out.textContent = "Ошибка: " + (e && e.message ? e.message : "проверьте выражение");
-    }
-  };
-
-})();
-/* Новый калькулятор в разделе «Финансы» */
-;(function () {
-  const orig = window.renderFinanceModule;
-  if (!orig) return;
-  window.renderFinanceModule = function (lang) {
-    const html = orig(lang);
-    setTimeout(function () {
-      const box = document.getElementById("ft-8");
-      if (box) box.innerHTML = '<iframe src="calculator.html?v=1" title="Калькулятор" style="width:100%;height:800px;border:0;border-radius:16px;"></iframe>';
-    }, 0);
-    return html;
   };
 })();
