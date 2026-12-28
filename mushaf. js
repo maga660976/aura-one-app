@@ -884,3 +884,127 @@ function lineTopPct(ln) {
     if (au && autoStart) au.play().catch(() => {});
   };
 })();
+
+/* === AURA ONE: исправление звука и подсветки. Вставить в самый конец mushaf.js === */
+(function () {
+  "use strict";
+  const ED = { "Alafasy_128kbps": "ar.alafasy", "Abdul_Basit_Mujawwad_128kbps": "ar.abdulsamad",
+    "MaherAlMuaiqly128kbps": "ar.mahermuaiqly", "Husary_128kbps": "ar.husary" };
+  const pages = {}, inks = {};
+  let cur = null;
+  const $ = id => document.getElementById(id);
+
+  const css = document.createElement("style");
+  css.textContent = "#ms-hl-layer{visibility:hidden}";
+  document.head.appendChild(css);
+
+  const orig = window.playMushafAyah;
+  window.playMushafAyah = function (idx, autoStart) {
+    orig(idx, false);
+    const au = $("ms-audio");
+    const m = au && au.src.match(/data\/([^/]+)\/(\d{3})(\d{3})\.mp3/);
+    if (!m) return;
+    const s = Number(m[2]), a = Number(m[3]), first = au.src;
+    cur = s + ":" + a;
+    au.onerror = async function () {
+      au.onerror = () => say("Звук не загрузился. Проверьте интернет или смените чтеца.");
+      try {
+        const r = await fetch("https://api.alquran.cloud/v1/ayah/" + cur + "/" + ED[m[1]]).then(x => x.json());
+        if (au.src !== first) return;
+        au.src = r.data.audio;
+        if (autoStart) au.play().catch(() => {});
+      } catch (e) { au.onerror(); }
+    };
+    if (autoStart) au.play().catch(() => {});
+    draw();
+  };
+
+  function say(t) { const f = $("ms-foot"); if (f) f.textContent = t; }
+
+  // Ищем, где на картинке страницы на самом деле напечатан текст
+  function ink(src) {
+    return inks[src] || (inks[src] = new Promise(done => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onerror = () => done(null);
+      im.onload = () => {
+        try {
+          const w = 400, h = Math.round(w * im.naturalHeight / im.naturalWidth);
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const g = c.getContext("2d");
+          g.drawImage(im, 0, 0, w, h);
+          const d = g.getImageData(0, 0, w, h).data;
+          const dark = (x, y) => { const i = (y * w + x) * 4; return d[i + 3] > 128 && d[i] + d[i + 1] + d[i + 2] < 300; };
+          const box = (y0, y1) => {
+            let l = w, r = 0, t = h, b = 0;
+            for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) if (dark(x, y)) {
+              l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+            }
+            return r > l ? { l, r, t, b } : null;
+          };
+          done({ w, h, box, all: box(0, h) });
+        } catch (e) { done(null); }
+      };
+      im.src = src;
+    }));
+  }
+
+  function words(pg) {
+    return pages[pg] || (pages[pg] = fetch("https://api.quran.com/api/v4/verses/by_page/" + pg +
+      "?words=true&word_fields=line_number,text_uthmani&per_page=50")
+      .then(r => r.json()).then(j => {
+        const list = [];
+        j.verses.forEach(v => v.words.forEach(w => list.push({
+          vk: v.verse_key, line: w.line_number,
+          wt: w.char_type_name === "end" ? 2.2 :
+            Math.max(1, String(w.text_uthmani || w.text).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, "").length)
+        })));
+        return list;
+      }).catch(e => { delete pages[pg]; throw e; }));
+  }
+
+  async function draw() {
+    const img = $("ms-page-img"), old = $("ms-hl-layer"), inp = $("ms-pg-in");
+    if (!img || !old || !inp) return;
+    let layer = $("ms-hl-fix");
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = "ms-hl-fix";
+      old.parentNode.appendChild(layer);
+      img.addEventListener("load", draw);
+    }
+    layer.innerHTML = "";
+    const key = cur, pg = Number(inp.value), src = img.src;
+    if (!key || !src || !img.naturalWidth) return;
+    let list, k;
+    try { [list, k] = await Promise.all([words(pg), ink(src)]); } catch (e) { return; }
+    if (!k || !k.all || key !== cur || src !== img.src) return;
+
+    const ratio = img.naturalWidth / img.naturalHeight;
+    let dw = img.clientWidth, dh = dw / ratio;
+    if (dh > img.clientHeight) { dh = img.clientHeight; dw = dh * ratio; }
+    layer.style.cssText = "position:absolute;pointer-events:none;left:" + (img.clientWidth - dw) / 2 +
+      "px;top:" + (img.clientHeight - dh) / 2 + "px;width:" + dw + "px;height:" + dh + "px";
+    layer.innerHTML = "";
+
+    const rows = pg <= 2 ? 8 : 15;
+    const step = (k.all.b - k.all.t) / rows;
+    new Set(list.filter(o => o.vk === key).map(o => o.line)).forEach(line => {
+      const top = k.all.t + (line - 1) * step;
+      const b = k.box(Math.round(top + step * 0.2), Math.min(k.h, Math.round(top + step * 0.8)));
+      if (!b) return;
+      const row = list.filter(o => o.line === line);
+      const total = row.reduce((s, o) => s + o.wt, 0);
+      let before = 0, size = 0;
+      row.forEach(o => { if (o.vk === key) size += o.wt; else if (!size) before += o.wt; });
+      const width = (b.r - b.l) * size / total;
+      const left = b.r - (b.r - b.l) * before / total - width;
+      const bar = document.createElement("div");
+      bar.style.cssText = "position:absolute;border-radius:4px;background:rgba(56,189,248,.28);left:" +
+        left / k.w * 100 + "%;width:" + width / k.w * 100 + "%;top:" + top / k.h * 100 + "%;height:" + step / k.h * 100 + "%";
+      layer.appendChild(bar);
+    });
+  }
+  window.addEventListener("resize", draw);
+})();
