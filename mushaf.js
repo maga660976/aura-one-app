@@ -35,10 +35,10 @@
   const PAD = 0.15;
 
   const PAGE_THEMES = {
-    white: { bg: "#fdfcf4", bar: "#f1f5f9", txt: "#0f172a", filter: "none", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
-    cream: { bg: "#fcf6e6", bar: "#f3e8ce", txt: "#451a03", filter: "sepia(0.18) contrast(1.04)", hl: "rgba(245, 158, 11, 0.28)", hlw: "rgba(220, 38, 38, 0.32)" },
-    gray:  { bg: "#e2e8f0", bar: "#cbd5e1", txt: "#0f172a", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
-    night: { bg: "#090d16", bar: "#121826", txt: "#e2e8f0", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
+    white: { bg: "#fffdf4", bar: "#fffdf4", txt: "#111111", filter: "none", hl: "rgba(56, 189, 248, 0.28)", hlw: "rgba(250, 204, 21, 0.60)" },
+    cream: { bg: "#f4e8c8", bar: "#f4e8c8", txt: "#2b1d0e", filter: "sepia(0.18) contrast(1.04)", hl: "rgba(245, 158, 11, 0.28)", hlw: "rgba(220, 38, 38, 0.32)" },
+    gray:  { bg: "#e4e4e4", bar: "#e4e4e4", txt: "#111111", filter: "brightness(0.92) contrast(1.08)", hl: "rgba(14, 165, 233, 0.30)", hlw: "rgba(234, 88, 12, 0.40)" },
+    night: { bg: "#000000", bar: "#000000", txt: "#d6d6d6", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
   };
 
   const RECITER_IDS = [
@@ -95,9 +95,9 @@
     const h2 = ["raw", "githubusercontent", "com"].join(".");
     const h3 = ["android", "quran", "com"].join(".");
     return [
+      "https://" + h3 + "/data/width_1024/page" + p3 + ".png",
       "https://" + h1 + "/gh/GovarJabbar/Quran-PNG@master/" + p3 + ".png",
       "https://" + h2 + "/GovarJabbar/Quran-PNG/master/" + p3 + ".png",
-      "https://" + h3 + "/data/width_1024/page" + p3 + ".png"
     ];
   }
   function getBookmarks() {
@@ -457,7 +457,16 @@
     panY = 0;
     applyTransform();
   }
+  let wasWide = false;
   function applyLayout() {
+    if (document.getElementById("ms-viewport") && isWide() !== wasWide) {
+      wasWide = isWide();
+      try { window.Telegram.WebApp.unlockOrientation(); } catch (e) {}
+      setChrome(!wasWide);
+      const np = document.getElementById("qa-now-playing");
+      if (np) np.style.visibility = wasWide ? "hidden" : "visible", np.style.position = wasWide ? "absolute" : "static";
+      fitTextPage();
+    }
     const vp = document.getElementById("ms-viewport");
     const page = document.getElementById("ms-page");
     if (!vp || !page) return;
@@ -713,6 +722,9 @@
     const au = document.getElementById("ms-audio");
     if (au) au.pause();
 
+    const old = document.getElementById("ms-text");
+    if (old && old.dataset.pg !== String(pg)) { old.remove(); showImage(true); }
+
     const seq = ++loadSeq;
     loadPageImage(pg);
 
@@ -823,13 +835,36 @@
     if (box && box.dataset.pg === String(pg)) return paintAyah();
     if (box) box.remove();
     showImage(true);
-    if (textCache[pg]) return buildTextPage(pg, textCache[pg]);
-    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&word_fields=text_qpc_hafs,text_uthmani,line_number&per_page=50`, 12000)
+    if (textCache[pg]) return drawPage(pg, textCache[pg]);
+    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&mushaf=2&word_fields=code_v1,line_number&per_page=50`, 12000)
       .then(r => {
         if (!r || !r.verses || !r.verses.length) return;
         textCache[pg] = r.verses;
-        if (pg === mushafPage) buildTextPage(pg, r.verses);
+        if (pg === mushafPage) drawPage(pg, r.verses);
       }).catch(() => {});
+  }
+
+  /* Шрифт мединского мусхафа (KFGQPC): свой файл на каждую страницу */
+  function drawPage(pg, verses) {
+    const file = `/fonts/quran/hafs/v1/woff2/p${pg}.woff2`;
+    const font = new FontFace("qcf" + pg, `url(https://verses.quran.foundation${file}), url(https://static.qurancdn.com${file})`);
+    font.load().then(f => {
+      document.fonts.add(f);
+      if (pg === mushafPage) buildTextPage(pg, verses);
+    }).catch(() => {}); // шрифт не загрузился: остаётся картинка страницы
+  }
+
+  const FRAME = "url(\"data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 70' preserveAspectRatio='none'>" +
+    "<rect x='2' y='3' width='596' height='64' fill='#dcebd9' stroke='#1f6b4f' stroke-width='3'/>" +
+    "<rect x='9' y='10' width='582' height='50' fill='none' stroke='#b8892b' stroke-width='2'/>" +
+    [70, 530].map(x => "<g transform='translate(" + x + " 35)' fill='#1f6b4f' stroke='#b8892b' stroke-width='2'><path d='M-55 0Q-27-30 0-22Q27-30 55 0Q27 30 0 22Q-27 30-55 0Z'/><rect x='-13' y='-13' width='26' height='26' transform='rotate(45)' fill='#b8892b'/><circle r='8' fill='#fdf8e8'/></g>").join("") +
+    "<path d='M140 35Q160 10 185 12H415Q440 10 460 35Q440 60 415 58H185Q160 60 140 35Z' fill='#fdf8e8' stroke='#1f6b4f' stroke-width='2.5'/></svg>") + "\")";
+
+  function addFrame(box, num) {
+    const a = pageAyahs.find(x => x.surah && x.surah.number === num);
+    const name = a ? a.surah.name : "سورة " + num;
+    mk("div", "width:98%;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1.7;color:#14231c;font-size:0.8em;font-family:MadaniMushaf1440,serif;background:" + FRAME + " center/100% 100% no-repeat;", box, name);
   }
 
   function showImage(on) {
@@ -843,22 +878,36 @@
     const box = mk("div", "position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;direction:rtl;overflow:hidden;", wrap);
     box.id = "ms-text";
     box.dataset.pg = String(pg);
-    const rowCss = "display:flex;justify-content:center;white-space:nowrap;line-height:1.95;font-family:'MadaniMushaf1440',serif;";
-    let row = null, line = -1;
+    const rowCss = "display:flex;justify-content:center;white-space:nowrap;line-height:1.95;font-family:qcf" + pg + ";";
+    let row = null, line = 0, surah = 0;
+    const addBism = () => mk("div", rowCss + "font-family:serif;", box, "﷽");
     verses.forEach(v => {
       const parts = v.verse_key.split(":").map(Number);
       const idx = pageAyahs.findIndex(a => a.surah && a.surah.number === parts[0] && a.numberInSurah === parts[1]);
-      if (parts[1] === 1 && pageAyahs[idx]) {
-        mk("div", rowCss + "border:1px solid currentColor;border-radius:8px;padding:0 1em;", box, pageAyahs[idx].surah.name);
-        if (parts[0] !== 1 && parts[0] !== 9) mk("div", rowCss, box, "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ");
-        line = -1;
+      surah = parts[0];
+      if (parts[1] === 1 && v.words && v.words.length) {
+        const gap = v.words[0].line_number - line - 1;
+        const bism = surah !== 1 && surah !== 9;
+        if (gap >= 2 || (gap === 1 && (!bism || line > 0))) addFrame(box, surah);
+        if (bism && (gap >= 2 || (gap === 1 && line === 0))) addBism();
       }
       (v.words || []).forEach(w => {
         if (w.line_number !== line) { line = w.line_number; row = mk("div", rowCss, box); }
-        const el = mk("span", "padding:0 0.11em;", row, w.text_qpc_hafs || w.text_uthmani || w.text);
+        const el = mk("span", "padding:0 0.11em;", row, w.code_v1 || w.text);
         el.dataset.ayah = String(idx);
       });
     });
+    // рамка следующей суры внизу страницы
+    if (pg > 2 && line < 15 && surah < 114) {
+      addFrame(box, surah + 1);
+      if (line < 14 && surah + 1 !== 9) addBism();
+    }
+    if (pg > 2) {
+      box.style.justifyContent = "space-evenly";
+      Array.from(box.children).forEach(r => {
+        if (r.querySelector("span")) { r.style.justifyContent = "space-between"; r.style.width = "100%"; }
+      });
+    }
     showImage(false);
     fitTextPage();
     paintAyah();
@@ -867,13 +916,21 @@
   function fitTextPage() {
     const box = document.getElementById("ms-text");
     if (!box || !box.clientWidth) return;
+    const wide = isWide();
+    const vp = document.getElementById("ms-viewport");
+    if (vp) vp.style.touchAction = wide ? "pan-y" : "none";
+    box.style.overflowY = wide ? "auto" : "hidden";
+    box.style.justifyContent = wide || mushafPage < 3 ? (wide ? "flex-start" : "center") : "space-evenly";
     box.style.fontSize = "30px";
     let w = 0, h = 0;
     Array.from(box.children).forEach(r => {
-      w = Math.max(w, Array.from(r.children).reduce((n, c) => n + c.offsetWidth + 7, 0) || r.scrollWidth);
+      r.style.flexShrink = "0";
+      w = Math.max(w, Array.from(r.children).reduce((n, c) => n + c.offsetWidth, 0));
       h += r.offsetHeight;
     });
-    if (w && h) box.style.fontSize = 30 * Math.min((box.clientWidth - 12) / w, box.clientHeight / h, 1.4) + "px";
+    if (!w || !h) return;
+    const byWidth = (box.clientWidth - 4) / w;
+    box.style.fontSize = 30 * (wide ? byWidth : Math.min(byWidth, box.clientHeight / h)) + "px";
   }
 
   function paintAyah() {
@@ -882,20 +939,24 @@
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     box.style.color = th.txt;
     box.style.background = th.bg;
+    box.style.boxShadow = mushafBg === "night" ? "none" : (mushafPage % 2 ? "inset -14px 0 14px -12px rgba(0,0,0,.25)" : "inset 14px 0 14px -12px rgba(0,0,0,.25)");
     wordBoxes = Array.from(box.querySelectorAll(`span[data-ayah="${curAyahIdx}"]`));
     box.querySelectorAll("span[data-ayah]").forEach(el => {
       el.style.background = el.dataset.ayah === String(curAyahIdx) ? th.hl : "transparent";
     });
     wordEl = null;
+    if (isWide() && wordBoxes[0]) wordBoxes[0].scrollIntoView({ block: "center" });
   }
+
+  const isWide = () => window.innerWidth > window.innerHeight;
 
   /* В режиме слов отмечается примерное слово (по длине слов) */
   function followHighlight(progress) {
     if (mushafMode !== "0" || !wordBoxes.length || !progress) return;
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    const total = wordBoxes.reduce((n, el) => n + el.textContent.length, 0);
+    const total = wordBoxes.length;
     let acc = 0;
-    const cur = wordBoxes.find(el => (acc += el.textContent.length) >= progress * total);
+    const cur = wordBoxes.find(el => ++acc >= progress * total);
     wordBoxes.forEach(el => { el.style.background = el === cur ? th.hlw : th.hl; });
   }
 
@@ -1000,6 +1061,16 @@
   }
 
   /* --- Жесты: тап по экрану, свайп страниц, пинч-зум --- */
+  function turnTo(x, smooth) {
+    const zw = document.getElementById("ms-zoom-wrap");
+    if (!zw) return;
+    zw.style.transition = smooth ? "transform .2s ease" : "none";
+    zw.style.transformOrigin = x > 0 ? "right center" : x < 0 ? "left center" : zw.style.transformOrigin;
+    const k = Math.max(-1, Math.min(1, x / (zw.clientWidth || 1)));
+    zw.style.transform = x ? `perspective(1200px) translateX(${x * 0.6}px) rotateY(${k * 35}deg)` : "translate3d(0,0,0) scale(1)";
+    if (!x) setTimeout(() => { zw.style.transition = "none"; zw.style.transformOrigin = "center center"; }, 220);
+  }
+
   function setupReaderEvents() {
     const vp = document.getElementById("ms-viewport");
     if (!vp) return;
@@ -1034,6 +1105,9 @@
           if (zoomScale === 1) { panX = 0; panY = 0; }
           applyTransform();
         }
+      } else if (isDragging && e.touches.length === 1 && zoomScale <= 1.05) {
+        const mx = e.touches[0].clientX - touchStartX;
+        if (Math.abs(mx) > Math.abs(e.touches[0].clientY - touchStartY)) turnTo(mx, false);
       } else if (isDragging && e.touches.length === 1 && zoomScale > 1.05) {
         panX = lastPanX + (e.touches[0].clientX - touchStartX);
         panY = lastPanY + (e.touches[0].clientY - touchStartY);
@@ -1055,13 +1129,18 @@
       const dy = touch.clientY - touchStartY;
 
       if (zoomScale <= 1.05 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        if (dx > 0) {
-          loadMushafPage(mushafPage + 1);
-        } else {
-          loadMushafPage(mushafPage - 1);
+        const next = mushafPage + (dx > 0 ? 1 : -1);
+        if (next >= 1 && next <= 604) {
+          turnTo(dx > 0 ? vp.clientWidth : -vp.clientWidth, true);
+          setTimeout(() => {
+            loadMushafPage(next);
+            turnTo(dx > 0 ? -vp.clientWidth : vp.clientWidth, false);
+            requestAnimationFrame(() => requestAnimationFrame(() => turnTo(0, true)));
+          }, 200);
+          return;
         }
-        return;
       }
+      if (zoomScale <= 1.05) turnTo(0, true);
 
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
         if (tapTimer) {
