@@ -96,14 +96,43 @@
   function populateConverterSelects() {
     const fEl = document.getElementById("f4-from");
     const tEl = document.getElementById("f4-to");
-    if (!fEl || !tEl) return;
-    const priority = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL", "BNB", "XRP", "TRX", "DOGE", "LTC"];
+    const baseEl = document.getElementById("fin-base-cur");
+    const priority = ["RUB", "USD", "EUR", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL", "BNB", "XRP", "TRX", "DOGE", "LTC"];
     const allCodes = Object.keys(usdRates).filter(isValidCode).sort();
     const sorted = priority.filter((c) => usdRates[c]).concat(allCodes.filter((c) => priority.indexOf(c) === -1));
-    syncSelectOptions(fEl, sorted, "USD");
-    syncSelectOptions(tEl, sorted, "RUB");
+    if (fEl) syncSelectOptions(fEl, sorted, "USD");
+    if (tEl) syncSelectOptions(tEl, sorted, "RUB");
+    if (baseEl) {
+      const fiatPriority = ["RUB", "USD", "EUR", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "JPY", "KZT", "UZS"];
+      const allFiat = allCodes.filter((c) => !CRYPTO_IDS[c]);
+      const sortedFiat = fiatPriority.filter((c) => usdRates[c]).concat(allFiat.filter((c) => fiatPriority.indexOf(c) === -1));
+      syncSelectOptions(baseEl, sortedFiat, "RUB");
+    }
   }
-    window.updateLiveBoardUI = function () {
+    function formatMoney(val, base, isCrypto) {
+    if (!Number.isFinite(val) || val <= 0) return "0.00";
+    let numStr;
+    if (isCrypto && val >= 100) {
+      numStr = Math.round(val).toLocaleString("ru-RU");
+    } else if (val >= 100) {
+      numStr = val.toFixed(2);
+    } else if (val >= 1) {
+      numStr = val.toFixed(2);
+    } else if (val >= 0.01) {
+      numStr = val.toFixed(4);
+    } else {
+      numStr = val.toFixed(5);
+    }
+    if (base === "USD") return "$" + numStr;
+    if (base === "EUR") return "€" + numStr;
+    if (base === "GBP") return "£" + numStr;
+    if (base === "RUB") return numStr + " ₽";
+    if (base === "KZT") return numStr + " ₸";
+    if (base === "TRY") return numStr + " ₺";
+    return numStr + " " + base;
+  }
+
+  window.updateLiveBoardUI = function () {
     const listEl = document.getElementById("fin-rates-grid");
     const statusEl = document.getElementById("fin-rates-status");
     const baseEl = document.getElementById("fin-base-cur");
@@ -111,10 +140,13 @@
     if (!listEl) return;
 
     const curLng = getCurLang();
+    const base = (baseEl && isValidCode(baseEl.value)) ? baseEl.value : "RUB";
+    const baseRate = usdRates[base] > 0 ? usdRates[base] : 1;
+
     const T = {
-      en: { live: "● Live Market", off: "● Backup Rates", crypto: "Crypto (in USD)", fiat: "World Currencies" },
-      ru: { live: "● Биржа онлайн", off: "● Резервный курс", crypto: "Криптовалюты (в USD)", fiat: "Мировые валюты" },
-      ar: { live: "● أسعار السوق المباشرة", off: "● أسعار احتياطية", crypto: "العملات الرقمية (بالدولار)", fiat: "العملات العالمية" }
+      en: { live: "● Live Market", off: "● Backup Rates", fiat: "World Currencies (in " + base + ")", crypto: "Crypto (in " + base + ")" },
+      ru: { live: "● Биржа онлайн", off: "● Резервный курс", fiat: "Мировые валюты (в " + base + ")", crypto: "Криптовалюты (в " + base + ")" },
+      ar: { live: "● أسعار السوق المباشرة", off: "● أسعار احتياطية", fiat: "العملات العالمية (" + base + ")", crypto: "العملات الرقمية (" + base + ")" }
     }[curLng];
 
     if (statusEl) {
@@ -122,8 +154,6 @@
       statusEl.textContent = (isRatesLive ? T.live : T.off) + " • " + lastUpdateStr;
     }
 
-    const base = (baseEl && isValidCode(baseEl.value)) ? baseEl.value : "USD";
-    const baseRate = usdRates[base] > 0 ? usdRates[base] : 1;
     const q = searchEl ? searchEl.value.trim().toUpperCase() : "";
     const cryptoSyms = Object.keys(CRYPTO_IDS);
     const popularFiat = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "JPY", "KZT", "UZS", "INR", "KWD", "QAR", "BHD", "OMR", "JOD", "CHF", "CAD", "AUD"];
@@ -140,24 +170,23 @@
       "</div>";
 
     let html = "";
-    if (filteredCrypto.length) {
-      html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.crypto + "</div>";
-      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;'>";
-      html += filteredCrypto.map((sym) => {
-        const rate = usdRates[sym] > 0 ? usdRates[sym] : 1;
-        const usdPrice = 1 / rate;
-        const formatted = usdPrice >= 100 ? "$" + Math.round(usdPrice).toLocaleString("en-US") : (usdPrice >= 1 ? "$" + usdPrice.toFixed(2) : "$" + usdPrice.toFixed(4));
-        return card("🪙 " + sym, formatted);
+    if (filteredFiat.length) {
+      html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.fiat + "</div>";
+      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;margin-bottom:14px;'>";
+      html += filteredFiat.map((code) => {
+        const rateCode = usdRates[code] > 0 ? usdRates[code] : 1;
+        const priceInBase = baseRate / rateCode;
+        return card("1 " + code, formatMoney(priceInBase, base, false));
       }).join("");
       html += "</div>";
     }
-    if (filteredFiat.length) {
-      html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.fiat + " (1 " + base + ")</div>";
-      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;'>";
-      html += filteredFiat.map((code) => {
-        const val = ((usdRates[code] > 0 ? usdRates[code] : 1) / baseRate);
-        const formatted = val >= 100 ? val.toFixed(2) : (val >= 1 ? val.toFixed(3) : val.toFixed(4));
-        return card(code, formatted);
+    if (filteredCrypto.length) {
+      html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.crypto + "</div>";
+      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;'>";
+      html += filteredCrypto.map((sym) => {
+        const rate = usdRates[sym] > 0 ? usdRates[sym] : 1;
+        const priceInBase = (1 / rate) * baseRate;
+        return card("🪙 " + sym, formatMoney(priceInBase, base, true));
       }).join("");
       html += "</div>";
     }
@@ -220,7 +249,7 @@
     const mkBtn = (fn) => "<button type='button' onclick='" + fn + "' style='width:100%;padding:12px;border-radius:10px;border:none;background:#38bdf8;color:#0f172a;font-weight:800;font-size:16px;cursor:pointer;'>" + L.calc + "</button>";
     const opts = L.m.map((name, i) => "<option value='" + (i + 1) + "'>" + name + "</option>").join("");
     const initCurs = ["USD", "EUR", "RUB", "EGP", "SAR", "AED", "TRY", "GBP", "CNY", "KZT", "UZS", "USDT", "BTC", "ETH", "TON", "SOL"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
-    const baseOpts = ["USD", "EUR", "RUB", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
+    const baseOpts = ["RUB", "USD", "EUR", "EGP", "SAR", "AED"].map((c) => "<option value='" + c + "'>" + c + "</option>").join("");
 
     if (initTimer) clearTimeout(initTimer);
     initTimer = setTimeout(() => {
