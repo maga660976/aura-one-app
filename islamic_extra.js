@@ -1,194 +1,229 @@
-/* AURA ONE — Islamic Extra (Azkar, 99 Names, Hadiths, Tasbih) */
+/* AURA ONE — Islamic Extra (Azkar, 99 Names, Hadith, Tasbih) */
 (function () {
   "use strict";
 
-  const TASBIH_KEY = "aura_tasbih_count_v1";
-  const MAX_TASBIH = 999999;
+  const MUSHAF_FONT = "'MadaniMushaf1440', serif";
+  const TASBIH_KEY = "aura_tasbih_count";
+  let hadithIdx = 0;
 
-  const AZKAR_LIST = Object.freeze([
-    Object.freeze({
-      ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
-      ru: "Утренний зикр: «Мы дожили до утра, и этим утром власть принадлежит Аллаху, и хвала Аллаху, нет бога, достойного поклонения, кроме Одного лишь Аллаха, у Которого нет сотоварища».",
-      en: "Morning Dhikr: We have reached the morning and at this very time unto Allah belongs all sovereignty, and all praise is for Allah."
-    }),
-    Object.freeze({
-      ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ (3 مرات)",
-      ru: "Защита (3 раза утром и вечером): «С именем Аллаха, с именем Которого ничто не причинит вреда ни на земле, ни на небе, ведь Он — Слышащий, Знающий!»",
-      en: "Protection (3 times): In the name of Allah with whose name nothing is harmed on earth nor in the heavens, and He is The All-Hearing, The All-Knowing."
-    }),
-    Object.freeze({
-      ar: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ (سيد الاستغفار)",
-      ru: "Господин покаяния (Саййид аль-Истигфар): «О Аллах, Ты — Господь мой, и нет бога, достойного поклонения, кроме Тебя; Ты создал меня, а я — Твой раб...»",
-      en: "Master Supplication for Forgiveness: O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant."
-    })
-  ]);
-
-  const NAMES_99 = Object.freeze([
-    Object.freeze(["الرَّحْمَنُ", "Ар-Рахман — Всемилостивый", "Ar-Rahman — The Entirely Merciful"]),
-    Object.freeze(["الرَّحِيمُ", "Ар-Рахим — Милосердный", "Ar-Rahim — The Especially Merciful"]),
-    Object.freeze(["الْمَلِكُ", "Аль-Малик — Царь всего сущего", "Al-Malik — The King and Owner of Dominion"]),
-    Object.freeze(["الْقُدُّوسُ", "Аль-Куддус — Пресвятой", "Al-Quddus — The Absolutely Pure"]),
-    Object.freeze(["السَّلَامُ", "Ас-Салям — Дарующий мир", "As-Salam — The Source of Peace"]),
-    Object.freeze(["الْمُؤْمِنُ", "Аль-Муъмин — Оберегающий", "Al-Mu'min — The One Who gives Emaan and Security"]),
-    Object.freeze(["الْعَزِيزُ", "Аль-Азиз — Могущественный", "Al-Aziz — The All Mighty"]),
-    Object.freeze(["الْجَبَّارُ", "Аль-Джаббар — Могучий", "Al-Jabbar — The Compeller"]),
-    Object.freeze(["الرَّزَّاقُ", "Ар-Раззак — Наделяющий уделом", "Ar-Razzaq — The Provider"]),
-    Object.freeze(["الْغَفُورُ", "Аль-Гафур — Всепрощающий", "Al-Ghafur — The Great Forgiver"])
-  ]);
-
-  const HADITHS = Object.freeze([
-    Object.freeze({
-      ar: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
-      ru: "«Поистине, дела оцениваются только по намерениям, и, поистине, каждому человеку достанется лишь то, что он намеревался обрести». (Аль-Бухари, Муслим)",
-      en: "“Actions are judged by intentions, and every person will get the reward according to what they intended.” (Bukhari & Muslim)"
-    }),
-    Object.freeze({
-      ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
-      ru: "«Лучшим из вас является тот, кто изучал Коран и обучал ему других». (Аль-Бухари)",
-      en: "“The best among you are those who learn the Quran and teach it.” (Bukhari)"
-    }),
-    Object.freeze({
-      ar: "الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ",
-      ru: "«Доброе слово — это тоже милостыня (садака)». (Аль-Бухари, Муслим)",
-      en: "“A good word is charity.” (Bukhari & Muslim)"
-    })
-  ]);
-
-  function getCurLang(lng) {
-    const raw = lng || window.lang || (document.documentElement && document.documentElement.lang) || "ru";
-    const norm = String(raw).toLowerCase().slice(0, 2);
-    return (norm === "ru" || norm === "ar" || norm === "en") ? norm : "ru";
-  }
-
-  function loadTasbihCount() {
-    try {
-      const v = parseInt(localStorage.getItem(TASBIH_KEY) || "0", 10);
-      if (!Number.isFinite(v) || v < 0) return 0;
-      return Math.min(v, MAX_TASBIH);
-    } catch (_) {
-      return 0;
+  const AZKAR_DATA = [
+    {
+      t: { en: "Morning & Evening Dhikr", ru: "Утренний и вечерний зикр", ar: "أذكار الصباح والمساء" },
+      ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+      tr: { en: "We have reached the morning and at this very time unto Allah belongs all sovereignty.", ru: "Мы дожили до утра, и этим утром вся власть принадлежит Аллаху, хвала Аллаху, нет божества, кроме одного лишь Аллаха.", ar: "يُقال صباحاً (أصبحنا) ومساءً (أمسينا)" }
+    },
+    {
+      t: { en: "Protection & Safety (3 times)", ru: "Защита от всякого зла (3 раза)", ar: "الحفظ من كل سوء (٣ مرات)" },
+      ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+      tr: { en: "In the name of Allah with whose name nothing is harmed on earth nor in the heavens.", ru: "С именем Аллаха, с именем Которого ничто не причинит вреда ни на земле, ни на небе, и Он — Слышащий, Знающий.", ar: "من قالها ثلاثاً لم يضره شيء" }
+    },
+    {
+      t: { en: "Ayat al-Kursi", ru: "Аят аль-Курси (после намаза и перед сном)", ar: "آية الكرسي" },
+      ar: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ",
+      tr: { en: "Allah - there is no deity except Him, the Ever-Living, the Sustainer of existence.", ru: "Аллах — нет божества, кроме Него, Живого, Поддерживающего жизнь. Им не овладевают ни дремота, ни сон.", ar: "سورة البقرة - آية ٢٥٥" }
+    },
+    {
+      t: { en: "Master Supplication for Forgiveness", ru: "Господин покаяния (Сайидуль-Истигфар)", ar: "سيد الاستغفار" },
+      ar: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ",
+      tr: { en: "O Allah, You are my Lord, there is none worthy of worship except You. You created me and I am Your servant.", ru: "О Аллах, Ты — Господь мой, нет божества, кроме Тебя. Ты создал меня, и я — Твой раб.", ar: "من قالها موقناً بها فمات دخل الجنة" }
+    },
+    {
+      t: { en: "Leaving the Home", ru: "При выходе из дома", ar: "دعاء الخروج من المنزل" },
+      ar: "بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+      tr: { en: "In the name of Allah, I place my trust in Allah, and there is no might nor power except with Allah.", ru: "С именем Аллаха, уповаю на Аллаха, и нет мощи и силы ни у кого, кроме Аллаха.", ar: "يُقال عند الخروج من البيت" }
+    },
+    {
+      t: { en: "Dua for Parents", ru: "Мольба за родителей", ar: "الدعاء للوالدين" },
+      ar: "رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+      tr: { en: "My Lord, have mercy upon them as they brought me up when I was small.", ru: "Господи! Помилуй их, ведь они растили меня ребёнком.", ar: "سورة الإسراء - آية ٢٤" }
+    },
+    {
+      t: { en: "Before Sleep", ru: "Перед сном", ar: "أذكار النوم" },
+      ar: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+      tr: { en: "In Your name, O Allah, I die and I live.", ru: "С именем Твоим, о Аллах, я умираю и оживаю.", ar: "يُقال عند النوم" }
     }
-  }
+  ];
 
-  function saveTasbihCount(v) {
-    try {
-      const safe = Math.min(Math.max(0, Math.trunc(Number(v) || 0)), MAX_TASBIH);
-      localStorage.setItem(TASBIH_KEY, String(safe));
-    } catch (_) {}
-  }
+  const NAMES_99 = [
+    ["الرَّحْمَٰنُ", "Ar-Rahman", "Милостивый"], ["الرَّحِيمُ", "Ar-Rahim", "Милосердный"],
+    ["الْمَلِكُ", "Al-Malik", "Владыка"], ["الْقُدُّوسُ", "Al-Quddus", "Святой"],
+    ["السَّلَامُ", "As-Salam", "Миротворящий"], ["الْمُؤْمِنُ", "Al-Mu'min", "Оберегающий"],
+    ["الْمُهَيْمِنُ", "Al-Muhaymin", "Хранитель"], ["الْعَزِيزُ", "Al-Aziz", "Могущественный"],
+    ["الْجَبَّارُ", "Al-Jabbar", "Могучий"], ["الْمُتَكَبِّرُ", "Al-Mutakabbir", "Превосходящий"],
+    ["الْخَالِقُ", "Al-Khaliq", "Творец"], ["الْبَارِئُ", "Al-Bari'", "Создатель"],
+    ["الْمُصَوِّرُ", "Al-Musawwir", "Дарующий облик"], ["الْغَفَّارُ", "Al-Ghaffar", "Всепрощающий"],
+    ["الْقَهَّارُ", "Al-Qahhar", "Господствующий"], ["الْوَهَّابُ", "Al-Wahhab", "Дарующий"],
+    ["الرَّزَّاقُ", "Ar-Razzaq", "Наделяющий уделом"], ["الْفَتَّاحُ", "Al-Fattah", "Открывающий"],
+    ["الْعَلِيمُ", "Al-Alim", "Всезнающий"], ["الْقَابِضُ", "Al-Qabid", "Уменьшающий"],
+    ["الْبَاسِطُ", "Al-Basit", "Увеличивающий"], ["الرَّافِعُ", "Ar-Rafi'", "Возвышающий"],
+    ["الْمُعِزُّ", "Al-Mu'izz", "Дарующий величие"], ["السَّمِيعُ", "As-Sami'", "Всеслышащий"],
+    ["الْبَصِيرُ", "Al-Basir", "Всевидящий"], ["الْحَكَمُ", "Al-Hakam", "Судья"],
+    ["الْعَدْلُ", "Al-Adl", "Справедливый"], ["اللَّطِيفُ", "Al-Latif", "Проницательный"],
+    ["الْخَبِيرُ", "Al-Khabir", "Сведущий"], ["الْحَلِيمُ", "Al-Halim", "Кроткий"],
+    ["الْعَظِيمُ", "Al-Azim", "Величайший"], ["الْغَفُورُ", "Al-Ghafur", "Прощающий"],
+    ["الشَّكُورُ", "Ash-Shakur", "Благодарный"], ["الْعَلِيُّ", "Al-Aliyy", "Всевышний"],
+    ["الْكَبِيرُ", "Al-Kabir", "Великий"], ["الْحَفِيظُ", "Al-Hafiz", "Хранящий"],
+    ["الْكَرِيمُ", "Al-Karim", "Щедрый"], ["الرَّقِيبُ", "Ar-Raqib", "Наблюдающий"],
+    ["الْمُجِيبُ", "Al-Mujib", "Отзывчивый"], ["الْوَاسِعُ", "Al-Wasi'", "Всеобъемлющий"],
+    ["الْحَكِيمُ", "Al-Hakim", "Мудрый"], ["الْوَدُودُ", "Al-Wadud", "Любящий"],
+    ["الْمَجِيدُ", "Al-Majid", "Славный"], ["الْوَكِيلُ", "Al-Wakil", "Покровитель"],
+    ["الْقَوِيُّ", "Al-Qawiyy", "Всесильный"], ["الْحَمِيدُ", "Al-Hamid", "Достохвальный"],
+    ["الْحَيُّ", "Al-Hayy", "Живой"], ["الْقَيُّومُ", "Al-Qayyum", "Вечносущий"],
+    ["الْوَاحِدُ", "Al-Wahid", "Единый"], ["الصَّمَدُ", "As-Samad", "Самодостаточный"],
+    ["الْقَادِرُ", "Al-Qadir", "Всемогущий"], ["الْأَوَّلُ", "Al-Awwal", "Первый"],
+    ["الْآخِرُ", "Al-Akhir", "Последний"], ["الظَّاهِرُ", "Az-Zahir", "Явный"],
+    ["الْبَاطِنُ", "Al-Batin", "Скрытый"], ["الْبَرُّ", "Al-Barr", "Благостный"],
+    ["التَّوَّابُ", "At-Tawwab", "Принимающий покаяние"], ["الْعَفُوُّ", "Al-Afuww", "Снисходительный"],
+    ["الرَّءُوفُ", "Ar-Ra'uf", "Сострадательный"], ["ذُو الْجَلَالِ وَالْإِكْرَامِ", "Dhul-Jalali wal-Ikram", "Обладатель величия и щедрости"],
+    ["الْغَنِيُّ", "Al-Ghaniyy", "Богатый"], ["النُّورُ", "An-Nur", "Свет"],
+    ["الْهَادِي", "Al-Hadi", "Ведущий прямым путём"], ["الصَّبُورُ", "As-Sabur", "Терпеливый"]
+  ];
 
-  let hIdx = 0;
-  let tsCount = loadTasbihCount();
-
-  function createArabicEl(text, sizePx, color, alignRight) {
-    const el = document.createElement("div");
-    el.dir = "rtl";
-    el.textContent = text;
-    el.style.fontFamily = "'MadaniMushaf1440', serif";
-    el.style.fontSize = sizePx + "px";
-    el.style.color = color;
-    el.style.lineHeight = "1.9";
-    if (alignRight) el.style.textAlign = "right";
-    return el;
+  const HADITHS = [
+    {
+      ar: "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      tr: { en: "Actions are judged by intentions, and every person will get what they intended. (Bukhari & Muslim)", ru: "Поистине, дела оцениваются только по намерениям, и каждому человеку достанется лишь то, что он намеревался обрести. (аль-Бухари, Муслим)", ar: "متفق عليه" }
+    },
+    {
+      ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+      tr: { en: "The best among you are those who learn the Quran and teach it. (Bukhari)", ru: "Лучший из вас тот, кто изучает Коран и обучает ему других. (аль-Бухари)", ar: "رواه البخاري" }
+    },
+    {
+      ar: "الدُّعَاءُ هُوَ الْعِبَادَةُ",
+      tr: { en: "Supplication (Dua) is the essence of worship. (Tirmidhi)", ru: "Мольба (дуа) — это и есть поклонение. (ат-Тирмизи)", ar: "رواه الترمذي" }
+    },
+    {
+      ar: "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
+      tr: { en: "Your smile for your brother is a charity. (Tirmidhi)", ru: "Твоя улыбка в лицо твоему брату — это милостыня (садака). (ат-Тирмизи)", ar: "رواه الترمذي" }
+    },
+    {
+      ar: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+      tr: { en: "Whoever treads a path seeking knowledge, Allah will make easy for him a path to Paradise. (Muslim)", ru: "Тому, кто вступит на путь поиска знаний, Аллах облегчит путь в Рай. (Муслим)", ar: "رواه مسلم" }
+    },
+    {
+      ar: "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+      tr: { en: "None of you truly believes until he loves for his brother what he loves for himself. (Bukhari & Muslim)", ru: "Не уверует никто из вас по-настоящему, пока не станет желать брату своему того же, чего желает самому себе. (аль-Бухари, Муслим)", ar: "متفق عليه" }
+    }
+  ];
+    function normLang(lng) {
+    const raw = lng || window.lang || (document.documentElement && document.documentElement.lang) || "ru";
+    const s = String(raw).toLowerCase().slice(0, 2);
+    return (s === "ru" || s === "ar" || s === "en") ? s : "ru";
   }
 
   window.renderAzkar = function (lng) {
     const box = document.getElementById("azkar-box");
-    if (!box || !box.isConnected) return;
-    const curLang = getCurLang(lng);
+    if (!box) return;
+    const lang = normLang(lng);
     box.replaceChildren();
-
-    AZKAR_LIST.forEach((z) => {
+    AZKAR_DATA.forEach(function (item) {
       const card = document.createElement("div");
-      card.style.cssText = "padding:12px 0;border-bottom:1px solid #1e293b;";
+      card.style.cssText = "padding:12px;margin-bottom:10px;border-radius:12px;background:#1e293b;border:1px solid #334155;";
 
-      const ar = createArabicEl(z.ar, 24, "#38bdf8", true);
-      ar.style.marginBottom = "6px";
+      const title = document.createElement("div");
+      title.style.cssText = "font-size:14px;font-weight:800;color:#f59e0b;margin-bottom:6px;";
+      title.textContent = item.t[lang] || item.t.en;
+
+      const ar = document.createElement("div");
+      ar.dir = "rtl";
+      ar.style.cssText = "font-family:" + MUSHAF_FONT + ";font-size:23px;line-height:1.9;color:#f8fafc;margin-bottom:8px;text-align:right;";
+      ar.textContent = item.ar;
+
+      const tr = document.createElement("div");
+      tr.style.cssText = "font-size:15px;color:#cbd5e1;line-height:1.45;";
+      tr.textContent = item.tr[lang] || item.tr.en;
+
+      card.appendChild(title);
       card.appendChild(ar);
-
-      if (curLang !== "ar") {
-        const tr = document.createElement("div");
-        tr.dir = "ltr";
-        tr.style.cssText = "font-size:15px;color:#e2e8f0;line-height:1.5;";
-        tr.textContent = z[curLang] || z.en;
-        card.appendChild(tr);
-      }
-
+      card.appendChild(tr);
       box.appendChild(card);
     });
   };
 
   window.renderNames99 = function (lng) {
     const box = document.getElementById("names-box");
-    if (!box || !box.isConnected) return;
-    const curLang = getCurLang(lng);
+    if (!box) return;
+    const lang = normLang(lng);
     box.replaceChildren();
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:8px;";
+    NAMES_99.forEach(function (pair) {
+      const card = document.createElement("div");
+      card.style.cssText = "padding:10px;border-radius:10px;background:#1e293b;border:1px solid #334155;text-align:center;";
 
-    NAMES_99.forEach((n, i) => {
-      const row = document.createElement("div");
-      row.style.cssText = "padding:10px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:10px;";
-      row.dir = curLang === "ar" ? "rtl" : "ltr";
+      const ar = document.createElement("div");
+      ar.dir = "rtl";
+      ar.style.cssText = "font-family:" + MUSHAF_FONT + ";font-size:24px;color:#f59e0b;margin-bottom:4px;";
+      ar.textContent = pair[0];
 
-      const label = document.createElement("span");
-      const text = curLang === "ru" ? n[1] : (curLang === "en" ? n[2] : "");
-      label.textContent = text ? ((i + 1) + ". " + text) : String(i + 1);
-      label.style.cssText = "color:#e2e8f0;font-size:15px;";
+      const tr = document.createElement("div");
+      tr.style.cssText = "font-size:13px;font-weight:700;color:#38bdf8;";
+      tr.textContent = pair[1];
 
-      const ar = createArabicEl(n[0], 26, "#f59e0b", false);
-      ar.style.fontWeight = "700";
+      const desc = document.createElement("div");
+      desc.style.cssText = "font-size:13px;color:#cbd5e1;margin-top:2px;";
+      desc.textContent = (lang === "en") ? pair[1] : pair[2];
 
-      row.appendChild(label);
-      row.appendChild(ar);
-      box.appendChild(row);
+      card.appendChild(ar);
+      card.appendChild(tr);
+      if (lang !== "en") card.appendChild(desc);
+      grid.appendChild(card);
     });
+    box.appendChild(grid);
   };
 
   window.showHadith = function (lng, idx) {
     const box = document.getElementById("hd-box");
-    if (!box || !box.isConnected) return;
-    const curLang = getCurLang(lng);
-    const rawIdx = Number.isFinite(Number(idx)) ? Number(idx) : hIdx;
-    const safeIdx = ((Math.trunc(rawIdx) % HADITHS.length) + HADITHS.length) % HADITHS.length;
-    hIdx = safeIdx;
-    const h = HADITHS[safeIdx];
-
+    if (!box) return;
+    const lang = normLang(lng);
+    if (typeof idx === "number") hadithIdx = idx % HADITHS.length;
+    const item = HADITHS[hadithIdx];
     box.replaceChildren();
 
-    const ar = createArabicEl(h.ar, 24, "#f59e0b", true);
-    ar.style.marginBottom = "10px";
-    box.appendChild(ar);
+    const ar = document.createElement("div");
+    ar.dir = "rtl";
+    ar.style.cssText = "font-family:" + MUSHAF_FONT + ";font-size:23px;line-height:1.9;color:#f8fafc;margin-bottom:8px;text-align:right;";
+    ar.textContent = item.ar;
 
-    if (curLang !== "ar") {
-      const tr = document.createElement("div");
-      tr.dir = "ltr";
-      tr.style.cssText = "font-size:16px;color:#f8fafc;line-height:1.6;";
-      tr.textContent = h[curLang] || h.en;
-      box.appendChild(tr);
-    }
+    const tr = document.createElement("div");
+    tr.style.cssText = "font-size:15px;color:#38bdf8;line-height:1.5;";
+    tr.textContent = item.tr[lang] || item.tr.en;
+
+    box.appendChild(ar);
+    box.appendChild(tr);
   };
 
   window.nextHadith = function () {
-    hIdx = (hIdx + 1) % HADITHS.length;
-    window.showHadith(getCurLang(), hIdx);
+    hadithIdx = (hadithIdx + 1) % HADITHS.length;
+    window.showHadith(normLang(), hadithIdx);
   };
 
   window.syncTasbihDisplay = function () {
     const el = document.getElementById("ts-num");
-    if (el && el.isConnected) el.textContent = String(tsCount);
+    if (!el) return;
+    let count = 0;
+    try { count = parseInt(localStorage.getItem(TASBIH_KEY) || "0", 10) || 0; } catch (e) {}
+    const cycle = count > 0 && count % 33 === 0 ? " (33 ✓)" : (count > 0 && count % 100 === 0 ? " (100 ✓)" : "");
+    el.textContent = String(count) + cycle;
   };
 
   window.tapTasbih = function () {
-    tsCount = tsCount >= MAX_TASBIH ? 1 : tsCount + 1;
-    saveTasbihCount(tsCount);
+    let count = 0;
+    try {
+      count = (parseInt(localStorage.getItem(TASBIH_KEY) || "0", 10) || 0) + 1;
+      localStorage.setItem(TASBIH_KEY, String(count));
+    } catch (e) {}
     window.syncTasbihDisplay();
     if (navigator.vibrate) {
-      try { navigator.vibrate(30); } catch (_) {}
+      try {
+        if (count % 33 === 0 || count % 100 === 0) navigator.vibrate([60, 40, 60]);
+        else navigator.vibrate(25);
+      } catch (e) {}
     }
   };
 
   window.resetTasbih = function () {
-    tsCount = 0;
-    saveTasbihCount(tsCount);
+    try { localStorage.setItem(TASBIH_KEY, "0"); } catch (e) {}
     window.syncTasbihDisplay();
   };
 })();
