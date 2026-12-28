@@ -1,12 +1,13 @@
 window.bldLang = "en";
 window.bldDraft = window.bldDraft || {};
 
-// расход на 1 м³ (примерный), цемент М500: цемент, песок, щебень в кг, вода в литрах
+// расход на 1 м³ (примерный): цемент, песок, щебень в кг, вода в литрах
+// порядок кнопок: М400 без щебня, М500 без щебня, М400 с щебнем, М500 с щебнем
 window.bldMixes = [
-  { c: 450, s: 1350, g: 0, w: 220 },   // стяжка без щебня 1:3
-  { c: 210, s: 870, g: 1100, w: 180 }, // с щебнем М150
-  { c: 250, s: 830, g: 1100, w: 180 }, // с щебнем М200
-  { c: 300, s: 780, g: 1100, w: 180 }  // с щебнем М250
+  { c: 450, s: 1350, g: 0, w: 220 },    // М400, без щебня, 1:3
+  { c: 360, s: 1440, g: 0, w: 200 },    // М500, без щебня, 1:4
+  { c: 300, s: 780, g: 1100, w: 180 },  // М400, с щебнем
+  { c: 250, s: 830, g: 1100, w: 180 }   // М500, с щебнем
 ];
 window.bldMix = window.bldMix || 0;
 
@@ -67,7 +68,7 @@ window.renderBuildModule = function (lang) {
     en: {
       t: "🏗️ Construction & Repair",
       m: ["Room Area & Walls", "Paint Calculator", "Tiles / Laminate (+10%)", "Plaster / Putty", "Concrete / Floor Screed"],
-      mix: ["Screed, no gravel", "With gravel M150", "With gravel M200", "With gravel M250"],
+      mix: ["M400, no gravel", "M500, no gravel", "M400 with gravel", "M500 with gravel"],
       types: ["Gypsum plaster", "Cement plaster", "Putty"], open: "Windows + doors (m²)", pPaint: "Price per litre", pPack: "Price per pack", pBag: "Price per bag", pCem: "Price per cement bag", clear: "Clear", share: "Share", copied: "Copied",
       hint: ["Windows and doors are optional.", "0.13 L per m² per coat. Default: 2 coats.", "Includes 10% for cutting.", "25 kg bags. Check the rate on your bag.", "Approximate rates, no reserve. Add water gradually."],
       len: "Length (m)", wid: "Width (m)", hei: "Wall Height (m)", area: "Area (m²)",
@@ -77,7 +78,7 @@ window.renderBuildModule = function (lang) {
     ru: {
       t: "🏗️ Строительство",
       m: ["Площадь пола и стен", "Расчёт краски", "Плитка / Ламинат (+10%)", "Штукатурка / Шпаклёвка", "Бетон и стяжка пола"],
-      mix: ["Стяжка без щебня", "С щебнем М150", "С щебнем М200", "С щебнем М250"],
+      mix: ["М400 без щебня", "М500 без щебня", "М400 с щебнем", "М500 с щебнем"],
       types: ["Гипсовая штукатурка", "Цементная штукатурка", "Шпаклёвка"], open: "Окна и двери (м²)", pPaint: "Цена за 1 литр", pPack: "Цена за упаковку", pBag: "Цена за мешок", pCem: "Цена мешка цемента", clear: "Очистить", share: "Поделиться", copied: "Скопировано",
       hint: ["Окна и двери можно не заполнять.", "0,13 л на м² в один слой. Если слои не указаны, считаются 2.", "Учтён запас 10% на подрезку.", "Мешки по 25 кг. Сверьте расход с надписью на мешке.", "Нормы примерные, без запаса. Воду добавляйте постепенно."],
       len: "Длина (м)", wid: "Ширина (м)", hei: "Высота потолка (м)", area: "Площадь (м²)",
@@ -87,7 +88,7 @@ window.renderBuildModule = function (lang) {
     ar: {
       t: "🏗️ البناء والترميم",
       m: ["مساحة الأرضية والجدران", "حاسبة الطلاء", "البلاط / الباركيه (+10%)", "اللياسة والمعجون", "الخرسانة وصبة الأرضية"],
-      mix: ["صبة بدون حصى", "مع حصى M150", "مع حصى M200", "مع حصى M250"],
+      mix: ["M400 بدون حصى", "M500 بدون حصى", "M400 مع حصى", "M500 مع حصى"],
       types: ["لياسة جبسية", "لياسة إسمنتية", "معجون"], open: "النوافذ والأبواب (م²)", pPaint: "سعر اللتر", pPack: "سعر الكرتون", pBag: "سعر الكيس", pCem: "سعر كيس الأسمنت", clear: "مسح", share: "مشاركة", copied: "تم النسخ",
       hint: ["النوافذ والأبواب اختيارية.", "0.13 لتر لكل م² للطبقة. الافتراضي طبقتان.", "يشمل 10% احتياطي القص.", "أكياس 25 كجم. راجع المعدل على الكيس.", "معدلات تقريبية بدون احتياطي. أضف الماء تدريجياً."],
       len: "الطول (متر)", wid: "العرض (متر)", hei: "ارتفاع السقف (متر)", area: "المساحة (م²)",
@@ -179,21 +180,21 @@ window.runBld = function (id) {
       pt: "Paint needed", coats: "coats", res: "With +10% reserve:", L: "L",
       ar10: "Area (+10% cut reserve):", pk: "Packs needed:", pcs: "pcs",
       mx: "Total Mix:", kg: "kg", bg25: "Bags (25 kg):", bgs: "bags",
-      cv: "Concrete Volume:", m3: "m³", cm: "Cement M500 (50 kg bags):", sd: "Sand:", gr: "Gravel:", wt: "Water:"
+      cv: "Concrete Volume:", m3: "m³", cm: "Cement (50 kg bags):", sd: "Sand:", gr: "Gravel:", wt: "Water:"
     },
     ru: {
       fl: "Площадь пола / потолка:", per: "Периметр:", wl: "Площадь стен:", m2: "м²", m: "м",
       pt: "Расход краски", coats: "сл.", res: "С запасом +10%:", L: "л",
       ar10: "Площадь (с запасом +10%):", pk: "Нужно упаковок:", pcs: "шт.",
       mx: "Всего смеси:", kg: "кг", bg25: "Мешков (по 25 кг):", bgs: "меш.",
-      cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент М500 (мешки по 50 кг):", sd: "Песок:", gr: "Щебень:", wt: "Вода:"
+      cv: "Объём бетона / стяжки:", m3: "м³", cm: "Цемент (мешки по 50 кг):", sd: "Песок:", gr: "Щебень:", wt: "Вода:"
     },
     ar: {
       fl: "مساحة الأرضية / السقف:", per: "المحيط:", wl: "مساحة الجدران:", m2: "م²", m: "متر",
       pt: "كمية الطلاء", coats: "طبقات", res: "مع احتياطي +10%:", L: "لتر",
       ar10: "المساحة (+10% احتياطي القص):", pk: "عدد الكراتين:", pcs: "كرتون",
       mx: "إجمالي الخليط:", kg: "كجم", bg25: "عدد الأكياس (25 كجم):", bgs: "كيس",
-      cv: "حجم الخرسانة:", m3: "م³", cm: "أسمنت M500 (أكياس 50 كجم):", sd: "الرمل:", gr: "الحصى:", wt: "الماء:"
+      cv: "حجم الخرسانة:", m3: "م³", cm: "الأسمنت (أكياس 50 كجم):", sd: "الرمل:", gr: "الحصى:", wt: "الماء:"
     }
   }[window.bldLang || window.lang || "en"];
 
@@ -238,7 +239,7 @@ window.runBld = function (id) {
       const mix = window.bldMixes[window.bldMix];
       const cement = vol * mix.c;
       const row = (name, value) => `<br>${name} <b>${Math.round(value)} ${R.kg}</b>`;
-      html = `${R.cv} <b style="color:#38bdf8">${vol.toFixed(2)} ${R.m3}</b><br>${R.cm} <b style="color:#22c55e">${ceil(cement / 50)} ${R.bgs}</b> (${Math.round(cement)} ${R.kg})`
+      html = `<b>${window.bldL.mix[window.bldMix]}</b><br>${R.cv} <b style="color:#38bdf8">${vol.toFixed(2)} ${R.m3}</b><br>${R.cm} <b style="color:#22c55e">${ceil(cement / 50)} ${R.bgs}</b> (${Math.round(cement)} ${R.kg})`
         + row(R.sd, vol * mix.s) + (mix.g ? row(R.gr, vol * mix.g) : "") + `<br>${R.wt} <b>${Math.round(vol * mix.w)} ${R.L}</b>` + cost(val("b5-c"), ceil(cement / 50));
     }
   }
