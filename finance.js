@@ -109,13 +109,27 @@
       syncSelectOptions(baseEl, sortedFiat, "RUB");
     }
   }
-    function formatMoney(val, base, isCrypto) {
-    if (!Number.isFinite(val) || val <= 0) return "0.00";
+    const CUR_SYM = {
+    USD: "$", EUR: "€", RUB: "₽", EGP: "EGP", SAR: "SAR", AED: "AED",
+    TRY: "₺", GBP: "£", CNY: "¥", JPY: "¥", KZT: "₸", UZS: "UZS",
+    INR: "₹", KWD: "KWD", QAR: "QAR", BHD: "BHD", OMR: "OMR", JOD: "JOD",
+    CHF: "CHF", CAD: "C$", AUD: "A$"
+  };
+
+  function getCurSymbol(code) {
+    return CUR_SYM[code] || code;
+  }
+
+  function renderBigSym(sym) {
+    return "<span style='display:inline-block;font-size:7.5mm;line-height:1;font-weight:900;color:#f59e0b;vertical-align:middle;margin-left:5px;'>" + sym + "</span>";
+  }
+
+  function formatMoney(val, base, isCrypto) {
+    const symHtml = renderBigSym(getCurSymbol(base));
+    if (!Number.isFinite(val) || val <= 0) return "0.00" + symHtml;
     let numStr;
     if (isCrypto && val >= 100) {
       numStr = Math.round(val).toLocaleString("ru-RU");
-    } else if (val >= 100) {
-      numStr = val.toFixed(2);
     } else if (val >= 1) {
       numStr = val.toFixed(2);
     } else if (val >= 0.01) {
@@ -123,13 +137,7 @@
     } else {
       numStr = val.toFixed(5);
     }
-    if (base === "USD") return "$" + numStr;
-    if (base === "EUR") return "€" + numStr;
-    if (base === "GBP") return "£" + numStr;
-    if (base === "RUB") return numStr + " ₽";
-    if (base === "KZT") return numStr + " ₸";
-    if (base === "TRY") return numStr + " ₺";
-    return numStr + " " + base;
+    return numStr + symHtml;
   }
 
   window.updateLiveBoardUI = function () {
@@ -163,20 +171,22 @@
     const filteredCrypto = cryptoSyms.filter((c) => !q || c.indexOf(q) !== -1);
     const filteredFiat = orderedFiat.filter((c) => c !== base && (!q || c.indexOf(q) !== -1));
 
-    const card = (label, valStr) =>
-      "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px;'>" +
-        "<span style='font-size:19px;color:#cbd5e1;font-weight:800;line-height:1.2;'>" + label + "</span>" +
-        "<span style='font-size:21px;color:#38bdf8;font-weight:900;line-height:1.2;word-break:break-all;'>" + valStr + "</span>" +
+    const card = (labelHtml, valHtml) =>
+      "<div style='background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;'>" +
+        "<div style='font-size:19px;color:#cbd5e1;font-weight:800;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;'>" + labelHtml + "</div>" +
+        "<div style='font-size:21px;color:#38bdf8;font-weight:900;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;word-break:break-word;'>" + valHtml + "</div>" +
       "</div>";
 
     let html = "";
     if (filteredFiat.length) {
       html += "<div style='font-size:15px;color:#94a3b8;margin:8px 0;font-weight:800;'>" + T.fiat + "</div>";
-      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;margin-bottom:14px;'>";
+      html += "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:360px;overflow-y:auto;padding-right:2px;margin-bottom:14px;'>";
       html += filteredFiat.map((code) => {
         const rateCode = usdRates[code] > 0 ? usdRates[code] : 1;
         const priceInBase = baseRate / rateCode;
-        return card("1 " + code, formatMoney(priceInBase, base, false));
+        const sym = getCurSymbol(code);
+        const titleWithSym = sym !== code ? ("1 " + code + renderBigSym(sym)) : ("1 " + code);
+        return card(titleWithSym, formatMoney(priceInBase, base, false));
       }).join("");
       html += "</div>";
     }
@@ -186,7 +196,8 @@
       html += filteredCrypto.map((sym) => {
         const rate = usdRates[sym] > 0 ? usdRates[sym] : 1;
         const priceInBase = (1 / rate) * baseRate;
-        return card("🪙 " + sym, formatMoney(priceInBase, base, true));
+        const coinIcon = "<span style='font-size:7.5mm;line-height:1;margin-right:5px;'>🪙</span>";
+        return card(coinIcon + sym, formatMoney(priceInBase, base, true));
       }).join("");
       html += "</div>";
     }
@@ -217,7 +228,7 @@
       window.refreshAllRates();
     }, 30000);
   }
-    window.renderFinanceModule = function (lang) {
+   window.renderFinanceModule = function (lang) {
     const curLng = getCurLang(lang);
     window.finLang = curLng;
 
