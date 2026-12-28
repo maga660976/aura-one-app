@@ -566,3 +566,16 @@
   };
 
 })();
+/* Новый калькулятор в разделе «Финансы» */
+;(function () {
+  const orig = window.renderFinanceModule;
+  if (!orig) return;
+  window.renderFinanceModule = function (lang) {
+    const html = orig(lang);
+    setTimeout(function () {
+      const box = document.getElementById("ft-8");
+      if (box) box.innerHTML = '<iframe src="calculator.html?v=1" title="Калькулятор" style="width:100%;height:800px;border:0;border-radius:16px;"></iframe>';
+    }, 0);
+    return html;
+  };
+})();
