@@ -50,7 +50,7 @@ window.bizOpen = function (mode) {
   const body = mode === 3
     ? `<div style="flex:1;min-height:0;overflow-y:auto;">${num("bz-s", L.spend)}${num("bz-r", L.rev)}<div id="bz-res" class="resbox"></div></div>`
     : `<div style="position:relative;flex:1;min-height:30%;display:flex;"><style>#bz-win [data-ph]:empty::before{content:attr(data-ph);color:#94a3b8;}</style><div id="bz-${mode}" class="inp" contenteditable="true" role="textbox" aria-multiline="true" data-ph="${[L.phIdea, L.phAd, "", L.phName][mode - 1]}" style="${field}height:100%;resize:none;overflow-y:auto;white-space:pre-wrap;text-align:start;"></div></div>
-       <div id="bz-res" class="resbox" style="max-height:45%;overflow-y:auto;flex-shrink:0;"></div>`;
+       <div id="bz-res" class="resbox" onclick="bizFull()" style="max-height:45%;overflow-y:auto;flex-shrink:0;"></div>`;
 
   const win = document.createElement("div");
   win.id = "bz-win";
@@ -96,6 +96,41 @@ window.bizOpen = function (mode) {
     win.querySelectorAll("input").forEach((f) => { f.style.borderColor = f.id === window.bizActive ? "#38bdf8" : "#334155"; });
   }
   if (mode === 3) markActive();
+};
+
+// результат на весь экран
+window.bizFull = function () {
+  const win = document.getElementById("bz-win");
+  const out = document.getElementById("bz-res");
+  if (!win || !out || document.getElementById("bz-full-close")) return;
+  if (document.activeElement) document.activeElement.blur(); // убираем клавиатуру
+  const small = out.style.cssText;
+  Object.assign(out.style, {
+    position: "fixed", top: "0", left: "0", right: "0", bottom: "0", zIndex: "2",
+    margin: "0", maxHeight: "none", border: "0", borderRadius: "0", overflowY: "auto",
+    paddingTop: "calc(68px + env(safe-area-inset-top,0px))",
+    paddingBottom: "calc(24px + env(safe-area-inset-bottom,0px))"
+  });
+  const x = document.createElement("button");
+  x.id = "bz-full-close";
+  x.type = "button";
+  x.textContent = "✕";
+  x.setAttribute("aria-label", "Close");
+  x.style.cssText = "position:fixed;top:calc(12px + env(safe-area-inset-top,0px));inset-inline-end:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid #334155;background:#1e293b;color:#fff;font-size:20px;cursor:pointer;";
+  x.onclick = () => {
+    out.style.cssText = small;
+    x.remove();
+  };
+  win.appendChild(x);
+};
+
+// **жирный** и заголовки # вместо значков разметки
+window.bizFormat = function (text) {
+  return text
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/^#{1,6}\s*(.+)$/gm, "<b>$1</b>")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/^(\s*)\* /gm, "$1• ");
 };
 
 window.bizClose = function () {
@@ -204,6 +239,8 @@ window.runBizAI = async function (mode) {
   out.style.display = "block";
   out.style.whiteSpace = "pre-wrap";
   out.textContent = ld;
+  window.bizFull(); // сразу на весь экран
+  out.scrollTop = 0;
 
   const sys = {
     en: {
@@ -233,7 +270,8 @@ window.runBizAI = async function (mode) {
       }[curLng] },
       { role: "user", content: q }
     ], { temperature: 0.3, max_tokens: 1800 });
-    out.textContent = ans || { en: "Service busy, try again.", ru: "Сервер перегружен. Нажмите ещё раз.", ar: "الخادم مشغول، حاول مرة أخرى." }[curLng];
+    if (ans) out.innerHTML = window.bizFormat(ans);
+    else out.textContent = { en: "Service busy, try again.", ru: "Сервер перегружен. Нажмите ещё раз.", ar: "الخادم مشغول، حاول مرة أخرى." }[curLng];
   } catch (e) {
     out.textContent = { en: "Network error.", ru: "Ошибка сети.", ar: "خطأ في الشبكة." }[curLng];
   }
