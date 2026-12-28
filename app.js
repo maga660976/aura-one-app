@@ -12,9 +12,12 @@
     ar: { sub: "جميع الأدوات الأساسية للحياة والأعمال والذكاء", back: "رجوع →", noGems: "رصيد 💎 غير كافٍ! اضغط على 💎 في الأعلى.", modErr: "الوحدة غير متوفرة حالياً." }
   };
 
+  const CALC_SVG = "<svg width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='#38bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='2' width='16' height='20' rx='3' fill='#0f172a'/><rect x='7' y='5' width='10' height='4' rx='1' fill='#38bdf8' stroke='none'/><circle cx='8.5' cy='13' r='1' fill='#f8fafc' stroke='none'/><circle cx='12' cy='13' r='1' fill='#f8fafc' stroke='none'/><circle cx='15.5' cy='13' r='1' fill='#f59e0b' stroke='none'/><circle cx='8.5' cy='17' r='1' fill='#f8fafc' stroke='none'/><circle cx='12' cy='17' r='1' fill='#f8fafc' stroke='none'/><circle cx='15.5' cy='17' r='1' fill='#22c55e' stroke='none'/></svg>";
+
   const MODULES = [
     { id: "ai", ic: "🤖", t: { en: "AI Studio", ru: "ИИ-Студия", ar: "استوديو الذكاء" }, d: { en: "Chat, Images, Voice", ru: "Чат, картинки, голос", ar: "دردشة، صور، صوت" } },
-    { id: "finance", ic: "💰", t: { en: "Finance & Calc", ru: "Финансы и Калькулятор", ar: "المالية والحاسبة" }, d: { en: "8 Tools & Engineering Calc", ru: "8 расчётов, валюты, инженерный", ar: "8 حاسبات وعملات وعلمية" } },
+    { id: "qibla", ic: "🕌", t: { en: "Islamic Center", ru: "Исламский Центр", ar: "المركز الإسلامي" }, d: { en: "Prayer, Qibla, Quran, Cards", ru: "Намаз, Кибла, Коран, Открытки", ar: "صلاة، قبلة، قرآن، بطاقات" } },
+    { id: "finance", ic: CALC_SVG, t: { en: "Finance & Calc", ru: "Финансы и Калькулятор", ar: "المالية والحاسبة" }, d: { en: "8 Tools & Engineering Calc", ru: "8 расчётов, валюты, инженерный", ar: "8 حاسبات وعملات وعلمية" } },
     { id: "biz", ic: "💼", t: { en: "Business & Ads", ru: "Бизнес и Реклама", ar: "الأعمال والتسويق" }, d: { en: "Plans, Ads, ROI, Names", ru: "Бизнес-план, ROI, слоганы", ar: "خطط، إعلانات، أرباح" } },
     { id: "build", ic: "🏗️", t: { en: "Construction", ru: "Строительство", ar: "البناء" }, d: { en: "Area, Paint, Concrete", ru: "Площадь, краска, бетон", ar: "مساحة، طلاء، خرسانة" } },
     { id: "scan", ic: "📄", t: { en: "Translator & OCR", ru: "Перевод и Сканер", ar: "الترجمة والمسح" }, d: { en: "8 Languages, Photo, Docs", ru: "8 языков, фото, عقود", ar: "8 لغات، صور، عقود" } },
@@ -22,8 +25,6 @@
     { id: "edu", ic: "🎓", t: { en: "Study & Languages", ru: "Учёба и Языки", ar: "الدراسة واللغات" }, d: { en: "AI Tutor, Phrasebook, Math", ru: "ИИ-репетитор, словарь, счёт", ar: "معلم ذكي، محادثة، رياضيات" } },
     { id: "food", ic: "🍽️", t: { en: "Food & Kitchen", ru: "Еда и Кухня", ar: "الطعام والمطبخ" }, d: { en: "Recipes, Halal, Macros", ru: "Рецепты, халяль, КБЖУ", ar: "وصفات، حلال، سعرات" } },
     { id: "auto", ic: "🚗", t: { en: "Auto Helper", ru: "Авто-Помощник", ar: "مساعد السيارات" }, d: { en: "OBD Codes, Fuel, Check", ru: "Ошибки OBD, топливо, осмотр", ar: "أكواد، وقود، فحص" } },
-    { id: "qibla", ic: "🕌", t: { en: "Islamic Center", ru: "Исламский Центр", ar: "المركز الإسلامي" }, d: { en: "Prayer, Qibla, Cards, Zakat", ru: "Намаз, Кибла, Открытки, Закят", ar: "صلاة، قبلة، بطاقات، زكاة" } },
-    { id: "mushaf", ic: "📖", t: { en: "Holy Quran (1440)", ru: "Коран (Мусхаф 1440)", ar: "المصحف الشريف" }, d: { en: "Full Mushaf, Audio & Tafsir", ru: "Полный мусхаф, аудио, перевод", ar: "مصحف كامل، تلاوة وتفسير" } },
     { id: "club", ic: "🤝", t: { en: "Family Club", ru: "Семейный Клуб", ar: "نادي الأسرة" }, d: { en: "Respectful Profiles", ru: "Серьёзные знакомства", ar: "تعارف جاد ومحترم" } }
   ];
 
@@ -128,7 +129,8 @@
 
       const ic = document.createElement("div");
       ic.className = "icon";
-      ic.textContent = m.ic;
+      if (m.ic.indexOf("<svg") === 0) ic.innerHTML = m.ic;
+      else ic.textContent = m.ic;
 
       const title = document.createElement("div");
       title.className = "title";
