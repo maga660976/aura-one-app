@@ -68,6 +68,7 @@
       }
       window.addEventListener("error", function (e) {
         if (e.target && e.target.tagName === "SCRIPT") {
+          if (e.target.src.indexOf(location.origin) !== 0) return;
           logErr("Не загружен файл: " + e.target.src);
         } else {
           logErr("Ошибка JS: " + (e.message || "") + " (" + (e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")");
@@ -116,7 +117,7 @@
 
   <script src="finance.js?v=40"></script>
   <script src="build.js?v=17"></script>
-  <script src="fitness.js?v=27"></script>
+  <script src="fitness.js?v=28"></script>
   <script src="biz.js?v=17"></script>
   <script src="ai_ext.js?v=28"></script>
   <script src="ai.js?v=78"></script>

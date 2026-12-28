@@ -1,12 +1,12 @@
 {
   "id": "/aura-one-app/",
-  "name": "AURA ONE — 13-in-1 SuperApp & AI",
+  "name": "AURA ONE — 11-in-1 SuperApp & AI",
   "short_name": "AURA ONE",
-  "description": "All 13 essential tools for life, business, finance, construction, translation, prayer & AI.",
+  "description": "All 11 essential tools for life, business, finance, construction, translation, prayer & AI.",
   "start_url": "/aura-one-app/",
   "scope": "/aura-one-app/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
