@@ -32,17 +32,24 @@
     }
     return out + "<circle cx='" + x + "' cy='" + y + "' r='" + (r * 0.5) + "' fill='#fff' stroke='#d81b7a' stroke-width='1.5'/>";
   }
+  // ветки с цветными листьями
+  function leaf(x, y, angle, color, k) {
+    return "<g transform='translate(" + x + " " + y + ") rotate(" + angle + ") scale(" + k + ")'><path d='M0 0Q11 -13 30 0Q11 13 0 0Z' fill='" + color + "' stroke='#222' stroke-width='1.3'/><path d='M2 0H23' stroke='#fff' stroke-width='1' fill='none'/></g>";
+  }
+  function twig(d) {
+    return "<path d='" + d + "' fill='none' stroke='#14532d' stroke-width='3.5' stroke-linecap='round'/>";
+  }
+  var RED = "#e11d48", GREEN = "#22a447", PURPLE = "#8b3fd1", YELLOW = "#facc15";
   var quarter =
-    line("M22 62C22 40 34 16 62 16C86 16 92 44 72 46C60 47 58 34 68 32", 5) +
-    line("M48 62C66 44 90 40 108 20C122 8 146 12 142 28C139 38 126 36 128 28", 5) +
-    line("M108 62C108 40 128 34 148 42C162 48 176 34 170 18", 4) +
-    line("M148 62C166 42 190 46 204 30C216 14 244 12 250 28C253 39 238 42 236 32", 5) +
-    line("M204 62C212 46 232 40 252 46C272 52 292 40 290 20C276 14 264 22 268 32", 5) +
-    "<path d='M76 18Q96 6 112 17Q94 17 82 27ZM196 20Q214 6 232 16Q212 18 202 30ZM30 48Q34 30 48 24Q42 38 44 52Z' fill='#d81b7a'/>" +
-    "<path d='M26 62Q44 50 62 62ZM270 62Q286 46 306 62Z' fill='#f06aa8' stroke='#222'/>";
+    twig("M18 62C55 62 60 34 95 36S140 62 175 52S225 24 262 36S290 56 316 62") +
+    twig("M60 45Q58 28 44 22M122 45Q128 26 148 22M208 40Q200 24 182 22M262 36Q272 22 292 22") +
+    leaf(44, 22, 200, RED, 1) + leaf(50, 30, -75, GREEN, 0.9) + leaf(30, 62, -50, PURPLE, 1) +
+    leaf(80, 36, 120, YELLOW, 0.95) + leaf(95, 36, -60, PURPLE, 1) + leaf(148, 22, -10, YELLOW, 1) +
+    leaf(122, 45, -95, RED, 0.9) + leaf(140, 56, -20, GREEN, 1) + leaf(182, 22, 185, GREEN, 1) +
+    leaf(196, 44, 130, PURPLE, 0.85) + leaf(222, 33, -110, RED, 0.9) + leaf(236, 30, 20, YELLOW, 1) +
+    leaf(292, 22, -5, PURPLE, 0.8) + leaf(268, 39, 55, GREEN, 0.9) + leaf(286, 54, -55, RED, 0.9);
   var half = quarter + "<g transform='matrix(1 0 0 -1 0 124)'>" + quarter + "</g>" +
-    petals(160, 24, 8) + petals(160, 100, 8) + petals(46, 62, 7) + petals(282, 62, 7) +
-    "<circle cx='100' cy='62' r='6' fill='#d81b7a' stroke='#222'/><circle cx='220' cy='62' r='6' fill='#d81b7a' stroke='#222'/>";
+    petals(100, 62, 8) + petals(215, 62, 8);
   var cart = "M352 14H672Q674 30 696 32Q692 48 712 62Q692 76 696 92Q674 94 672 110H352Q350 94 328 92Q332 76 312 62Q332 48 328 32Q350 30 352 14Z";
   var FRAME = "url(\"data:image/svg+xml," + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 124' preserveAspectRatio='none'>" +
@@ -247,6 +254,21 @@
     arabic();
   }
   new MutationObserver(extras).observe(document.body, { childList: true });
+
+  // крупные арабские подписи
+  css.textContent += "#ms-head{font-size:30px!important;line-height:1.5;white-space:nowrap;font-family:'MadaniMushaf1440',serif;padding-left:14px!important;padding-right:14px!important}" +
+    "#ms-head span{font-family:'MadaniMushaf1440',serif}#ms-foot::after{font-size:36px!important;line-height:1.2}";
+
+  // Коран не поворачивается по наклону телефона (только системный автоповорот)
+  var so = window.screen && window.screen.orientation;
+  if (so && so.lock) {
+    var realLock = so.lock.bind(so);
+    try {
+      Object.defineProperty(so, "lock", { configurable: true, value: function (mode) {
+        return document.getElementById("qa-root") ? Promise.resolve() : realLock(mode);
+      } });
+    } catch (e) {}
+  }
 
   new MutationObserver(attach).observe(document.body, { childList: true });
 })();
