@@ -49,7 +49,7 @@
     "<rect x='1' y='1' width='1022' height='122' fill='#fff' stroke='#222' stroke-width='2'/>" +
     "<rect x='9' y='9' width='1006' height='106' fill='#22b5ea' stroke='#222' stroke-width='2'/>" +
     half + "<g transform='matrix(-1 0 0 1 1024 0)'>" + half + "</g>" +
-    "<path d='" + cart + "' fill='#fffdf4' stroke='#222' stroke-width='7'/><path d='" + cart + "' fill='none' stroke='#fff' stroke-width='3.5'/></svg>") + "\")";
+    "<path d='" + cart + "' fill='#fff' stroke='#222' stroke-width='7'/><path d='" + cart + "' fill='none' stroke='#fff' stroke-width='3.5'/></svg>") + "\")";
 
   // значок конца аята с номером
   function marker(n) {
@@ -60,7 +60,7 @@
       return "<path d='" + d + "' fill='none' stroke='#222' stroke-width='10' stroke-linecap='round'/><path d='" + d + "' fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round'/>";
     }
     return "<svg viewBox='0 0 160 214' xmlns='http://www.w3.org/2000/svg'>" +
-      "<ellipse cx='80' cy='107' rx='64' ry='74' fill='#fffdf4'/>" + two(arc) + two(curl) +
+      "<ellipse cx='80' cy='107' rx='64' ry='74' fill='#fff'/>" + two(arc) + two(curl) +
       "<g transform='matrix(1 0 0 -1 0 214)'>" + two(curl) + "</g>" +
       "<path d='M80 4Q92 4 94 14Q110 12 110 24Q124 30 112 40Q96 34 80 40Q64 34 48 40Q36 30 50 24Q50 12 66 14Q68 4 80 4Z' fill='#e8338f' stroke='#222' stroke-width='3'/>" +
       "<circle cx='80' cy='36' r='10' fill='#22b5ea' stroke='#222' stroke-width='3'/>" +
@@ -142,7 +142,7 @@
     rows.forEach(function (r, i) {
       var head = r.classList.contains("q4-head");
       r.style.flex = short ? "0 0 " + size * 1.85 + "px" : "";
-      if (head) { r.style.flex = "0 0 " + Math.min(height / rows.length, w * 0.121) + "px"; if (!short) r.style.margin = "auto 0"; }
+      if (head) { r.style.marginBottom = short ? size * 1.3 + "px" : ""; r.style.flex = "0 0 " + Math.min(height / rows.length, w * 0.121) + "px"; if (!short) r.style.margin = "auto 0"; }
       if (page > 2 && widths[i] > max * 0.85) {
         Array.prototype.forEach.call(r.children, function (s) { s.style.flex = "1 0 auto"; s.style.justifyContent = "center"; });
       }
@@ -191,7 +191,7 @@
     new MutationObserver(show).observe(foot, { childList: true });
     new MutationObserver(function (list) {
       list.forEach(function (m) {
-        m.addedNodes.forEach(function (n) { if (n.id === "ms-peek") makeBox(n, Number(n.dataset.pg)); });
+        m.addedNodes.forEach(function (n) { if (n.id === "ms-peek") { whiten(n); makeBox(n, Number(n.dataset.pg)); } });
       });
     }).observe(vp, { childList: true });
     new MutationObserver(function () {
@@ -212,6 +212,41 @@
       if (au && au.id === "ms-audio" && root) root.classList.toggle("q4-playing", type === "playing");
     }, true);
   });
+
+  // чистый белый фон без тени слева; подписи на арабском
+  css.textContent += "#ms-book{background-image:none!important}#ms-foot{font-size:0!important}#ms-foot::after{content:attr(data-ar);font-size:18px}";
+  function arNum(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+  function whiten(el) {
+    if (el && el.style.backgroundColor === "rgb(255, 253, 244)") el.style.backgroundColor = "#fff";
+  }
+  function arabic() {
+    var foot = document.getElementById("ms-foot"), head = document.getElementById("ms-head");
+    var pg = foot && parseInt(foot.textContent, 10);
+    if (!pg || !head) return;
+    foot.setAttribute("data-ar", arNum(pg));
+    var parts = head.children;
+    if (parts.length < 2 || parts[0].dataset.ar) return;
+    parts[0].dataset.ar = "1";
+    parts[0].dir = parts[1].dir = "rtl";
+    var text = parts[1].textContent, nums = text.match(/\d+/g) || [], part = (text.match(/[¼½¾]/) || [""])[0];
+    if (nums.length) parts[1].textContent = "الجزء " + arNum(nums[0]) + (nums[1] ? "، " + part + " الحزب " + arNum(nums[1]) : "");
+    parts[0].style.visibility = "hidden";
+    getPage(pg).then(function (data) {
+      parts[0].textContent = "سورة " + data.surahs[0].name_arabic;
+      parts[0].style.visibility = "";
+    }).catch(function () { parts[0].style.visibility = ""; });
+  }
+  function extras() {
+    var book = document.getElementById("ms-book"), foot = document.getElementById("ms-foot"), head = document.getElementById("ms-head");
+    if (!book || !foot || !head || book.dataset.q4) return;
+    book.dataset.q4 = "1";
+    new MutationObserver(arabic).observe(foot, { childList: true });
+    new MutationObserver(arabic).observe(head, { childList: true });
+    new MutationObserver(function () { whiten(book); }).observe(book, { attributes: true, attributeFilter: ["style"] });
+    whiten(book);
+    arabic();
+  }
+  new MutationObserver(extras).observe(document.body, { childList: true });
 
   new MutationObserver(attach).observe(document.body, { childList: true });
 })();
