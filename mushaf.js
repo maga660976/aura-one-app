@@ -487,6 +487,7 @@
     page.style.height = ph + "px";
     page.style.left = (own ? 0 : vw / 2 - pw * 0.504) + "px";
     page.style.top = Math.max(0, (vh - ph) / 2) + "px";
+    if (own && !wide) page.style.top = Math.max(0, (vh - ph * 0.47) / 2) + "px";
     fittedLayout = { pw, ph, left: (vw - pw) / 2, top: Math.max(0, (vh - ph) / 2) };
     fitTextPage();
     applyTransform();
@@ -914,48 +915,76 @@
     bar.lastChild.firstChild.style.width = Math.min(100, done * 100) + "%";
   }
 
-  function renderHighlightBoxes() {
-    const wrap = document.getElementById("ms-zoom-wrap");
-    if (!wrap || !pageAyahs.length) return;
-    const pg = mushafPage;
+  /* Точные координаты всех страниц лежат в ayahinfo.js (грузится при открытии Корана) */
+  let infoLoading = false;
+  function withAyahInfo(done) {
+    if (window.AURA_AYAHINFO) return done();
+    if (infoLoading) return;
+    infoLoading = true;
+    const sc = document.createElement("script");
+    sc.src = "ayahinfo.js?v=1";
+    sc.onload = () => { infoLoading = false; renderHighlightBoxes(); };
+    sc.onerror = () => { infoLoading = false; noMark(mushafPage, 1); };
+    document.head.appendChild(sc);
+  }
+
+  function buildOverlay(pg) {
+    const page = document.getElementById("ms-page");
+    if (!page || !pageAyahs.length) return;
     let box = document.getElementById("ms-text");
+    if (box && box.dataset.pg === String(pg)) return;
+    if (box) box.remove();
+    box = mk("div", "position:absolute;inset:0;pointer-events:none;", page);
+    box.id = "ms-text";
+    box.dataset.pg = String(pg);
+    const [rows, heads] = window.AURA_AYAHINFO[pg];
+    rows.forEach(([y, h, segs]) => {
+      segs.forEach(([su, ay, first, max, ...cuts]) => {
+        const idx = pageAyahs.findIndex(a => a.surah && a.surah.number === su && a.numberInSurah === ay);
+        const min = cuts[cuts.length - 1], width = max - min;
+        const row = mk("div", `position:absolute;left:${min / 10.24}%;width:${width / 10.24}%;top:${y / 16.56}%;height:${h / 16.56}%;`, box);
+        let right = max;
+        cuts.forEach((x, k) => {
+          const el = mk("span", `position:absolute;top:0;height:100%;left:${(x - min) * 100 / width}%;width:${(right - x) * 100 / width}%;`, row);
+          el.dataset.ayah = String(idx);
+          el.dataset.pos = String(first + k);
+          right = x;
+        });
+      });
+    });
+    // цветные боковые узоры рамки; название суры остаётся с самой страницы
+    heads.forEach(([cy, h]) => [4.8, 72.4].forEach(left => {
+      const im = mk("img", `position:absolute;left:${left}%;width:22.8%;top:${(cy - h * 0.46) / 16.56}%;height:${h * 0.92 / 16.56}%;`, box);
+      im.src = SIDE;
+      im.alt = "";
+      im.className = "ms-frame";
+    }));
+  }
+
+  function renderHighlightBoxes() {
+    if (!document.getElementById("ms-zoom-wrap") || !pageAyahs.length) return;
+    const pg = mushafPage;
+    withAyahInfo(() => { buildOverlay(pg); paintAyah(); });
+    // с quran.com берутся только звук чтеца и тайминги слов
     const rec = parseInt(mushafReciter, 10) === 1 ? 1 : 0;
     const key = pg + "_" + rec;
-    if (box && box.dataset.pg === String(pg)) paintAyah();
-    else if (box) box.remove();
-    if (textCache[key]) {
-      if (!document.getElementById("ms-text")) drawPage(pg, textCache[key]);
-      return;
-    }
-    if (textPending[key]) return;
+    if (textCache[key] || textPending[key]) return;
     textPending[key] = true;
-    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&mushaf=2&word_fields=code_v1,text_qpc_hafs,line_number&audio=${RECITER_IDS[rec]}&per_page=50`, 12000)
+    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?mushaf=2&audio=${RECITER_IDS[rec]}&per_page=50`, 12000)
       .then(r => {
         textPending[key] = false;
-        if (!r || !r.verses || !r.verses.length) return noMark(pg, 1);
+        if (!r || !r.verses || !r.verses.length) return;
         textCache[key] = r.verses;
-        if (!r.verses.some(v => v.audio && v.audio.segments && v.audio.segments.length)) loadSegments(pg, rec, key);
-        if (pg !== mushafPage) return;
+        if (!r.verses.some(v => v.audio && v.audio.segments && v.audio.segments.length)) return loadSegments(pg, rec, key);
         const au = document.getElementById("ms-audio");
-        if (au && au.currentTime < 1.5 && pageAyahs[curAyahIdx]) {
+        if (pg === mushafPage && au && au.currentTime < 1.5 && pageAyahs[curAyahIdx]) {
           const playing = !au.paused;
           setAyahSource(au, pageAyahs[curAyahIdx]);
           if (playing) au.play().catch(() => {});
         }
-        drawPage(pg, r.verses);
-      }).catch(() => { textPending[key] = false; noMark(pg, 1); });
+      }).catch(() => { textPending[key] = false; });
   }
 
-  function drawPage(pg, verses) {
-    const file = `/fonts/quran/hafs/v1/woff2/p${pg}.woff2`;
-    const font = new FontFace("qcf" + pg, `url(https://verses.quran.foundation${file}), url(https://static.qurancdn.com${file})`);
-    font.load().then(f => {
-      document.fonts.add(f);
-      if (pg === mushafPage) buildTextPage(pg, verses);
-    }).catch(() => { if (pg === mushafPage) buildTextPage(pg, verses, true); });
-  }
-
-  /* Цветная боковая часть рамки: завитки и цветы, название в центре остаётся из страницы */
   function flower(x, y, r) {
     let petals = "";
     for (let i = 0; i < 6; i++) petals += `<circle cx='${(x + r * Math.cos(i * Math.PI / 3)).toFixed(1)}' cy='${(y + r * Math.sin(i * Math.PI / 3)).toFixed(1)}' r='${r * 0.62}'/>`;
@@ -970,62 +999,7 @@
     return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'><rect width='300' height='100' fill='#29b6e8'/>${art}<rect x='1' y='1' width='298' height='98' fill='none' stroke='#222' stroke-width='2'/></svg>`);
   })();
 
-  function addFrame(box, line, num) {
-    const own = +box.dataset.pg < 3;
-    const f = mk("div", `position:absolute;left:${own ? 1 : 6.5}%;width:${own ? 98 : 88}%;top:${(line - 1.07) * 100 / 15}%;height:${114 / 15}%;display:flex;direction:ltr;background:#fffdf4;border:2px solid #222;box-sizing:border-box;`, box);
-    f.className = "ms-frame";
-    const side = () => { const i = mk("img", "flex:0 0 24%;width:24%;min-width:0;max-width:24%;height:100%;object-fit:fill;", f); i.src = SIDE; i.alt = ""; };
-    const a = pageAyahs.find(x => x.surah && x.surah.number === num);
-    side();
-    mk("div", "flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#111;font-size:0.75em;font-family:MadaniMushaf1440,serif;", f, a ? a.surah.name : "سورة " + num);
-    side();
-  }
-
-  function buildTextPage(pg, verses, plain) {
-    const page = document.getElementById("ms-page");
-    if (!page || pg < 3 || document.getElementById("ms-text")) return;
-    const box = mk("div", "position:absolute;inset:0;direction:rtl;pointer-events:none;color:transparent;overflow:hidden;", page);
-    box.id = "ms-text";
-    box.dataset.pg = String(pg);
-    const img = document.getElementById("ms-page-img");
-        const rows = {};
-    let last = 0, surah = 0;
-    verses.forEach(v => {
-      const [su, ay] = v.verse_key.split(":").map(Number);
-      surah = su;
-      const ws = v.words || [];
-      if (ay === 1 && ws.length) {
-        const first = ws[0].line_number, gap = first - last - 1, bism = su !== 1 && su !== 9;
-        if (gap >= 2) addFrame(box, first - (bism ? 2 : 1), su);
-        else if (gap === 1 && (!bism || last > 0)) addFrame(box, first - 1, su);
-      }
-      if (ws.length) last = ws[ws.length - 1].line_number;
-      const parts = v.verse_key.split(":").map(Number);
-      const idx = pageAyahs.findIndex(a => a.surah && a.surah.number === parts[0] && a.numberInSurah === parts[1]);
-      (v.words || []).forEach(w => {
-        const n = w.line_number;
-        if (!rows[n]) rows[n] = mk("div", `position:absolute;left:${pg < 3 ? 1 : 7.8}%;width:${pg < 3 ? 98 : 85.2}%;top:${(n - 1) * 100 / 15}%;height:${100 / 15}%;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden;font-family:${plain ? "serif" : "qcf" + pg};`, box);
-        const el = mk("span", "height:100%;flex-grow:1;text-align:center;font-family:inherit;", rows[n], (plain ? w.text_qpc_hafs : w.code_v1) || w.text);
-        el.dataset.pos = String(w.position);
-        if (w.char_type_name === "end") el.dataset.end = "1";
-        el.dataset.ayah = String(idx);
-      });
-    });
-    if (pg > 2 && last > 0 && last < 15 && surah < 114) addFrame(box, last + 1, surah + 1); // следующая сура начинается внизу
-    fitTextPage();
-    paintAyah();
-  }
-
-  function fitTextPage() {
-    const box = document.getElementById("ms-text");
-    if (!box || !box.clientWidth) return;
-    box.style.fontSize = "20px";
-    let w = 0;
-    Array.from(box.querySelectorAll(":scope > div:not(.ms-frame)")).forEach(r => {
-      w = Math.max(w, Array.from(r.children).reduce((n, c) => { c.style.flexGrow = "0"; const x = c.offsetWidth; c.style.flexGrow = +box.dataset.pg < 3 ? "0" : "1"; return n + x; }, 0));
-    });
-    if (w) box.style.fontSize = 20 * box.clientWidth * (+box.dataset.pg < 3 ? 0.96 : 0.852) / w + "px";
-  }
+  function fitTextPage() {} // координаты заданы в процентах, подгонка не нужна
 
   function paintAyah() {
     const box = document.getElementById("ms-text");
@@ -1033,7 +1007,7 @@
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     wordBoxes = Array.from(box.querySelectorAll(`span[data-ayah="${curAyahIdx}"]`));
     box.querySelectorAll("span[data-ayah]").forEach(el => {
-      el.style.background = el.dataset.ayah === String(curAyahIdx) && !el.dataset.end ? th.hl : "transparent";
+      el.style.background = el.dataset.ayah === String(curAyahIdx) ? th.hl : "transparent";
     });
     wordEl = null;
     if (isWide() && wordBoxes[0]) wordBoxes[0].scrollIntoView({ block: "center" });
@@ -1048,7 +1022,7 @@
     curSeg.forEach(g => { if (ms >= g[g.length - 2]) pos = g[g.length - 3]; });
     const word = wordBoxes.find(el => el.dataset.pos === String(pos)) || wordBoxes[0];
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    wordBoxes.forEach(el => { el.style.background = el.parentNode === word.parentNode && !el.dataset.end ? th.hl : "transparent"; });
+    wordBoxes.forEach(el => { el.style.background = el.parentNode === word.parentNode ? th.hl : "transparent"; });
     if (isWide() && word.parentNode !== lastRow) word.scrollIntoView({ block: "center" });
     lastRow = word.parentNode;
   }
