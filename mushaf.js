@@ -96,8 +96,9 @@
     const h2 = ["raw", "githubusercontent", "com"].join(".");
     const h3 = ["android", "quran", "com"].join(".");
     return [
-      "https://" + h3 + "/data/width_1024/page" + p3 + ".png",
-      "https://" + h3 + "/data/width_1260/page" + p3 + ".png"
+      "https://" + h3 + "/data/width_1920/page" + p3 + ".png",
+      "https://" + h3 + "/data/width_1260/page" + p3 + ".png",
+      "https://" + h3 + "/data/width_1024/page" + p3 + ".png"
     ];
   }
   function getBookmarks() {
@@ -638,7 +639,21 @@
   }
 
   /* --- Открытие и закрытие читалки --- */
+  let tiltBound = false, tiltNow = "";
+  function bindTilt() {
+    if (tiltBound) return;
+    tiltBound = true;
+    window.addEventListener("deviceorientation", e => {
+      if (!document.getElementById("ms-viewport") || e.gamma == null) return;
+      const want = Math.abs(e.gamma) > 55 ? "landscape" : Math.abs(e.gamma) < 25 && e.beta > 40 ? "portrait" : "";
+      if (!want || want === tiltNow) return;
+      tiltNow = want;
+      try { screen.orientation.lock(want).catch(() => { tiltNow = ""; }); } catch (err) {}
+    });
+  }
+
   function openQaReader(pg) {
+    bindTilt();
     try { screen.orientation.unlock(); } catch (e) {}
     if (!document.getElementById("ms-big-css")) {
       const st = document.createElement("style");
@@ -968,14 +983,12 @@
 
   function buildTextPage(pg, verses, plain) {
     const page = document.getElementById("ms-page");
-    if (!page || document.getElementById("ms-text")) return;
+    if (!page || pg < 3 || document.getElementById("ms-text")) return;
     const box = mk("div", "position:absolute;inset:0;direction:rtl;pointer-events:none;color:transparent;overflow:hidden;", page);
     box.id = "ms-text";
     box.dataset.pg = String(pg);
     const img = document.getElementById("ms-page-img");
-    if (img) img.style.opacity = pg < 3 && !plain ? "0" : "1";
-    if (pg < 3 && !plain) box.style.color = (PAGE_THEMES[mushafBg] || PAGE_THEMES.white).txt;
-    const rows = {};
+        const rows = {};
     let last = 0, surah = 0;
     verses.forEach(v => {
       const [su, ay] = v.verse_key.split(":").map(Number);
@@ -994,10 +1007,11 @@
         if (!rows[n]) rows[n] = mk("div", `position:absolute;left:${pg < 3 ? 1 : 7.8}%;width:${pg < 3 ? 98 : 85.2}%;top:${(n - 1) * 100 / 15}%;height:${100 / 15}%;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden;font-family:${plain ? "serif" : "qcf" + pg};`, box);
         const el = mk("span", "height:100%;flex-grow:1;text-align:center;font-family:inherit;", rows[n], (plain ? w.text_qpc_hafs : w.code_v1) || w.text);
         el.dataset.pos = String(w.position);
+        if (w.char_type_name === "end") el.dataset.end = "1";
         el.dataset.ayah = String(idx);
       });
     });
-    if (last > 0 && last < 15 && surah < 114) addFrame(box, last + 1, surah + 1); // следующая сура начинается внизу
+    if (pg > 2 && last > 0 && last < 15 && surah < 114) addFrame(box, last + 1, surah + 1); // следующая сура начинается внизу
     fitTextPage();
     paintAyah();
   }
@@ -1007,8 +1021,8 @@
     if (!box || !box.clientWidth) return;
     box.style.fontSize = "20px";
     let w = 0;
-    Array.from(box.querySelectorAll(":scope > div")).forEach(r => {
-      w = Math.max(w, Array.from(r.children).reduce((n, c) => { c.style.flexGrow = "0"; const x = c.offsetWidth; c.style.flexGrow = "1"; return n + x; }, 0));
+    Array.from(box.querySelectorAll(":scope > div:not(.ms-frame)")).forEach(r => {
+      w = Math.max(w, Array.from(r.children).reduce((n, c) => { c.style.flexGrow = "0"; const x = c.offsetWidth; c.style.flexGrow = +box.dataset.pg < 3 ? "0" : "1"; return n + x; }, 0));
     });
     if (w) box.style.fontSize = 20 * box.clientWidth * (+box.dataset.pg < 3 ? 0.96 : 0.852) / w + "px";
   }
@@ -1019,7 +1033,7 @@
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
     wordBoxes = Array.from(box.querySelectorAll(`span[data-ayah="${curAyahIdx}"]`));
     box.querySelectorAll("span[data-ayah]").forEach(el => {
-      el.style.background = el.dataset.ayah === String(curAyahIdx) ? th.hl : "transparent";
+      el.style.background = el.dataset.ayah === String(curAyahIdx) && !el.dataset.end ? th.hl : "transparent";
     });
     wordEl = null;
     if (isWide() && wordBoxes[0]) wordBoxes[0].scrollIntoView({ block: "center" });
@@ -1034,7 +1048,7 @@
     curSeg.forEach(g => { if (ms >= g[g.length - 2]) pos = g[g.length - 3]; });
     const word = wordBoxes.find(el => el.dataset.pos === String(pos)) || wordBoxes[0];
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    wordBoxes.forEach(el => { el.style.background = el.parentNode === word.parentNode ? th.hl : "transparent"; });
+    wordBoxes.forEach(el => { el.style.background = el.parentNode === word.parentNode && !el.dataset.end ? th.hl : "transparent"; });
     if (isWide() && word.parentNode !== lastRow) word.scrollIntoView({ block: "center" });
     lastRow = word.parentNode;
   }
@@ -1156,34 +1170,29 @@
   /* --- Жесты: тап по экрану, свайп страниц, пинч-зум --- */
   function turnTo(x, smooth) {
     const zw = document.getElementById("ms-zoom-wrap");
-    if (!zw) return;
-    const k = Math.max(0, Math.min(1, Math.abs(x) / (zw.clientWidth || 1)));
-    zw.style.transition = smooth ? "transform .35s ease, filter .35s ease" : "none";
-    zw.style.transformOrigin = "right center";
-    zw.style.transform = x ? `perspective(1400px) rotateY(${k * 105}deg)` : "perspective(1400px) rotateY(0deg)";
-    zw.style.filter = x ? `brightness(${1 - k * 0.35}) drop-shadow(-12px 0 12px rgba(0,0,0,${k * 0.5}))` : "none";
-    if (!x && smooth) setTimeout(() => { zw.style.transition = "none"; zw.style.transform = "translate3d(0,0,0) scale(1)"; }, 360);
-    if (x) [mushafPage - 1, mushafPage + 1].forEach(n => { if (n >= 1 && n <= 604) new Image().src = getPageImgUrls(n)[0]; });
-  }
-
-  /* Уходящий лист перелистывается, под ним уже открыта следующая страница */
-  function flipForward(next) {
-    const zw = document.getElementById("ms-zoom-wrap");
-    const leaf = zw.cloneNode(true);
-    [leaf, ...leaf.querySelectorAll("[id]")].forEach(el => el.removeAttribute("id"));
-    const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    Object.assign(leaf.style, { position: "absolute", left: zw.offsetLeft + "px", top: zw.offsetTop + "px", width: zw.offsetWidth + "px", height: zw.offsetHeight + "px", background: th.bg, zIndex: 5, pointerEvents: "none", backfaceVisibility: "hidden" });
-    zw.parentNode.appendChild(leaf);
-    zw.style.transition = "none";
-    zw.style.transform = "translate3d(0,0,0) scale(1)";
-    zw.style.filter = "none";
-    loadMushafPage(next);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      leaf.style.transition = "transform .45s ease-in, filter .45s ease-in";
-      leaf.style.transform = "perspective(1400px) rotateY(105deg)";
-      leaf.style.filter = "brightness(.6)";
-    }));
-    setTimeout(() => leaf.remove(), 500);
+    const page = document.getElementById("ms-page");
+    if (!zw || !page) return;
+    let peek = document.getElementById("ms-peek");
+    const n = mushafPage + (x > 0 ? 1 : -1);
+    if (x && n >= 1 && n <= 604 && (!peek || peek.dataset.pg !== String(n))) {
+      if (peek) peek.remove();
+      peek = mk("div", "position:absolute;overflow:hidden;pointer-events:none;", zw.parentNode);
+      peek.id = "ms-peek";
+      peek.dataset.pg = String(n);
+      peek.dataset.side = x > 0 ? "-1" : "1";
+      Object.assign(peek.style, { left: "0", top: "0", width: "100%", height: "100%", background: (PAGE_THEMES[mushafBg] || PAGE_THEMES.white).bg });
+      const im = mk("img", "position:absolute;object-fit:fill;", peek);
+      Object.assign(im.style, { left: page.style.left, top: page.style.top, width: page.style.width, height: page.style.height, filter: mushafBg === "night" ? "invert(1)" : "none" });
+      im.src = getPageImgUrls(n)[0];
+    }
+    const t = smooth ? "transform .25s ease-out" : "none";
+    zw.style.transition = t;
+    zw.style.transform = `translate3d(${x}px,0,0) scale(1)`;
+    if (peek) {
+      peek.style.transition = t;
+      peek.style.transform = `translate3d(${x + Number(peek.dataset.side) * zw.clientWidth}px,0,0)`;
+      if (!x) setTimeout(() => peek.remove(), 260);
+    }
   }
 
   function setupReaderEvents() {
@@ -1222,7 +1231,7 @@
         }
       } else if (isDragging && e.touches.length === 1 && zoomScale <= 1.05) {
         const mx = e.touches[0].clientX - touchStartX;
-        if (mx > 0 && Math.abs(mx) > Math.abs(e.touches[0].clientY - touchStartY)) turnTo(mx, false);
+        if (Math.abs(mx) > Math.abs(e.touches[0].clientY - touchStartY)) turnTo(mx, false);
       } else if (isDragging && e.touches.length === 1 && zoomScale > 1.05) {
         panX = lastPanX + (e.touches[0].clientX - touchStartX);
         panY = lastPanY + (e.touches[0].clientY - touchStartY);
@@ -1246,12 +1255,15 @@
       if (zoomScale <= 1.05 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         const next = mushafPage + (dx > 0 ? 1 : -1);
         if (next >= 1 && next <= 604) {
-          if (dx > 0) flipForward(next);
-          else { // назад: лист возвращается на место
+          turnTo(dx > 0 ? vp.clientWidth : -vp.clientWidth, true);
+          setTimeout(() => {
             loadMushafPage(next);
-            turnTo(vp.clientWidth, false);
-            requestAnimationFrame(() => requestAnimationFrame(() => turnTo(0, true)));
-          }
+            const zw = document.getElementById("ms-zoom-wrap");
+            zw.style.transition = "none";
+            zw.style.transform = "translate3d(0,0,0) scale(1)";
+            const peek = document.getElementById("ms-peek");
+            if (peek) setTimeout(() => peek.remove(), 250);
+          }, 260);
           return;
         }
       }
