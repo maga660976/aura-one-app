@@ -10,3 +10,6 @@ self.addEventListener("activate", function (e) {
     })
   );
 });
+
+// нужен некоторым браузерам, чтобы предложить установку
+self.addEventListener("fetch", function () {});
