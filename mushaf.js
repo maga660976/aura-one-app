@@ -7,8 +7,8 @@
 
   let mushafPage = Math.min(604, Math.max(1, parseInt(safeGetStorage("aura_mushaf_page") || "1", 10) || 1));
   let mushafBg = safeGetStorage("aura_mushaf_bg") || "white";
-  let mushafReciter = safeGetStorage("aura_mushaf_rec") || "0";
-  let mushafMode = safeGetStorage("aura_mushaf_mode") || "1";
+  let mushafReciter = safeGetStorage("aura_mushaf_rec2") || "0";
+  let mushafMode = safeGetStorage("aura_mushaf_mode2") || "0";
   let mushafTrEd = safeGetStorage("aura_mushaf_tr") || "";
 
   let surahList = [];
@@ -42,12 +42,7 @@
     night: { bg: "#000000", bar: "#000000", txt: "#d6d6d6", filter: "invert(0.94) hue-rotate(180deg) contrast(1.08)", hl: "rgba(234, 179, 8, 0.28)", hlw: "rgba(56, 189, 248, 0.50)" }
   };
 
-  const RECITER_IDS = [
-    "ar.alafasy",
-    "ar.abdulbasitmurattal",
-    "ar.mahermuaiqly",
-    "ar.husary"
-  ];
+  const RECITER_IDS = [1, 7]; // quran.com: Абдул-Басит Муджаввад, Афаси
 
   const SURAH_START_PAGES = "1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604".split(",").map(Number);
   const JUZ_PAGES = "1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582".split(",").map(Number);
@@ -169,8 +164,8 @@
         title: "Quran", exit: "✕ Exit", tabS: "SURAH", tabJ: "JUZ", tabB: "BOOKMARKS",
         cont: "Continue Reading", pg: "Page", searchPh: "Search Surah or Page (1-604)...",
         backList: "← Surahs", settings: "⚙️ Settings", trans: "📖 Translation",
-        rec: ["Mishary Alafasy", "Abdul Basit (Mujawwad)", "Maher Al Muaiqly", "Al-Husary"],
-        modes: ["✨ Ayah by Ayah (ayah highlight)", "🎵 Continuous (word highlight)"],
+        rec: ["Abdul Basit (Mujawwad)", "Mishary Alafasy"],
+        modes: ["📏 Line by line (follows the reciter)", "✨ Whole ayah"],
         trEds: [["ru.kuliev", "Russian: Kuliev"], ["en.sahih", "English: Sahih Int."], ["ar.muyassar", "Arabic: Tafsir Muyassar"]],
         bgLbl: "Page Background Color:",
         colors: [["white", "⚪ White"], ["cream", "🟡 Cream"], ["gray", "🔘 Gray"], ["night", "🌙 Night"]],
@@ -180,8 +175,8 @@
         title: "Коран", exit: "✕ Выход", tabS: "СУРА", tabJ: "ДЖУЗ", tabB: "ЗАКЛАДКИ",
         cont: "Продолжить чтение", pg: "Стр.", searchPh: "Поиск суры или страницы (1-604)...",
         backList: "← К сурам", settings: "⚙️ Настройки", trans: "📖 Перевод",
-        rec: ["Мишари аль-Афаси", "Абдул-Басит (Муджаввад)", "Махер аль-Муайкли", "Аль-Хусари"],
-        modes: ["✨ По аятам (подсветка аята)", "🎵 Подряд (подсветка по словам)"],
+        rec: ["Абдул-Басит (Муджаввад)", "Мишари аль-Афаси"],
+        modes: ["📏 По строке за чтецом", "✨ Весь аят целиком"],
         trEds: [["ru.kuliev", "Перевод: Кулиев (RU)"], ["en.sahih", "Перевод: Sahih Int. (EN)"], ["ar.muyassar", "Тафсир: аль-Муяссар (AR)"]],
         bgLbl: "Цвет фона страницы:",
         colors: [["white", "⚪ Белый"], ["cream", "🟡 Крем"], ["gray", "🔘 Серый"], ["night", "🌙 Ночь"]],
@@ -191,8 +186,8 @@
         title: "القرآن", exit: "✕ خروج", tabS: "السورة", tabJ: "الجزء", tabB: "العلامات",
         cont: "متابعة القراءة", pg: "صفحة", searchPh: "ابحث عن سورة أو صفحة (1-604)...",
         backList: "الفهرس →", settings: "⚙️ الإعدادات", trans: "📖 التفسير",
-        rec: ["مشاري العفاسي", "عبد الباسط (مجود)", "ماهر المعيقلي", "الحصري"],
-        modes: ["✨ آية بآية (تظليل الآية)", "🎵 متواصل (تظليل الكلمات)"],
+        rec: ["عبد الباسط (مجود)", "مشاري العفاسي"],
+        modes: ["📏 سطرًا بسطر مع القارئ", "✨ الآية كاملة"],
         trEds: [["ar.muyassar", "التفسير الميسر (AR)"], ["ru.kuliev", "الترجمة الروسية (RU)"], ["en.sahih", "الترجمة الإنجليزية (EN)"]],
         bgLbl: "لون خلفية الصفحة:",
         colors: [["white", "⚪ أبيض"], ["cream", "🟡 كريمي"], ["gray", "🔘 رمادي"], ["night", "🌙 ليلي"]],
@@ -703,19 +698,20 @@
     loadMushafPage(mushafPage, true);
   }
 
-  function saveQaAudioPrefs(restart) {
+  function saveQaAudioPrefs() {
     const recSel = document.getElementById("ms-rec");
     const modSel = document.getElementById("ms-mode");
-    if (recSel) {
-      mushafReciter = recSel.value;
-      safeSetStorage("aura_mushaf_rec", mushafReciter);
-    }
+    const au = document.getElementById("ms-audio");
     if (modSel) {
       mushafMode = modSel.value;
-      safeSetStorage("aura_mushaf_mode", mushafMode);
+      safeSetStorage("aura_mushaf_mode2", mushafMode);
+      paintAyah(); // режим меняется сразу, звук не прерывается
     }
-    if (restart && pageAyahs.length) {
-      playAyahAt(curAyahIdx, false);
+    if (recSel && recSel.value !== mushafReciter) {
+      const playing = au && !au.paused;
+      mushafReciter = recSel.value;
+      safeSetStorage("aura_mushaf_rec2", mushafReciter);
+      if (pageAyahs.length) playAyahAt(curAyahIdx, playing);
     }
   }
 
@@ -855,54 +851,106 @@
   const textCache = Object.create(null);
 
   const textPending = Object.create(null);
+  let curSeg = [], lastRow = null;
+
+  function noMark(pg, code) {
+    const foot = document.getElementById("ms-foot");
+    if (foot && pg === mushafPage) foot.textContent = pg + " · " + tri("подсветка не загрузилась, код ", "highlight did not load, code ", "تعذر تحميل التظليل، الرمز ") + code;
+  }
 
   function renderHighlightBoxes() {
     const wrap = document.getElementById("ms-zoom-wrap");
     if (!wrap || !pageAyahs.length) return;
     const pg = mushafPage;
     let box = document.getElementById("ms-text");
-    if (box && box.dataset.pg === String(pg)) return paintAyah();
-    if (box) box.remove();
-    
-    if (textCache[pg]) return drawPage(pg, textCache[pg]);
-    if (textPending[pg]) return;
-    textPending[pg] = true;
-    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&mushaf=2&word_fields=code_v1,line_number&per_page=50`, 12000)
+    const rec = parseInt(mushafReciter, 10) === 1 ? 1 : 0;
+    const key = pg + "_" + rec;
+    if (box && box.dataset.pg === String(pg)) paintAyah();
+    else if (box) box.remove();
+    if (textCache[key]) {
+      if (!document.getElementById("ms-text")) drawPage(pg, textCache[key]);
+      return;
+    }
+    if (textPending[key]) return;
+    textPending[key] = true;
+    fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&mushaf=2&word_fields=code_v1,text_qpc_hafs,line_number&audio=${RECITER_IDS[rec]}&per_page=50`, 12000)
       .then(r => {
-        textPending[pg] = false;
-        if (!r || !r.verses || !r.verses.length) return;
-        textCache[pg] = r.verses;
-        if (pg === mushafPage) drawPage(pg, r.verses);
-      }).catch(() => { textPending[pg] = false; });
+        textPending[key] = false;
+        if (!r || !r.verses || !r.verses.length) return noMark(pg, 1);
+        textCache[key] = r.verses;
+        if (pg !== mushafPage) return;
+        const au = document.getElementById("ms-audio");
+        if (au && au.currentTime < 1.5 && pageAyahs[curAyahIdx]) {
+          const playing = !au.paused;
+          setAyahSource(au, pageAyahs[curAyahIdx]);
+          if (playing) au.play().catch(() => {});
+        }
+        drawPage(pg, r.verses);
+      }).catch(() => { textPending[key] = false; noMark(pg, 1); });
   }
 
-  /* Шрифт мединского мусхафа (KFGQPC): свой файл на каждую страницу */
   function drawPage(pg, verses) {
     const file = `/fonts/quran/hafs/v1/woff2/p${pg}.woff2`;
     const font = new FontFace("qcf" + pg, `url(https://verses.quran.foundation${file}), url(https://static.qurancdn.com${file})`);
     font.load().then(f => {
       document.fonts.add(f);
       if (pg === mushafPage) buildTextPage(pg, verses);
-    }).catch(() => {}); // шрифт не загрузился: остаётся картинка страницы
+    }).catch(() => { if (pg === mushafPage) buildTextPage(pg, verses, true); });
   }
 
-  function buildTextPage(pg, verses) {
+  /* Цветная боковая часть рамки: завитки и цветы, название в центре остаётся из страницы */
+  function flower(x, y, r) {
+    let petals = "";
+    for (let i = 0; i < 6; i++) petals += `<circle cx='${(x + r * Math.cos(i * Math.PI / 3)).toFixed(1)}' cy='${(y + r * Math.sin(i * Math.PI / 3)).toFixed(1)}' r='${r * 0.62}'/>`;
+    return `<g fill='#fff' stroke='#c2185b' stroke-width='1'>${petals}<circle cx='${x}' cy='${y}' r='${r * 0.55}' fill='#e91e63'/></g>`;
+  }
+  const SIDE = (() => {
+    let art = "";
+    for (let x = 20; x < 300; x += 52) {
+      art += `<path d='M${x - 24} 50C${x - 20} 8 ${x + 22} 8 ${x + 14} 34C${x + 9} 48 ${x - 8} 36 ${x + 2} 29M${x - 24} 50C${x - 20} 92 ${x + 22} 92 ${x + 14} 66C${x + 9} 52 ${x - 8} 64 ${x + 2} 71' fill='none' stroke='#fff' stroke-width='3.5'/>`;
+    }
+    for (let x = 20; x < 300; x += 52) art += flower(x + 26, 50, 9) + flower(x, 19, 5) + flower(x, 81, 5);
+    return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'><rect width='300' height='100' fill='#29b6e8'/>${art}<rect x='1' y='1' width='298' height='98' fill='none' stroke='#222' stroke-width='2'/></svg>`);
+  })();
+
+  function addFrame(box, line) {
+    ["left:0", "right:0"].forEach(side => {
+      const img = mk("img", `position:absolute;${side};width:30%;top:${(line - 1) * 100 / 15}%;height:${100 / 15}%;`, box);
+      img.src = SIDE;
+      img.alt = "";
+      img.className = "ms-frame";
+    });
+  }
+
+  function buildTextPage(pg, verses, plain) {
     const page = document.getElementById("ms-page");
     if (!page || pg < 3 || document.getElementById("ms-text")) return;
     const box = mk("div", "position:absolute;inset:0;direction:rtl;pointer-events:none;color:transparent;overflow:hidden;", page);
     box.id = "ms-text";
     box.dataset.pg = String(pg);
     const rows = {};
+    let last = 0, surah = 0;
     verses.forEach(v => {
+      const [su, ay] = v.verse_key.split(":").map(Number);
+      surah = su;
+      const ws = v.words || [];
+      if (ay === 1 && ws.length) {
+        const first = ws[0].line_number, gap = first - last - 1, bism = su !== 1 && su !== 9;
+        if (gap >= 2) addFrame(box, first - (bism ? 2 : 1));
+        else if (gap === 1 && (!bism || last > 0)) addFrame(box, first - 1);
+      }
+      if (ws.length) last = ws[ws.length - 1].line_number;
       const parts = v.verse_key.split(":").map(Number);
       const idx = pageAyahs.findIndex(a => a.surah && a.surah.number === parts[0] && a.numberInSurah === parts[1]);
       (v.words || []).forEach(w => {
         const n = w.line_number;
-        if (!rows[n]) rows[n] = mk("div", `position:absolute;left:2%;width:96%;top:${(n - 1) * 100 / 15}%;height:${100 / 15}%;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden;font-family:qcf${pg};`, box);
-        const el = mk("span", "height:100%;flex-grow:1;text-align:center;font-family:inherit;", rows[n], w.code_v1 || w.text);
+        if (!rows[n]) rows[n] = mk("div", `position:absolute;left:2%;width:96%;top:${(n - 1) * 100 / 15}%;height:${100 / 15}%;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden;font-family:${plain ? "serif" : "qcf" + pg};`, box);
+        const el = mk("span", "height:100%;flex-grow:1;text-align:center;font-family:inherit;", rows[n], (plain ? w.text_qpc_hafs : w.code_v1) || w.text);
+        el.dataset.pos = String(w.position);
         el.dataset.ayah = String(idx);
       });
     });
+    if (last > 0 && last < 15 && surah < 114) addFrame(box, last + 1); // следующая сура начинается внизу
     fitTextPage();
     paintAyah();
   }
@@ -912,7 +960,7 @@
     if (!box || !box.clientWidth) return;
     box.style.fontSize = "20px";
     let w = 0;
-    Array.from(box.children).forEach(r => {
+    Array.from(box.querySelectorAll(":scope > div")).forEach(r => {
       w = Math.max(w, Array.from(r.children).reduce((n, c) => { c.style.flexGrow = "0"; const x = c.offsetWidth; c.style.flexGrow = "1"; return n + x; }, 0));
     });
     if (w) box.style.fontSize = 20 * box.clientWidth * 0.96 / w + "px";
@@ -932,20 +980,36 @@
 
   const isWide = () => window.innerWidth > window.innerHeight;
 
-  /* В режиме слов отмечается примерное слово (по длине слов) */
-  function followHighlight(progress) {
-    if (mushafMode !== "0" || !wordBoxes.length || !progress) return;
+  /* Полоса на строке, которую сейчас читает чтец (в пределах аята) */
+  function followHighlight(ms) {
+    if (mushafMode === "1" || !curSeg.length || !wordBoxes.length) return;
+    let pos = 0;
+    curSeg.forEach(g => { if (ms >= g[g.length - 2]) pos = g[g.length - 3]; });
+    const word = wordBoxes.find(el => el.dataset.pos === String(pos)) || wordBoxes[0];
     const th = PAGE_THEMES[mushafBg] || PAGE_THEMES.white;
-    const total = wordBoxes.length;
-    let acc = 0;
-    const cur = wordBoxes.find(el => ++acc >= progress * total);
-    wordBoxes.forEach(el => { el.style.background = el === cur ? th.hlw : th.hl; });
+    wordBoxes.forEach(el => { el.style.background = el.parentNode === word.parentNode ? th.hl : "transparent"; });
+    if (isWide() && word.parentNode !== lastRow) word.scrollIntoView({ block: "center" });
+    lastRow = word.parentNode;
   }
 
   /* --- Аудиоплеер и синхронизация --- */
-  function getAyahAudioUrl(globalAyahNumber) {
-    const recKey = RECITER_IDS[parseInt(mushafReciter, 10) || 0] || "ar.alafasy";
-    return `https://cdn.islamic.network/quran/audio/128/${recKey}/${globalAyahNumber}.mp3`;
+  function ayahSource(ayah) {
+    const rec = parseInt(mushafReciter, 10) === 1 ? 1 : 0;
+    const sNum = ayah.surah ? ayah.surah.number : curSurahNum;
+    const file = String(sNum).padStart(3, "0") + String(ayah.numberInSurah).padStart(3, "0") + ".mp3";
+    const backup = "https://everyayah.com/data/" + (rec ? "Alafasy_128kbps/" : "Abdul_Basit_Mujawwad_128kbps/") + file;
+    const verse = (textCache[mushafPage + "_" + rec] || []).find(v => v.verse_key === sNum + ":" + ayah.numberInSurah);
+    const au = verse && verse.audio;
+    if (!au || !au.url) return { url: backup, backup, seg: [] };
+    const url = /^https?:/.test(au.url) ? au.url : au.url.startsWith("//") ? "https:" + au.url : "https://verses.quran.foundation/" + au.url;
+    return { url, backup, seg: au.segments || [] };
+  }
+
+  function setAyahSource(au, ayah) {
+    const src = ayahSource(ayah);
+    curSeg = src.seg;
+    au.src = src.url;
+    return src;
   }
 
   function prepareAyahAudio(idx, autoPlay) {
@@ -969,21 +1033,19 @@
     }
 
     if (!au) return;
-    // если основной сервер не отвечает, пробуем запасной
-    const sNum = ayah.surah ? ayah.surah.number : curSurahNum;
-    const backup = "https://everyayah.com/data/Alafasy_128kbps/" + String(sNum).padStart(3, "0") + String(ayah.numberInSurah).padStart(3, "0") + ".mp3";
-    let wantPlay = !!autoPlay, triedBackup = false;
+    let wantPlay = !!autoPlay, triedBackup = false, source = null;
     au.onerror = () => {
-      if (!triedBackup) {
+      if (!triedBackup && source.url !== source.backup) {
         triedBackup = true;
-        au.src = backup;
+        curSeg = []; // у запасной записи другие тайминги
+        au.src = source.backup;
         if (wantPlay) au.play().catch(() => {});
       } else if (npTr && np) {
         np.style.display = "block";
         npTr.textContent = tri("⚠️ Звук не загрузился. Проверьте интернет или VPN.", "⚠️ Audio did not load. Check your connection or VPN.", "⚠️ تعذر تحميل الصوت. تحقق من الإنترنت.");
       }
     };
-    au.src = getAyahAudioUrl(ayah.number);
+    source = setAyahSource(au, ayah);
     au.onended = () => {
       if (curAyahIdx + 1 < pageAyahs.length) {
         playAyahAt(curAyahIdx + 1, true);
@@ -1011,7 +1073,7 @@
     function tick() {
       const au = document.getElementById("ms-audio");
       if (au && !au.paused && au.duration > 0) {
-        followHighlight(au.currentTime / au.duration);
+        followHighlight(au.currentTime * 1000);
       }
       hlRaf = requestAnimationFrame(tick);
     }
