@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проба шрифтов</title>
+<style>
+@font-face{font-family:hafs;src:url(https://cdn.jsdelivr.net/gh/quran/quran.com-frontend-next@master/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2)}
+@font-face{font-family:v2;src:url(https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p604.woff2),url(https://static.qurancdn.com/fonts/quran/hafs/v2/woff2/p604.woff2)}
+body{margin:0;background:#fffdf4;color:#111;font:16px system-ui}
+h3{text-align:center}
+.p{direction:rtl;text-align:center;white-space:nowrap;line-height:2}
+#a{font:5.6vw/2 hafs}#b{font:6.4vw/2 v2}
+</style>
+<h3>Вариант 1 — Uthmanic Hafs</h3><div id="a" class="p">…</div>
+<h3>Вариант 2 — мусхаф V2</h3><div id="b" class="p">…</div>
+<script>
+function show(id, field, mushaf) {
+  const box = document.getElementById(id);
+  fetch(`https://api.quran.com/api/v4/verses/by_page/604?words=true&mushaf=${mushaf}&word_fields=${field},line_number&per_page=50`)
+    .then(r => r.json()).then(d => {
+      const lines = {};
+      d.verses.forEach(v => v.words.forEach(w => (lines[w.line_number] = lines[w.line_number] || []).push(w[field])));
+      box.textContent = "";
+      Object.keys(lines).sort((a, b) => a - b).forEach(n => {
+        box.appendChild(document.createElement("div")).textContent = lines[n].join(field === "code_v2" ? "" : " ");
+      });
+    }).catch(() => { box.textContent = "Не загрузилось"; });
+}
+show("a", "text_qpc_hafs", 5);
+show("b", "code_v2", 1);
+</script>
