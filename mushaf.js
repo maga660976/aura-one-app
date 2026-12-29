@@ -922,7 +922,7 @@
     if (infoLoading) return;
     infoLoading = true;
     const sc = document.createElement("script");
-    sc.src = "ayahinfo.js?v=1";
+    sc.src = "ayahinfo.js?v=2";
     sc.onload = () => { infoLoading = false; renderHighlightBoxes(); };
     sc.onerror = () => { infoLoading = false; noMark(mushafPage, 1); };
     document.head.appendChild(sc);
