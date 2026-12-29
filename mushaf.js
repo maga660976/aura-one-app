@@ -90,6 +90,11 @@
     const norm = String(l).toLowerCase().slice(0, 2);
     return (norm === "ru" || norm === "ar" || norm === "en") ? norm : "ru";
   }
+  function tri(ru, en, ar) {
+    const l = getLng();
+    return l === "ru" ? ru : l === "ar" ? ar : en;
+  }
+
   function getPageImgUrls(pg) {
     const p3 = String(pg).padStart(3, "0");
     const h1 = ["cdn", "jsdelivr", "net"].join(".");
@@ -619,7 +624,7 @@
   function addQaBookmark() {
     const bms = getBookmarks();
     const sObj = surahList.find(s => s.number === curSurahNum);
-    const label = (sObj ? sObj.englishName + " · " : "") + "Стр. " + mushafPage;
+    const label = (sObj ? sObj.englishName + " · " : "") + tri("Стр. ", "Page ", "صفحة ") + mushafPage;
     const filtered = bms.filter(b => b.page !== mushafPage);
     filtered.unshift({
       page: mushafPage,
@@ -630,7 +635,7 @@
     renderBookmarksDirectory();
     const toast = document.getElementById("qa-bm-toast");
     if (toast) {
-      toast.textContent = "✓ Сохранено в закладки";
+      toast.textContent = tri("✓ Сохранено в закладки", "✓ Bookmark saved", "✓ تم حفظ العلامة");
       clearBmToastTimer();
       bmToastTimer = setTimeout(() => { toast.textContent = ""; }, 2200);
     }
@@ -715,6 +720,8 @@
   }
 
   /* --- Загрузка страницы, текста, перевода и аудио --- */
+  let autoNext = false;
+
   function loadMushafPage(rawPg, forceReload) {
     const pg = Math.min(604, Math.max(1, parseInt(rawPg, 10) || 1));
     mushafPage = pg;
@@ -734,6 +741,8 @@
     if (old && old.dataset.pg !== String(pg)) { old.remove();  }
 
     const seq = ++loadSeq;
+    pageAyahs = [];
+    pageTrAyahs = [];
     loadPageImage(pg);
 
     const cacheKey = `${pg}_${mushafTrEd}`;
@@ -772,7 +781,12 @@
     let idx = 0;
 
     function tryNext() {
-      if (myImgSeq !== imgSeq || idx >= urls.length) return;
+      if (myImgSeq !== imgSeq) return;
+      if (idx >= urls.length) {
+        const foot = document.getElementById("ms-foot");
+        if (foot) foot.textContent = pg + " · " + tri("⚠️ Страница не загрузилась. Проверьте интернет.", "⚠️ Page did not load. Check your connection.", "⚠️ تعذر تحميل الصفحة. تحقق من الإنترنت.");
+        return;
+      }
       pImg.onload = () => {
         if (myImgSeq === imgSeq) applyLayout();
       };
@@ -803,7 +817,8 @@
         head.innerHTML = `<span>${name}</span><span>${right}</span>`;
       }
       buildPageLineMapping();
-      prepareAyahAudio(0, false);
+      prepareAyahAudio(0, autoNext);
+      autoNext = false;
     }
     renderTranslationPanel();
     renderHighlightBoxes();
@@ -839,6 +854,8 @@
   /* --- Страница текстом: подсветка точно по аяту --- */
   const textCache = Object.create(null);
 
+  const textPending = Object.create(null);
+
   function renderHighlightBoxes() {
     const wrap = document.getElementById("ms-zoom-wrap");
     if (!wrap || !pageAyahs.length) return;
@@ -848,12 +865,15 @@
     if (box) box.remove();
     
     if (textCache[pg]) return drawPage(pg, textCache[pg]);
+    if (textPending[pg]) return;
+    textPending[pg] = true;
     fetchJsonTimeout(`https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&mushaf=2&word_fields=code_v1,line_number&per_page=50`, 12000)
       .then(r => {
+        textPending[pg] = false;
         if (!r || !r.verses || !r.verses.length) return;
         textCache[pg] = r.verses;
         if (pg === mushafPage) drawPage(pg, r.verses);
-      }).catch(() => {});
+      }).catch(() => { textPending[pg] = false; });
   }
 
   /* Шрифт мединского мусхафа (KFGQPC): свой файл на каждую страницу */
@@ -879,7 +899,7 @@
       (v.words || []).forEach(w => {
         const n = w.line_number;
         if (!rows[n]) rows[n] = mk("div", `position:absolute;left:2%;width:96%;top:${(n - 1) * 100 / 15}%;height:${100 / 15}%;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden;font-family:qcf${pg};`, box);
-        const el = mk("span", "height:100%;flex-grow:1;text-align:center;", rows[n], w.code_v1 || w.text);
+        const el = mk("span", "height:100%;flex-grow:1;text-align:center;font-family:inherit;", rows[n], w.code_v1 || w.text);
         el.dataset.ayah = String(idx);
       });
     });
@@ -960,7 +980,7 @@
         if (wantPlay) au.play().catch(() => {});
       } else if (npTr && np) {
         np.style.display = "block";
-        npTr.textContent = "⚠️ Звук не загрузился. Проверьте интернет или VPN.";
+        npTr.textContent = tri("⚠️ Звук не загрузился. Проверьте интернет или VPN.", "⚠️ Audio did not load. Check your connection or VPN.", "⚠️ تعذر تحميل الصوت. تحقق من الإنترنت.");
       }
     };
     au.src = getAyahAudioUrl(ayah.number);
@@ -968,8 +988,8 @@
       if (curAyahIdx + 1 < pageAyahs.length) {
         playAyahAt(curAyahIdx + 1, true);
       } else if (mushafPage < 604) {
+        autoNext = true;
         loadMushafPage(mushafPage + 1);
-        setTimeout(() => playAyahAt(0, true), 600);
       } else {
         stopSyncLoop();
       }
@@ -1010,7 +1030,7 @@
     if (!panel) return;
     panel.innerHTML = "";
     if (!pageAyahs.length) {
-      mk("div", "color:#9ca3af;font-size:14px;", panel, "Перевод недоступен для этой страницы.");
+      mk("div", "color:#9ca3af;font-size:14px;", panel, tri("Перевод недоступен для этой страницы.", "Translation is not available for this page.", "الترجمة غير متوفرة لهذه الصفحة."));
       return;
     }
     pageAyahs.forEach((a, idx) => {
