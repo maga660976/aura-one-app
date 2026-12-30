@@ -117,6 +117,7 @@
   }
 
   /* Нажатие на текст: весь аят от кружка до кружка, чтение с его начала */
+  let lastCode = "";
   function playAt(row, x) {
     const au = $("ms-audio");
     // аят под пальцем: ближайшее по горизонтали слово в нажатой строке
@@ -124,14 +125,15 @@
     const word = Array.from(row.querySelectorAll("span[data-ayah]")).sort((m, n) => dist(m) - dist(n))[0];
     const item = $("qa-trans-panel").children[+word.dataset.ayah];
     if (!item || !item.onclick) return;
-    const before = codeOf(au.src), playing = !au.paused || !!bas;
-    const same = word.classList.contains("aq-last");
+    const playing = !au.paused || !!bas;
+    const same = word.classList.contains("aq-last") && codeOf(au.src) === lastCode;
     if (same && playing) { stopBas(); au.pause(); return; } // повторное нажатие: пауза
     document.querySelectorAll(".aq-last").forEach(w => w.classList.remove("aq-last"));
     row.closest(".q4").querySelectorAll(`span[data-ayah="${word.dataset.ayah}"]`).forEach(w => w.classList.add("aq-last"));
     stopBas();
     basCode = "";
     item.click(); // mushaf.js красит весь аят и читает его с начала
+    lastCode = codeOf(au.src);
   }
 
   function hookTaps() {
