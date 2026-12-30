@@ -115,34 +115,91 @@
     };
   }
 
-  /* Нажатие на строку: читать с неё; повторное нажатие: пауза */
-  let tapped = null, tapNo = 0;
+  /* Нажатие на строку: читать именно с неё; повторное нажатие: пауза */
+  let tapped = null, tapNo = 0, own = null;
+  css.textContent += `
+  #qa-root #ms-text.aq-own span{background:transparent!important}
+  #qa-root #ms-text.aq-own .aq-row span{background:rgba(56,189,248,.28)!important}`;
+  const timings = {};
+  function getTimings(rec, page) {
+    const k = rec + "_" + page;
+    if (!timings[k]) timings[k] = fetch(`https://api.quran.com/api/v4/recitations/${rec}/by_page/${page}?fields=segments&per_page=50`, { signal: AbortSignal.timeout(10000) })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(e => { delete timings[k]; throw e; });
+    return timings[k];
+  }
+  function mark(row) {
+    const box = row.closest(".q4");
+    box.querySelectorAll(".aq-row").forEach(r => r.classList.remove("aq-row"));
+    row.classList.add("aq-row");
+    box.classList.add("aq-own");
+  }
+  function unmark() {
+    own = null;
+    document.querySelectorAll(".aq-own").forEach(el => el.classList.remove("aq-own"));
+  }
+  function follow() { // полоса переходит на следующую строку вслед за чтецом
+    const au = $("ms-audio");
+    if (!own || au.src !== own.src) return;
+    let pos = own.pos;
+    own.segments.forEach(g => { if (au.currentTime * 1000 >= g[g.length - 2]) pos = Math.max(pos, g[g.length - 3]); });
+    const w = document.querySelector(`#ms-text span[data-ayah="${own.ayah}"][data-pos="${pos}"]`);
+    if (w) mark(w.parentNode);
+  }
+  function note(text) {
+    const d = document.createElement("div");
+    d.textContent = text;
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:70px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center";
+    $("qa-root").appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+  }
+
   async function playRow(row) {
     const au = $("ms-audio");
-    if (row === tapped && !au.paused) { au.pause(); return; }
-    const word = row.querySelector("span[data-ayah]");
-    const item = $("qa-trans-panel").children[+word.dataset.ayah];
-    if (!item || !item.onclick) return;
-    const no = ++tapNo, pos = +word.dataset.pos;
+    if (!au.paused && (row.classList.contains("aq-row") || (row === tapped && !own))) { au.pause(); return; }
+    const word = row.querySelector("span[data-ayah]:not(.q4-end)") || row.querySelector("span[data-ayah]");
+    const ayah = word.dataset.ayah, pos = +word.dataset.pos;
+    const item = $("qa-trans-panel").children[+ayah];
+    if (!item || !item.onclick) { note("Страница ещё загружается, нажмите ещё раз"); return; }
+    const no = ++tapNo;
     tapped = row;
     stopBas();
     basCode = "";
+    unmark();
     item.click(); // mushaf.js включает этот аят
-    const src = au.src, code = codeOf(src);
-    if (pos <= 1 || !code) return;
+    const code = codeOf(au.src);
+    if (pos <= 1 && code.slice(3) === "001") return; // начало суры: сначала Бисмилля
     basCode = code; // середина аята: Бисмилля не нужна
-    if (src.includes("everyayah")) return; // у запасной записи нет таймингов слов
-    const rec = src.includes("Alafasy") ? 7 : 1;
+    au.pause();     // не читаем начало аята, пока ищем нужное слово
+    mark(row);
+    const src = au.src;
+    // пока грузились тайминги: другое нажатие, перелистывание или выход из чтения
+    const stale = () => no !== tapNo || !row.isConnected || codeOf(au.src) !== code || $("qa-reader").style.display === "none";
     try {
-      const page = row.closest(".q4").dataset.pg;
-      const r = await (await fetch(`https://api.quran.com/api/v4/recitations/${rec}/by_page/${page}?fields=segments&per_page=50`)).json();
+      const rec = src.includes("Alafasy") ? 7 : 1;
+      const r = await getTimings(rec, row.closest(".q4").dataset.pg);
+      if (stale()) return;
       const key = +code.slice(0, 3) + ":" + +code.slice(3);
       const file = r.audio_files.find(f => f.verse_key === key);
       const seg = file && file.segments.find(g => g[g.length - 3] >= pos);
-      if (!seg || no !== tapNo || au.src !== src) return;
-      const seek = () => { au.currentTime = seg[seg.length - 2] / 1000; };
-      if (au.readyState) seek(); else au.addEventListener("loadedmetadata", seek, { once: true });
-    } catch (e) {} // без таймингов аят читается с начала
+      if (!seg) throw new Error("no timing");
+      const url = /^https?:/.test(file.url) ? file.url : file.url.startsWith("//") ? "https:" + file.url : "https://verses.quran.foundation/" + file.url;
+      const full = new URL(url, location.href).href;
+      if (au.src !== full) au.src = full;
+      if (au.readyState < 1) await new Promise((ok, fail) => {
+        au.addEventListener("loadedmetadata", ok, { once: true });
+        setTimeout(fail, 8000);
+      });
+      if (stale()) return;
+      au.currentTime = seg[seg.length - 2] / 1000;
+      own = { src: au.src, ayah, pos, segments: file.segments };
+      await au.play();
+    } catch (e) {
+      if (stale()) return;
+      unmark();
+      note("Не удалось перемотать к строке, читаю аят с начала. Проверьте интернет.");
+      au.play().catch(() => {});
+    }
   }
 
   function hookTaps() {
@@ -180,6 +237,10 @@
       root.setAttribute("translate", "no");
       hookAudio($("ms-audio"));
       hookTaps();
+      const audio = $("ms-audio");
+      audio.addEventListener("timeupdate", follow);
+      audio.addEventListener("emptied", () => { if (own && audio.src !== own.src) unmark(); });
+      audio.addEventListener("ended", unmark);
       const mode = $("ms-mode");
       mode.options[0].value = "0";
       mode.options[1].value = "1";
