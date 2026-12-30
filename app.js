@@ -202,6 +202,7 @@
 
   function closeModule() {
     cleanupActiveModules();
+    if (currentModule === "qibla") showIslamicGrid(); // чтобы Коран не открывался сам при следующем входе
     currentModule = null;
     const home = document.getElementById("home");
     const modScreen = document.getElementById("mod-screen");
@@ -219,16 +220,13 @@
     return !!grid && grid.getClientRects().length > 0;
   }
 
-  function openIslamicGrid() {
-    openModule("qibla");
-    // если 9 разделов не появились, следующее «Назад» ведёт на главный экран
-    setTimeout(function () {
-      if (currentModule === "qibla" && !islamicGridShown()) currentModule = null;
-    }, 400);
+  // qibla.js запоминает открытый раздел; backIslGrid сбрасывает его и показывает 9 значков
+  function showIslamicGrid() {
+    if (typeof window.backIslGrid === "function") window.backIslGrid();
   }
 
   function stepBack() {
-    if (currentModule === "qibla" && !islamicGridShown()) openIslamicGrid();
+    if (currentModule === "qibla" && !islamicGridShown()) showIslamicGrid();
     else closeModule();
   }
 
@@ -247,8 +245,8 @@
       window.setTimeout = function () { return 0; };
       try { closeOriginal(); } finally { window.setTimeout = timer; }
       btn.onclick = stepBack;
+      showIslamicGrid();
       if (toHome) closeModule();
-      else if (!islamicGridShown()) openIslamicGrid();
     }
 
     window.closeFullscreenQuran = function () {
