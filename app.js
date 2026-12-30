@@ -38,6 +38,7 @@
   }
 
   let currentLang = detectInitialLang();
+  let currentModule = null;
   window.lang = currentLang;
 
   function getGems() {
@@ -70,7 +71,8 @@
     return true;
   };
   window.takeGems = window.useAuraGems;
-    window.swTab = function (prefix, count, activeVal, resId) {
+
+  window.swTab = function (prefix, count, activeVal, resId) {
     const target = String(activeVal || "1");
     for (let i = 1; i <= count; i++) {
       const el = document.getElementById(prefix + i);
@@ -147,7 +149,8 @@
       grid.appendChild(tile);
     });
   }
-    function openModule(id) {
+
+  function openModule(id) {
     const lng = currentLang;
     if (id === "mushaf") {
       if (typeof window.initMushafUI === "function") {
@@ -163,6 +166,7 @@
     const modBox = document.getElementById("mod-box");
     if (!home || !modScreen || !modBox) return;
 
+    currentModule = id;
     home.style.display = "none";
     modScreen.style.display = "block";
     modBox.dir = lng === "ar" ? "rtl" : "ltr";
@@ -198,6 +202,7 @@
 
   function closeModule() {
     cleanupActiveModules();
+    currentModule = null;
     const home = document.getElementById("home");
     const modScreen = document.getElementById("mod-screen");
     const modBox = document.getElementById("mod-box");
@@ -206,6 +211,76 @@
     if (home) home.style.display = "block";
     syncTgBackButton(false);
     window.scrollTo(0, 0);
+  }
+
+  /* ---------- «Назад» на один шаг ---------- */
+  function islamicGridShown() {
+    const grid = document.getElementById("isl-grid");
+    return !!grid && grid.getClientRects().length > 0;
+  }
+
+  function openIslamicGrid() {
+    openModule("qibla");
+    // если 9 разделов не появились, следующее «Назад» ведёт на главный экран
+    setTimeout(function () {
+      if (currentModule === "qibla" && !islamicGridShown()) currentModule = null;
+    }, 400);
+  }
+
+  function stepBack() {
+    if (currentModule === "qibla" && !islamicGridShown()) openIslamicGrid();
+    else closeModule();
+  }
+
+  /* Коран: «Назад» — на шаг, красная ✕ — на главный экран */
+  function setupQuran() {
+    const openOriginal = window.initMushafUI;
+    const closeOriginal = window.closeFullscreenQuran;
+    if (typeof openOriginal !== "function" || typeof closeOriginal !== "function") return;
+
+    function closeQuran(toHome) {
+      // mushaf.js сам нажимает общую «Назад», на это время отключаем её
+      const btn = document.getElementById("back-txt");
+      btn.onclick = null;
+      // если в конце mushaf.js остался старый добавленный блок, не даём ему самому переключать экран
+      const timer = window.setTimeout;
+      window.setTimeout = function () { return 0; };
+      try { closeOriginal(); } finally { window.setTimeout = timer; }
+      btn.onclick = stepBack;
+      if (toHome) closeModule();
+      else if (!islamicGridShown()) openIslamicGrid();
+    }
+
+    window.closeFullscreenQuran = function () {
+      const reader = document.getElementById("qa-reader");
+      if (reader && reader.style.display !== "none") {
+        const toList = document.querySelector("#qa-top button");
+        if (toList) toList.click();
+      } else {
+        closeQuran(false);
+      }
+    };
+
+    window.initMushafUI = function (lng) {
+      openOriginal(lng);
+      const buttons = Array.from(document.querySelectorAll("#qa-root button"));
+      const exit = buttons.find(function (b) { return /Выход|Exit|خروج|Назад|Back|رجوع/.test(b.textContent); });
+      if (exit) {
+        exit.onclick = window.closeFullscreenQuran;
+        exit.textContent = UI_TEXT[currentLang].back;
+        const red = document.createElement("button");
+        red.type = "button";
+        red.textContent = "✕";
+        red.style.cssText = "background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;";
+        red.onclick = function () { closeQuran(true); };
+        exit.after(red);
+      }
+      const readerRed = Array.from(document.querySelectorAll("#qa-top button")).find(function (b) { return b.textContent === "✕"; });
+      if (readerRed) {
+        readerRed.style.background = "#dc2626";
+        readerRed.onclick = function () { closeQuran(true); };
+      }
+    };
   }
 
   function setLanguage(lng) {
@@ -225,11 +300,12 @@
       if (btn) btn.onclick = function () { setLanguage(code); };
     });
     const backBtn = document.getElementById("back-txt");
-    if (backBtn) backBtn.onclick = closeModule;
+    if (backBtn) backBtn.onclick = stepBack;
     const walletBtn = document.getElementById("wallet-btn");
     if (walletBtn) {
       walletBtn.onclick = function () {
         if (typeof window.openWalletModal === "function") {
+          currentModule = "wallet";
           syncTgBackButton(true);
           window.openWalletModal(currentLang);
         }
@@ -241,10 +317,11 @@
         if (document.getElementById("qa-root") && typeof window.closeFullscreenQuran === "function") {
           window.closeFullscreenQuran();
         } else {
-          closeModule();
+          stepBack();
         }
       });
     }
+    setupQuran();
     renderHome();
   }
 
