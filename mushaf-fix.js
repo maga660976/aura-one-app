@@ -115,91 +115,22 @@
     };
   }
 
-  /* Нажатие на строку: читать именно с неё; повторное нажатие: пауза */
-  let tapped = null, tapNo = 0, own = null;
-  css.textContent += `
-  #qa-root #ms-text.aq-own span{background:transparent!important}
-  #qa-root #ms-text.aq-own .aq-row span{background:rgba(56,189,248,.28)!important}`;
-  const timings = {};
-  function getTimings(rec, page) {
-    const k = rec + "_" + page;
-    if (!timings[k]) timings[k] = fetch(`https://api.quran.com/api/v4/recitations/${rec}/by_page/${page}?fields=segments&per_page=50`, { signal: AbortSignal.timeout(10000) })
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .catch(e => { delete timings[k]; throw e; });
-    return timings[k];
-  }
-  function mark(row) {
-    const box = row.closest(".q4");
-    box.querySelectorAll(".aq-row").forEach(r => r.classList.remove("aq-row"));
-    row.classList.add("aq-row");
-    box.classList.add("aq-own");
-  }
-  function unmark() {
-    own = null;
-    document.querySelectorAll(".aq-own").forEach(el => el.classList.remove("aq-own"));
-  }
-  function follow() { // полоса переходит на следующую строку вслед за чтецом
+  /* Нажатие на текст: весь аят от кружка до кружка, чтение с его начала */
+  function playAt(row, x) {
     const au = $("ms-audio");
-    if (!own || au.src !== own.src) return;
-    let pos = own.pos;
-    own.segments.forEach(g => { if (au.currentTime * 1000 >= g[g.length - 2]) pos = Math.max(pos, g[g.length - 3]); });
-    const w = document.querySelector(`#ms-text span[data-ayah="${own.ayah}"][data-pos="${pos}"]`);
-    if (w) mark(w.parentNode);
-  }
-  function note(text) {
-    const d = document.createElement("div");
-    d.textContent = text;
-    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:70px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center";
-    $("qa-root").appendChild(d);
-    setTimeout(() => d.remove(), 3500);
-  }
-
-  async function playRow(row) {
-    const au = $("ms-audio");
-    if (!au.paused && (row.classList.contains("aq-row") || (row === tapped && !own))) { au.pause(); return; }
-    const word = row.querySelector("span[data-ayah]:not(.q4-end)") || row.querySelector("span[data-ayah]");
-    const ayah = word.dataset.ayah, pos = +word.dataset.pos;
-    const item = $("qa-trans-panel").children[+ayah];
-    if (!item || !item.onclick) { note("Страница ещё загружается, нажмите ещё раз"); return; }
-    const no = ++tapNo;
-    tapped = row;
+    // аят под пальцем: ближайшее по горизонтали слово в нажатой строке
+    const dist = w => { const b = w.getBoundingClientRect(); return x < b.left ? b.left - x : x > b.right ? x - b.right : 0; };
+    const word = Array.from(row.querySelectorAll("span[data-ayah]")).sort((m, n) => dist(m) - dist(n))[0];
+    const item = $("qa-trans-panel").children[+word.dataset.ayah];
+    if (!item || !item.onclick) return;
+    const before = codeOf(au.src), playing = !au.paused || !!bas;
+    const same = word.classList.contains("aq-last");
+    if (same && playing) { stopBas(); au.pause(); return; } // повторное нажатие: пауза
+    document.querySelectorAll(".aq-last").forEach(w => w.classList.remove("aq-last"));
+    row.closest(".q4").querySelectorAll(`span[data-ayah="${word.dataset.ayah}"]`).forEach(w => w.classList.add("aq-last"));
     stopBas();
     basCode = "";
-    unmark();
-    item.click(); // mushaf.js включает этот аят
-    const code = codeOf(au.src);
-    if (pos <= 1 && code.slice(3) === "001") return; // начало суры: сначала Бисмилля
-    basCode = code; // середина аята: Бисмилля не нужна
-    au.pause();     // не читаем начало аята, пока ищем нужное слово
-    mark(row);
-    const src = au.src;
-    // пока грузились тайминги: другое нажатие, перелистывание или выход из чтения
-    const stale = () => no !== tapNo || !row.isConnected || codeOf(au.src) !== code || $("qa-reader").style.display === "none";
-    try {
-      const rec = src.includes("Alafasy") ? 7 : 1;
-      const r = await getTimings(rec, row.closest(".q4").dataset.pg);
-      if (stale()) return;
-      const key = +code.slice(0, 3) + ":" + +code.slice(3);
-      const file = r.audio_files.find(f => f.verse_key === key);
-      const seg = file && file.segments.find(g => g[g.length - 3] >= pos);
-      if (!seg) throw new Error("no timing");
-      const url = /^https?:/.test(file.url) ? file.url : file.url.startsWith("//") ? "https:" + file.url : "https://verses.quran.foundation/" + file.url;
-      const full = new URL(url, location.href).href;
-      if (au.src !== full) au.src = full;
-      if (au.readyState < 1) await new Promise((ok, fail) => {
-        au.addEventListener("loadedmetadata", ok, { once: true });
-        setTimeout(fail, 8000);
-      });
-      if (stale()) return;
-      au.currentTime = seg[seg.length - 2] / 1000;
-      own = { src: au.src, ayah, pos, segments: file.segments };
-      await au.play();
-    } catch (e) {
-      if (stale()) return;
-      unmark();
-      note("Не удалось перемотать к строке, читаю аят с начала. Проверьте интернет.");
-      au.play().catch(() => {});
-    }
+    item.click(); // mushaf.js красит весь аят и читает его с начала
   }
 
   function hookTaps() {
@@ -218,7 +149,7 @@
       });
       if (!row || !row.querySelector("span[data-ayah]")) return; // не строка: обычное меню
       e.stopPropagation();
-      playRow(row);
+      playAt(row, p.clientX);
     }, { capture: true, passive: true });
 
     // меню: касание верхней надписи или номера страницы
@@ -237,14 +168,11 @@
       root.setAttribute("translate", "no");
       hookAudio($("ms-audio"));
       hookTaps();
-      const audio = $("ms-audio");
-      audio.addEventListener("timeupdate", follow);
-      audio.addEventListener("emptied", () => { if (own && audio.src !== own.src) unmark(); });
-      audio.addEventListener("ended", unmark);
       const mode = $("ms-mode");
       mode.options[0].value = "0";
       mode.options[1].value = "1";
-      mode.value = localStorage.getItem("aura_mushaf_mode2") || "0";
+      mode.value = "1"; // всегда подсвечивать весь аят
+      mode.dispatchEvent(new Event("change"));
       const z = Array.from(root.querySelectorAll("#qa-top button")).find(b => b.textContent.includes("100%"));
       if (z) addSearch(z);
       const tr = $("qa-trans-panel");
