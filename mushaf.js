@@ -1263,3 +1263,41 @@
     }, { passive: true });
   }
 })();
+/* «Назад» — к разделам Исламского центра, красная «✕» — на главный экран */
+(function () {
+  "use strict";
+  const openQuran = window.initMushafUI;
+  const goHome = window.closeFullscreenQuran;
+  const LABELS = {
+    "✕ Выход": "← Назад",
+    "✕ Exit": "← Back",
+    "✕ خروج": "رجوع →"
+  };
+
+  function openIslamicCenter() {
+    const re = /исламск|islamic|الإسلامي/i;
+    const found = Array.from(document.body.querySelectorAll("*")).filter(el => {
+      const t = (el.textContent || "").trim();
+      return t.length < 90 && re.test(t) && el.getClientRects().length > 0;
+    });
+    const tile = found.find(el => !found.some(x => x !== el && el.contains(x)));
+    if (tile) tile.click();
+  }
+
+  function goBack() {
+    goHome();
+    setTimeout(openIslamicCenter, 80);
+  }
+
+  window.closeFullscreenQuran = goBack;
+
+  window.initMushafUI = function () {
+    openQuran.apply(this, arguments);
+    document.querySelectorAll("#qa-root button").forEach(b => {
+      if (LABELS[b.textContent]) b.textContent = LABELS[b.textContent];
+    });
+    document.querySelectorAll("#qa-top button").forEach(b => {
+      if (b.textContent === "✕") b.onclick = goHome;
+    });
+  };
+})();
