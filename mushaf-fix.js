@@ -19,25 +19,38 @@
   #qa-reader.aq-tr #qa-trans-panel div div:last-child{font-size:17px!important}`;
   document.head.appendChild(css);
 
-  /* Название суры строго внутри белой части рамки */
+  /* Рамка суры: зазор сверху и снизу, название строго внутри белой части */
+  css.textContent += `
+  .q4 .q4-head{flex:0 0 13vw!important;margin:14px 0!important;overflow:visible}
+  .q4[data-pg="1"] .q4-head,.q4[data-pg="2"] .q4-head{margin-bottom:8vw!important}`;
+  const ctx = document.createElement("canvas").getContext("2d");
+  function fitTitle(row) {
+    const spans = Array.from(row.children);
+    if (!spans.length || !row.clientHeight) return;
+    let width = 0, up = 0, down = 0, shift = 0;
+    spans.forEach(s => {
+      ctx.font = `100px "${s.style.fontFamily.replace(/["']/g, "")}"`;
+      const m = ctx.measureText(s.textContent);
+      width += Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+      up = Math.max(up, m.actualBoundingBoxAscent);
+      down = Math.max(down, m.actualBoundingBoxDescent);
+      shift = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 || 0;
+    });
+    if (!width || up + down <= 0) return;
+    const size = 100 * Math.min(row.clientWidth * 0.32 / width, row.clientHeight * 0.58 / (up + down));
+    const dy = ((up - down) / 2 - shift) * size / 100;
+    spans.forEach(s => {
+      s.style.fontSize = size + "px";
+      s.style.transform = `translateY(${dy}px)`;
+    });
+  }
+  const sizes = new ResizeObserver(list => list.forEach(e => fitTitle(e.target)));
   function fixTitles() {
-    const box = $("ms-text"), info = window.AURA_AYAHINFO;
-    if (!box || !info || box.dataset.aq || !rows().length) return;
-    box.dataset.aq = "1";
-    const [lines, heads] = info[box.dataset.pg];
-    const night = localStorage.getItem("aura_mushaf_bg") === "night";
-    heads.forEach(([cy, h]) => {
-      const next = lines.find(l => l[0] + l[1] / 2 > cy && l[2].some(s => s[1] === 1));
-      let su = next && next[2].find(s => s[1] === 1)[0];
-      if (!su && lines.length) { const s = lines[lines.length - 1][2]; su = s[s.length - 1][0] + 1; }
-      const row = rows()[su - 1];
-      if (!row) return;
-      const name = row.lastElementChild.textContent;
-      const d = document.createElement("div");
-      d.style.cssText = `position:absolute;left:27.4%;width:45.2%;top:${(cy - h * 0.55) / 16.56}%;height:${h * 1.1 / 16.56}%;background:${night ? "#000" : "#fff"};`;
-      const fit = name.length > 18 ? "textLength='270' lengthAdjust='spacingAndGlyphs'" : "";
-      d.innerHTML = `<svg viewBox="0 0 300 70" width="100%" height="100%"><rect x="2" y="3" width="296" height="64" rx="18" fill="none" stroke="#888" stroke-width="1.5"/><text x="150" y="37" text-anchor="middle" dominant-baseline="middle" direction="rtl" font-family="Amiri,serif" font-size="30" ${fit} fill="${night ? "#ddd" : "#111"}">${name}</text></svg>`;
-      box.appendChild(d);
+    document.querySelectorAll(".q4-head").forEach(row => {
+      if (row.dataset.aq) return;
+      row.dataset.aq = "1";
+      sizes.observe(row);
+      fitTitle(row);
     });
   }
 
@@ -53,11 +66,13 @@
       basCode = code;
       au.pause();
       const folder = au.src.includes("Alafasy") ? "Alafasy_128kbps" : "Abdul_Basit_Mujawwad_128kbps";
+      const page = $("ms-foot").getAttribute("data-ar") || $("ms-foot").textContent;
       const b = bas = new Audio(`https://everyayah.com/data/${folder}/001001.mp3`);
       const go = () => { if (bas !== b) return; bas = null; au.play().catch(() => {}); };
       b.onended = go;
       b.onerror = go;
-      b.ontimeupdate = () => { const r = $("qa-reader"); if (!r || r.style.display === "none") { stopBas(); basCode = ""; } };
+      b.ontimeupdate = () => { const r = $("qa-reader"); const now = $("ms-foot") && ($("ms-foot").getAttribute("data-ar") || $("ms-foot").textContent);
+        if (!r || r.style.display === "none" || now !== page) { stopBas(); basCode = ""; } };
       b.play().catch(go);
     });
     au.addEventListener("emptied", () => { if (codeOf(au.src) !== basCode) { stopBas(); basCode = ""; } });
@@ -90,11 +105,71 @@
       });
     };
     inp.oninput = show;
+    const top = $("qa-top");
+    new MutationObserver(() => { if (top.style.display === "none" && document.activeElement !== inp) panel.style.display = "none"; })
+      .observe(top, { attributes: true, attributeFilter: ["style"] });
     btn.onclick = () => {
       const open = panel.style.display === "none";
       panel.style.display = open ? "block" : "none";
       if (open) { inp.value = ""; list.innerHTML = ""; inp.focus(); }
     };
+  }
+
+  /* Нажатие на строку: читать с неё; повторное нажатие: пауза */
+  let tapped = null, tapNo = 0;
+  async function playRow(row) {
+    const au = $("ms-audio");
+    if (row === tapped && !au.paused) { au.pause(); return; }
+    const word = row.querySelector("span[data-ayah]");
+    const item = $("qa-trans-panel").children[+word.dataset.ayah];
+    if (!item || !item.onclick) return;
+    const no = ++tapNo, pos = +word.dataset.pos;
+    tapped = row;
+    stopBas();
+    basCode = "";
+    item.click(); // mushaf.js включает этот аят
+    const src = au.src, code = codeOf(src);
+    if (pos <= 1 || !code) return;
+    basCode = code; // середина аята: Бисмилля не нужна
+    if (src.includes("everyayah")) return; // у запасной записи нет таймингов слов
+    const rec = src.includes("Alafasy") ? 7 : 1;
+    try {
+      const page = row.closest(".q4").dataset.pg;
+      const r = await (await fetch(`https://api.quran.com/api/v4/recitations/${rec}/by_page/${page}?fields=segments&per_page=50`)).json();
+      const key = +code.slice(0, 3) + ":" + +code.slice(3);
+      const file = r.audio_files.find(f => f.verse_key === key);
+      const seg = file && file.segments.find(g => g[g.length - 3] >= pos);
+      if (!seg || no !== tapNo || au.src !== src) return;
+      const seek = () => { au.currentTime = seg[seg.length - 2] / 1000; };
+      if (au.readyState) seek(); else au.addEventListener("loadedmetadata", seek, { once: true });
+    } catch (e) {} // без таймингов аят читается с начала
+  }
+
+  function hookTaps() {
+    const reader = $("qa-reader"), vp = $("ms-viewport");
+    let x = 0, y = 0, t = 0, single = false;
+    reader.addEventListener("touchstart", e => {
+      single = e.touches.length === 1;
+      x = e.touches[0].clientX; y = e.touches[0].clientY; t = Date.now();
+    }, { capture: true, passive: true });
+    reader.addEventListener("touchend", e => {
+      const p = e.changedTouches[0];
+      if (!e.isTrusted || !single || !vp.contains(e.target) || Date.now() - t > 500 || Math.hypot(p.clientX - x, p.clientY - y) > 10) return;
+      const row = Array.from(document.querySelectorAll("#ms-text .q4-row")).find(r => {
+        const b = r.getBoundingClientRect();
+        return p.clientY >= b.top && p.clientY < b.bottom;
+      });
+      if (!row || !row.querySelector("span[data-ayah]")) return; // не строка: обычное меню
+      e.stopPropagation();
+      playRow(row);
+    }, { capture: true, passive: true });
+
+    // меню: касание верхней надписи или номера страницы
+    [$("ms-head"), $("ms-foot")].forEach(el => el.addEventListener("click", () => {
+      const touch = new Touch({ identifier: 1, target: vp, clientX: 1, clientY: 1 });
+      vp.dispatchEvent(new TouchEvent("touchstart", { touches: [touch], changedTouches: [touch], bubbles: true }));
+      vp.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [touch], bubbles: true }));
+    }));
   }
 
   function setup() {
@@ -104,6 +179,11 @@
       root.dataset.aq = "1";
       root.setAttribute("translate", "no");
       hookAudio($("ms-audio"));
+      hookTaps();
+      const mode = $("ms-mode");
+      mode.options[0].value = "0";
+      mode.options[1].value = "1";
+      mode.value = localStorage.getItem("aura_mushaf_mode2") || "0";
       const z = Array.from(root.querySelectorAll("#qa-top button")).find(b => b.textContent.includes("100%"));
       if (z) addSearch(z);
       const tr = $("qa-trans-panel");
