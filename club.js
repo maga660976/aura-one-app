@@ -3,57 +3,43 @@
   "use strict";
 
   const BOT_USER = "AuraOneSuper_bot";
-  const MAX_GEMS = 9999999;
+  const CLUB_API = "";          // адрес Worker'а; пока пусто — анкеты только на этом телефоне
+  const NEW_PACKS = false;      // true — только после того, как бот начнёт выдавать 1/10/50/200
+  const PACKS = NEW_PACKS ? [[1, 0.25], [10, 2], [50, 7], [200, 20]] : [[100, 2], [500, 7], [2000, 20]];
+  const FREE_PHOTOS = 2;
+  const CUR = "RUB,EGP,SAR,AED,KZT,UZS,KGS,TJS,AZN,BYN,UAH,TRY,QAR,KWD,JOD,MAD,DZD,EUR,GBP,USD".split(",");
+  const ZONES = { "Africa/Cairo": "EGP", "Asia/Riyadh": "SAR", "Asia/Dubai": "AED", "Asia/Qatar": "QAR", "Asia/Kuwait": "KWD", "Asia/Amman": "JOD", "Africa/Casablanca": "MAD", "Africa/Algiers": "DZD", "Europe/Istanbul": "TRY", "Europe/Minsk": "BYN", "Europe/Kyiv": "UAH", "Asia/Almaty": "KZT", "Asia/Tashkent": "UZS", "Asia/Bishkek": "KGS", "Asia/Dushanbe": "TJS", "Asia/Baku": "AZN", "Europe/London": "GBP", "Europe/Berlin": "EUR", "Europe/Paris": "EUR" };
+  const RU_ZONES = /^(Europe\/(Moscow|Samara|Kaliningrad|Volgograd|Kirov|Saratov|Ulyanovsk|Astrakhan)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Magadan|Sakhalin|Kamchatka))$/;
+  const BANNED = /(http|www\.|\.ru\b|\.com\b|t\.me|@|\d[\d\s()-]{6,}\d|\bsex|porn|nude|escort|хуй|пизд|шлюх|секс|порно|интим|جنس|سكس|اباحي)/i;
+
+  const TX = {
+    ru: { t: "🤝 Клуб серьёзных знакомств", sub: "Только 18+ и серьёзные намерения. Без телефонов и ссылок. Не переводите деньги незнакомым людям.", name: "Ваше имя", age: "Возраст", city: "Город / Страна", sex: ["Я мужчина", "Я женщина"], goal: ["Создание семьи / Брак", "Серьёзные отношения"], fam: ["Не был(а) в браке", "В разводе", "Вдовец / вдова"], kids: ["Детей нет", "Есть дети"], bio: "О себе", want: "Кого ищу", ph: "Фото (до 2 бесплатно)", blur: "Размыть фото, чтобы лицо не узнали", consent: "Мне есть 18 лет, анкету могут видеть другие", btn: "Опубликовать анкету", all: "Все", men: "Мужчины", women: "Женщины", search: "Город", from: "Возраст от", to: "до", fav: "⭐ Только избранные", count: "Анкет: ", empty: "Анкет не найдено.", local: "Общая база не подключена: ваши анкеты видны только на этом телефоне.", ex: "Пример", hide: "🚫 Скрыть", del: "Удалить", sure: "Точно удалить?", ok: "✅ Анкета сохранена", pend: "✅ Отправлено на проверку", bad: "⛔ Мат, ссылки и контакты запрещены.", ageErr: "⚠️ Возраст от 18 до 100 лет.", fill: "⚠️ Заполните все поля и поставьте согласие.", full: "⚠️ Не хватает памяти. Уберите фото.", img: "⚠️ Фото не открылось. Выберите JPG или PNG.", net: "Нет связи с сервером.",
+      wt: "💎 Пополнение", bal: "Ваш баланс:", b1: "⭐ Telegram Stars", b2: "🪙 Криптовалюта", b3: "💳 Банковская карта", usd: "Курс не загрузился, цены в долларах.", promo: "Коды активации временно недоступны." },
+    en: { t: "🤝 Respectful Family Club", sub: "18+ with serious intentions only. No phones or links. Never send money to strangers.", name: "Your name", age: "Age", city: "City / Country", sex: ["I am a man", "I am a woman"], goal: ["Marriage", "Serious relationship"], fam: ["Never married", "Divorced", "Widowed"], kids: ["No children", "Has children"], bio: "About me", want: "Looking for", ph: "Photos (up to 2 free)", blur: "Blur photos to hide my face", consent: "I am over 18 and others may see my profile", btn: "Publish profile", all: "All", men: "Men", women: "Women", search: "City", from: "Age from", to: "to", fav: "⭐ Favorites only", count: "Profiles: ", empty: "No profiles found.", local: "No shared database yet: your profiles stay on this phone.", ex: "Example", hide: "🚫 Hide", del: "Delete", sure: "Delete for sure?", ok: "✅ Saved", pend: "✅ Sent for review", bad: "⛔ No profanity, links or contacts.", ageErr: "⚠️ Age 18–100.", fill: "⚠️ Fill in all fields and tick consent.", full: "⚠️ Not enough storage. Remove photos.", img: "⚠️ Use JPG or PNG.", net: "Can’t reach the server.",
+      wt: "💎 Top-Up", bal: "Balance:", b1: "⭐ Telegram Stars", b2: "🪙 Crypto", b3: "💳 Bank card", usd: "Rate unavailable, prices in USD.", promo: "Activation codes are temporarily unavailable." },
+    ar: { t: "🤝 نادي التعارف والزواج", sub: "للبالغين الجادين فقط. بلا أرقام أو روابط. لا ترسل المال للغرباء.", name: "الاسم", age: "العمر", city: "المدينة / الدولة", sex: ["أنا رجل", "أنا امرأة"], goal: ["الزواج", "تعارف جاد"], fam: ["لم يسبق الزواج", "مطلق/ة", "أرمل/ة"], kids: ["بلا أطفال", "لديه أطفال"], bio: "عني", want: "أبحث عن", ph: "صور (حتى 2 مجاناً)", blur: "تمويه الصور لإخفاء الوجه", consent: "عمري فوق 18 ويمكن للآخرين رؤية ملفي", btn: "نشر الملف", all: "الكل", men: "رجال", women: "نساء", search: "المدينة", from: "العمر من", to: "إلى", fav: "⭐ المفضلة فقط", count: "الملفات: ", empty: "لا توجد ملفات.", local: "لا توجد قاعدة مشتركة بعد: ملفاتك على هذا الهاتف فقط.", ex: "مثال", hide: "🚫 إخفاء", del: "حذف", sure: "تأكيد الحذف؟", ok: "✅ تم الحفظ", pend: "✅ أُرسل للمراجعة", bad: "⛔ تمنع الإساءة والروابط ووسائل الاتصال.", ageErr: "⚠️ العمر بين 18 و100.", fill: "⚠️ املأ الحقول ووافق على الشرط.", full: "⚠️ الذاكرة ممتلئة. احذف الصور.", img: "⚠️ اختر صورة JPG أو PNG.", net: "تعذر الاتصال بالخادم.",
+      wt: "💎 شحن الرصيد", bal: "رصيدك:", b1: "⭐ نجوم تيليجرام", b2: "🪙 عملة رقمية", b3: "💳 بطاقة بنكية", usd: "تعذر جلب السعر، الأسعار بالدولار.", promo: "رموز التفعيل غير متاحة مؤقتاً." }
+  };
+
+  const EXAMPLES = [
+    { id: "ex1", ex: 1, s: 0, n: "Ахмад", a: 32, c: "Казань", g: 0, m: 0, k: 0, b: "Инженер, соблюдаю намаз.", w: "Добрую и скромную жену, 23–30 лет." },
+    { id: "ex2", ex: 1, s: 1, n: "Амина", a: 27, c: "Каир", g: 0, m: 0, k: 0, b: "Учитель, люблю семью и книги.", w: "Ответственного мужа с серьёзными намерениями." }
+  ];
+  let shared = [];
 
   function normLang(lng) {
-    const raw = lng || window.lang || (document.documentElement && document.documentElement.lang) || "en";
-    const s = String(raw).toLowerCase().slice(0, 2);
-    return (s === "ru" || s === "ar" || s === "en") ? s : "en";
+    const s = String(lng || window.lang || document.documentElement.lang || "ru").toLowerCase().slice(0, 2);
+    return TX[s] ? s : "en";
   }
-
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-    });
+  const T = () => TX[normLang()];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function read(key) {
+    try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (_) { return []; }
   }
-
-  function readJsonArray(key) {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
   }
-
-  function writeJsonSafe(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function readGems() {
-    try {
-      const raw = localStorage.getItem("aura_gems");
-      if (raw === null) return 10;
-      const n = parseInt(raw, 10);
-      return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_GEMS) : 0;
-    } catch (_) {
-      return 10;
-    }
-  }
-
-  function writeGems(n) {
-    const safe = Math.min(Math.max(0, Math.trunc(Number(n) || 0)), MAX_GEMS);
-    try {
-      localStorage.setItem("aura_gems", String(safe));
-    } catch (_) {}
-    return safe;
-  }
-
   function mk(tag, css, parent, text) {
     const el = document.createElement(tag);
     if (css) el.style.cssText = css;
@@ -62,32 +48,33 @@
     return el;
   }
 
-  // Адрес вашего Worker (см. club-worker.js). Пока пусто — анкеты видны только на этом телефоне.
-  const CLUB_API = "";
-
-  const TX = {
-    ru: { t:"🤝 Клуб серьёзных знакомств", sub:"Только для взрослых с серьёзными намерениями. Не пишите в анкете телефон и ссылки.", name:"Ваше имя", age:"Возраст (18+)", city:"Город / Страна", sex:["Я мужчина","Я женщина"], goal:["Создание семьи / Брак","Серьёзные отношения"], bio:"Расскажите о себе и ценностях…", consent:"Мне есть 18 лет, и я согласен(на), чтобы мою анкету видели другие", btn:"Опубликовать анкету", all:"Все", men:"Мужчины", women:"Женщины", search:"Поиск по городу", count:"Анкет: ", empty:"Анкет пока нет. Станьте первым.", local:"Общая база пока не подключена: анкеты видны только на этом телефоне.", load:"Загрузка…", neterr:"Не удалось связаться с сервером. Попробуйте позже.", del:"Удалить мою анкету", ok:"✅ Анкета сохранена", pend:"✅ Анкета отправлена на проверку", bad:"⛔ Отклонено фильтром: мат, ссылки и контакты запрещены.", ageErr:"⚠️ Возраст должен быть от 18 до 100 лет.", fill:"⚠️ Заполните все поля и поставьте отметку о согласии." },
-    en: { t:"🤝 Respectful Family Club", sub:"Adults with serious intentions only. Don’t put phone numbers or links in your profile.", name:"Your name", age:"Age (18+)", city:"City / Country", sex:["I am a man","I am a woman"], goal:["Marriage","Serious relationship"], bio:"About yourself and your values…", consent:"I am over 18 and agree that others can see my profile", btn:"Publish profile", all:"All", men:"Men", women:"Women", search:"Search by city", count:"Profiles: ", empty:"No profiles yet. Be the first.", local:"The shared database isn’t connected yet: profiles stay on this phone.", load:"Loading…", neterr:"Couldn’t reach the server. Try again later.", del:"Delete my profile", ok:"✅ Profile saved", pend:"✅ Profile sent for review", bad:"⛔ Blocked: no profanity, links or contacts.", ageErr:"⚠️ Age must be between 18 and 100.", fill:"⚠️ Fill in all fields and tick the consent box." },
-    ar: { t:"🤝 نادي التعارف والزواج", sub:"للبالغين الجادين فقط. لا تكتب رقم الهاتف أو الروابط في ملفك.", name:"الاسم", age:"العمر (+18)", city:"المدينة / الدولة", sex:["أنا رجل","أنا امرأة"], goal:["الزواج وتكوين أسرة","تعارف جاد"], bio:"اكتب نبذة عن نفسك وقيمك…", consent:"عمري فوق 18 وأوافق على أن يرى الآخرون ملفي", btn:"نشر الملف", all:"الكل", men:"رجال", women:"نساء", search:"البحث بالمدينة", count:"الملفات: ", empty:"لا توجد ملفات بعد. كن الأول.", local:"قاعدة البيانات المشتركة غير متصلة بعد: الملفات تظهر على هذا الهاتف فقط.", load:"جارٍ التحميل…", neterr:"تعذر الاتصال بالخادم. حاول لاحقاً.", del:"حذف ملفي", ok:"✅ تم حفظ الملف", pend:"✅ أُرسل الملف للمراجعة", bad:"⛔ مرفوض: تمنع الألفاظ السيئة والروابط ووسائل الاتصال.", ageErr:"⚠️ يجب أن يكون العمر بين 18 و100.", fill:"⚠️ املأ كل الحقول ووافق على الشرط." }
-  };
-  const BANNED = /(http|www\.|\.ru\b|\.com\b|t\.me|@|\d[\d\s()-]{6,}\d|sex|porn|nude|escort|хуй|пизд|шлюх|секс|порно|интим|جنس|سكس|اباحي)/i;
-  let shared = [];
-
+  /* ---------- Клуб ---------- */
   window.renderClub = function (lang) {
-    const L = TX[normLang(lang)];
-    const opt = arr => arr.map((v, i) => `<option value="${i}">${escHtml(v)}</option>`).join("");
-    return `<div dir="${normLang(lang) === "ar" ? "rtl" : "ltr"}">
-      <h2 style="margin:0 0 8px;font-size:22px">${escHtml(L.t)}</h2>
-      <p style="font-size:15px;color:#f59e0b;margin-bottom:12px">🛡️ ${escHtml(L.sub)}</p>
-      <input id="cl-name" class="inp" maxlength="40" placeholder="${escHtml(L.name)}">
+    const lng = normLang(lang), L = TX[lng];
+    const opt = arr => arr.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join("");
+    const inp = (id, ph, extra) => `<input id="${id}" class="inp" style="min-width:0" placeholder="${esc(ph)}" ${extra || ""}>`;
+    const col = (id, title) => `<div style="flex:1;min-width:0"><b>${esc(title)}</b><textarea id="${id}" class="inp" rows="6" maxlength="400"></textarea></div>`;
+    const check = (id, text, on) => `<label style="display:flex;gap:10px;margin-bottom:10px"><input id="${id}" type="checkbox" style="width:22px;height:22px;flex:none" ${on ? "checked" : ""}>${esc(text)}</label>`;
+    const row = html => `<div style="display:flex;gap:8px">${html}</div>`;
+    return `<div dir="${lng === "ar" ? "rtl" : "ltr"}">
+      <h2 style="margin:0 0 8px;font-size:22px">${esc(L.t)}</h2>
+      <p style="font-size:15px;color:#f59e0b">🛡️ ${esc(L.sub)}</p>
+      ${inp("cl-name", L.name, 'maxlength="40"')}
       <select id="cl-sex" class="inp">${opt(L.sex)}</select>
-      <div style="display:flex;gap:8px"><input id="cl-age" class="inp" type="number" min="18" max="100" placeholder="${escHtml(L.age)}"><input id="cl-city" class="inp" maxlength="60" placeholder="${escHtml(L.city)}"></div>
+      ${row(inp("cl-age", L.age, 'type="number" min="18" max="100"') + inp("cl-city", L.city, 'maxlength="60"'))}
       <select id="cl-goal" class="inp">${opt(L.goal)}</select>
-      <textarea id="cl-bio" class="inp" rows="3" maxlength="400" placeholder="${escHtml(L.bio)}"></textarea>
-      <label style="display:flex;gap:10px;font-size:15px;margin-bottom:12px"><input id="cl-ok" type="checkbox" style="width:22px;height:22px;flex:none">${escHtml(L.consent)}</label>
-      <button id="cl-submit" type="button" class="cbtn">${escHtml(L.btn)}</button>
+      ${row(`<select id="cl-fam" class="inp">${opt(L.fam)}</select><select id="cl-kids" class="inp">${opt(L.kids)}</select>`)}
+      ${row(col("cl-bio", L.bio) + col("cl-want", L.want))}
+      <div>📷 ${esc(L.ph)}</div>
+      <input id="cl-photos" type="file" accept="image/*" multiple class="inp">
+      ${check("cl-blur", L.blur, true)}
+      <div id="cl-prev" style="display:flex;gap:6px;margin-bottom:10px"></div>
+      ${check("cl-ok", L.consent)}
+      <button id="cl-submit" type="button" class="cbtn">${esc(L.btn)}</button>
       <div id="cl-res" class="resbox"></div>
-      <div style="display:flex;gap:8px;margin-top:18px"><select id="cl-f" class="inp"><option value="">${L.all}</option><option value="0">${L.men}</option><option value="1">${L.women}</option></select><input id="cl-q" class="inp" placeholder="${escHtml(L.search)}"></div>
+      <div style="margin-top:18px">${row(`<select id="cl-f" class="inp"><option value="">${esc(L.all)}</option><option value="0">${esc(L.men)}</option><option value="1">${esc(L.women)}</option></select>` + inp("cl-q", L.search))}</div>
+      ${row(inp("cl-min", L.from, 'type="number"') + inp("cl-max", L.to, 'type="number"'))}
+      ${check("cl-fav", L.fav)}
       <div id="cl-feed"></div>
     </div>`;
   };
@@ -98,225 +85,213 @@
     return r.json();
   }
 
-  async function loadShared() {
-    const feed = document.getElementById("cl-feed");
-    if (!CLUB_API || !feed) return window.renderClubFeed();
-    feed.textContent = TX[normLang()].load;
-    try { shared = await api("/profiles"); window.renderClubFeed(); }
-    catch (_) { feed.textContent = TX[normLang()].neterr; }
+  // Размытие меняет саму картинку: чёткий оригинал не сохраняется
+  function prepare(file, blur) {
+    return new Promise((ok, fail) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = Math.min(480, img.width);
+        c.height = Math.round(c.width * img.height / img.width);
+        let src = img;
+        if (blur) {
+          src = document.createElement("canvas");
+          src.width = 12;
+          src.height = Math.max(1, Math.round(12 * img.height / img.width));
+          src.getContext("2d").drawImage(img, 0, 0, src.width, src.height);
+        }
+        c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL("image/jpeg", 0.7));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); fail(new Error("img")); };
+      img.src = url;
+    });
+  }
+  const photos = () => Promise.all(Array.from($("cl-photos").files).slice(0, FREE_PHOTOS).map(f => prepare(f, $("cl-blur").checked)));
+  function thumbs(list, box) {
+    list.forEach(src => { mk("img", "width:31%;aspect-ratio:4/5;object-fit:cover;border-radius:8px", box).src = src; });
+  }
+  async function preview() {
+    try {
+      const list = await photos();
+      $("cl-prev").replaceChildren();
+      thumbs(list, $("cl-prev"));
+    } catch (_) { say(T().img, "#f59e0b"); }
+  }
+  function say(text, color) {
+    const out = $("cl-res");
+    if (!out) return;
+    out.style.display = "block";
+    out.style.color = color;
+    out.textContent = text;
   }
 
-  window.bindClubEvents = function () {
-    const btn = document.getElementById("cl-submit");
-    if (!btn) return;
-    btn.onclick = () => window.submitClub();
-    document.getElementById("cl-f").onchange = () => window.renderClubFeed();
-    document.getElementById("cl-q").oninput = () => window.renderClubFeed();
-    loadShared();
+  window.bindClubEvents = async function () {
+    if (!$("cl-submit")) return;
+    $("cl-submit").onclick = () => window.submitClub();
+    $("cl-photos").onchange = preview;
+    $("cl-blur").onchange = preview;
+    ["cl-f", "cl-q", "cl-min", "cl-max", "cl-fav"].forEach(id => { $(id).oninput = $(id).onchange = () => window.renderClubFeed(); });
+    window.renderClubFeed();
+    if (CLUB_API) {
+      try { shared = await api("/profiles"); window.renderClubFeed(); }
+      catch (_) { say(T().net, "#ef4444"); }
+    }
   };
 
   window.submitClub = async function () {
-    const L = TX[normLang()], v = id => document.getElementById(id), out = v("cl-res");
-    const p = { n: v("cl-name").value.trim(), s: Number(v("cl-sex").value), a: Number(v("cl-age").value), c: v("cl-city").value.trim(), g: Number(v("cl-goal").value), b: v("cl-bio").value.trim() };
-    const say = (text, color) => { out.style.display = "block"; out.style.color = color; out.textContent = text; };
-    if (!p.n || !p.c || !p.b || !v("cl-ok").checked) return say(L.fill, "#f59e0b");
+    const L = T(), val = id => $(id).value.trim(), num = id => Number($(id).value);
+    const p = { n: val("cl-name"), s: num("cl-sex"), a: num("cl-age"), c: val("cl-city"), g: num("cl-goal"), m: num("cl-fam"), k: num("cl-kids"), b: val("cl-bio"), w: val("cl-want") };
+    if (!p.n || !p.c || !p.b || !p.w || !$("cl-ok").checked) return say(L.fill, "#f59e0b");
     if (!Number.isInteger(p.a) || p.a < 18 || p.a > 100) return say(L.ageErr, "#f59e0b");
-    if (BANNED.test(p.n + " " + p.c + " " + p.b)) return say(L.bad, "#ef4444");
-    if (CLUB_API) {
-      v("cl-submit").disabled = true;
-      try {
-        const res = await api("/profiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
-        writeJsonSafe("aura_club_mine", readJsonArray("aura_club_mine").concat([{ id: res.id, token: res.token }]));
-        say(L.pend, "#22c55e");
-      } catch (_) { return say(L.neterr, "#ef4444"); }
-      finally { v("cl-submit").disabled = false; }
-    } else {
-      p.id = "l" + Date.now();
-      writeJsonSafe("aura_club", [p].concat(readJsonArray("aura_club")));
-      say(L.ok, "#22c55e");
-    }
-    ["cl-name", "cl-age", "cl-city", "cl-bio"].forEach(id => { v(id).value = ""; });
-    window.renderClubFeed();
+    if (BANNED.test([p.n, p.c, p.b, p.w].join(" "))) return say(L.bad, "#ef4444");
+    const btn = $("cl-submit");
+    btn.disabled = true;
+    try {
+      try { p.ph = await photos(); } catch (_) { return say(L.img, "#f59e0b"); }
+      if (CLUB_API) {
+        try {
+          const res = await api("/profiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+          save("aura_club_mine", read("aura_club_mine").concat([{ id: res.id, token: res.token }]));
+          say(L.pend, "#22c55e");
+        } catch (_) { return say(L.net, "#ef4444"); }
+      } else {
+        p.id = "l" + Date.now();
+        if (!save("aura_club", [p].concat(read("aura_club")))) return say(L.full, "#f59e0b");
+        say(L.ok, "#22c55e");
+      }
+      ["cl-name", "cl-age", "cl-city", "cl-bio", "cl-want", "cl-photos"].forEach(id => { $(id).value = ""; });
+      $("cl-prev").replaceChildren();
+      window.renderClubFeed();
+    } finally { btn.disabled = false; }
   };
 
   window.renderClubFeed = function () {
-    const feed = document.getElementById("cl-feed");
-    if (!feed || !feed.isConnected) return;
-    const L = TX[normLang()], f = document.getElementById("cl-f").value, q = document.getElementById("cl-q").value.trim().toLowerCase();
-    const mine = readJsonArray("aura_club_mine");
-    const list = (CLUB_API ? shared : readJsonArray("aura_club")).filter(p => p && (f === "" || String(p.s) === f) && String(p.c || "").toLowerCase().includes(q));
+    const feed = $("cl-feed");
+    if (!feed) return;
+    const L = T(), f = $("cl-f").value, q = $("cl-q").value.trim().toLowerCase();
+    const min = Number($("cl-min").value) || 18, max = Number($("cl-max").value) || 100;
+    const favs = read("aura_club_fav"), hidden = read("aura_club_hidden"), mine = read("aura_club_mine");
+    const list = (CLUB_API ? shared : read("aura_club").concat(EXAMPLES)).filter(p =>
+      p && !hidden.includes(p.id) && (f === "" || String(p.s) === f) && String(p.c).toLowerCase().includes(q) &&
+      p.a >= min && p.a <= max && (!$("cl-fav").checked || favs.includes(p.id)));
     feed.replaceChildren();
     if (!CLUB_API) mk("div", "font-size:14px;color:#94a3b8;margin-bottom:8px", feed, L.local);
     mk("div", "font-weight:700;margin-bottom:8px", feed, list.length ? L.count + list.length : L.empty);
     list.forEach(p => {
-      const card = mk("div", "background:#0f172a;padding:14px;border-radius:12px;border:1px solid #334155;margin-bottom:10px", feed);
-      mk("div", "font-weight:700;color:#38bdf8", card, (p.s === 0 ? "👨 " : p.s === 1 ? "👩 " : "") + p.n + ", " + p.a + " · " + p.c);
-      mk("div", "font-size:14px;color:#22c55e;margin:4px 0", card, typeof p.g === "number" ? L.goal[p.g] : String(p.g || ""));
-      mk("div", "font-size:16px;color:#e2e8f0", card, p.b);
+      const card = mk("div", "background:#0f172a;padding:12px;border-radius:12px;border:1px solid #334155;margin-bottom:10px", feed);
+      mk("div", "font-weight:700;color:#38bdf8", card, (p.s ? "👩 " : "👨 ") + p.n + ", " + p.a + " · " + p.c + (p.ex ? " · " + L.ex : ""));
+      mk("div", "font-size:14px;color:#22c55e;margin:4px 0", card, [L.goal[p.g], L.fam[p.m], L.kids[p.k]].filter(Boolean).join(" · "));
+      thumbs(p.ph || [], mk("div", "display:flex;gap:6px", card));
+      const cols = mk("div", "display:flex;gap:8px;margin-top:8px", card);
+      [[L.bio, p.b], [L.want, p.w || "—"]].forEach(([title, text]) => {
+        const c = mk("div", "flex:1;min-width:0;overflow-wrap:anywhere;color:#e2e8f0", cols);
+        mk("b", "color:#f59e0b", c, title);
+        mk("div", "", c, text);
+      });
+      const acts = mk("div", "display:flex;gap:8px;margin-top:8px", card);
+      const button = (text, fn) => {
+        const b = mk("button", "background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px 12px", acts, text);
+        b.type = "button";
+        b.onclick = () => fn(b);
+      };
+      button(favs.includes(p.id) ? "★" : "☆", () => {
+        save("aura_club_fav", favs.includes(p.id) ? favs.filter(x => x !== p.id) : favs.concat(p.id));
+        window.renderClubFeed();
+      });
       const own = mine.find(m => m.id === p.id);
-      if (!CLUB_API || own) {
-        const del = mk("button", "margin-top:8px;background:#3f1d1d;color:#fca5a5;border:none;border-radius:8px;padding:8px 12px", card, L.del);
-        del.type = "button";
-        del.onclick = async () => {
+      if (CLUB_API ? own : !p.ex) {
+        button(L.del, async b => {
+          if (b.textContent !== L.sure) { b.textContent = L.sure; return; }
           if (CLUB_API) {
             try { await api("/profiles/" + p.id, { method: "DELETE", headers: { "X-Token": own.token } }); shared = shared.filter(x => x.id !== p.id); }
-            catch (_) { return; }
-          } else writeJsonSafe("aura_club", readJsonArray("aura_club").filter(x => JSON.stringify(x) !== JSON.stringify(p)));
+            catch (_) { return say(L.net, "#ef4444"); }
+          } else save("aura_club", read("aura_club").filter(x => x.id !== p.id));
           window.renderClubFeed();
-        };
+        });
+      } else {
+        button(L.hide, () => { save("aura_club_hidden", hidden.concat(p.id)); window.renderClubFeed(); });
       }
     });
   };
+
+  /* ---------- Кошелёк ---------- */
+  function readGems() {
+    try {
+      const raw = localStorage.getItem("aura_gems");
+      if (raw === null) return 10;
+      const n = parseInt(raw, 10);
+      return n >= 0 ? n : 0;
+    } catch (_) { return 10; }
+  }
+  function myCurrency() {
+    try { const s = localStorage.getItem("aura_cur"); if (CUR.includes(s)) return s; } catch (_) {}
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return ZONES[z] || (RU_ZONES.test(z) ? "RUB" : "USD");
+  }
+  async function showPrices(sel, cur, note) {
+    let rate = 1, code = "USD";
+    const fill = () => Array.from(sel.options).forEach((o, i) => {
+      const sum = PACKS[i][1] * rate;
+      o.textContent = PACKS[i][0] + " 💎 — " + new Intl.NumberFormat("ru", { style: "currency", currency: code, minimumFractionDigits: 0, maximumFractionDigits: sum < 10 ? 2 : 0 }).format(sum);
+    });
+    fill();
+    note.textContent = "";
+    if (cur === "USD") return;
+    try {
+      const r = await (await fetch("https://open.er-api.com/v6/latest/USD")).json();
+      if (!r.rates || !r.rates[cur]) throw new Error("rate");
+      rate = r.rates[cur];
+      code = cur;
+      fill();
+    } catch (_) { note.textContent = T().usd; }
+  }
 
   window.openWalletModal = function (lang) {
-    const curLng = normLang(lang);
-    const L = {
-      en: {
-        t: "💎 AURA PRO & Top-Up",
-        bal: "Balance:",
-        pkg: "Choose Package (AI = 1💎, Image = 2💎):",
-        p: ["100 💎 ($2 / 7.5 SAR / 190 ₽)", "500 💎 ($7 / 26 SAR / 650 ₽)", "2000 💎 ($20 / 75 SAR / 1900 ₽)"],
-        b1: "⭐ Pay with Telegram Stars (1 Click)",
-        b2: "🪙 Pay with Any Crypto (BTC, ETH, USDT, TON)",
-        b3: "💳 Pay with Bank Card (Visa / MC / Mada / MIR)",
-        ph: "Activation code...",
-        btn: "Activate"
-      },
-      ru: {
-        t: "💎 Пополнение и PRO",
-        bal: "Ваш баланс:",
-        pkg: "Пакет (ИИ = 1💎, Картинка = 2💎):",
-        p: ["100 💎 ($2 / 7.5 SAR / 190 ₽)", "500 💎 ($7 / 26 SAR / 650 ₽)", "2000 💎 ($20 / 75 SAR / 1900 ₽)"],
-        b1: "⭐ Telegram Stars (Оплата в 1 клик)",
-        b2: "🪙 Любая крипта (BTC, ETH, USDT, TON, SOL)",
-        b3: "💳 Банковская карта (Visa / MC / МИР / СБП)",
-        ph: "Код активации...",
-        btn: "Ввести"
-      },
-      ar: {
-        t: "💎 شحن الرصيد والاشتراك",
-        bal: "رصيدك:",
-        pkg: "اختر الباقة (الذكاء = 1💎، الصورة = 2💎):",
-        p: ["100 💎 ($2 / 7.5 ر.س / 100 ج.م)", "500 💎 ($7 / 26 ر.س / 350 ج.م)", "2000 💎 ($20 / 75 ر.س / 1000 ج.م)"],
-        b1: "⭐ نجوم تيليجرام (دفع بنقرة واحدة)",
-        b2: "🪙 أي عملة رقمية (BTC, ETH, USDT, TON)",
-        b3: "💳 البطاقات البنكية (Visa / Mastercard / مدى)",
-        ph: "كود التفعيل...",
-        btn: "تفعيل"
-      }
-    }[curLng];
-
-    const cur = readGems();
-    const home = document.getElementById("home");
-    const modScreen = document.getElementById("mod-screen");
-    const modBox = document.getElementById("mod-box");
+    const lng = normLang(lang), L = TX[lng];
+    const home = $("home"), screenEl = $("mod-screen"), box = $("mod-box");
     if (home) home.style.display = "none";
-    if (modScreen) modScreen.style.display = "block";
-    if (!modBox) return;
-
-    modBox.dir = curLng === "ar" ? "rtl" : "ltr";
-    modBox.replaceChildren();
-
-    mk("h2", "margin-bottom:10px;font-size:22px;margin-top:0;", modBox, L.t);
-
-    const bal = mk("div", "font-size:17px;margin-bottom:12px;", modBox);
-    bal.appendChild(document.createTextNode(L.bal + " "));
-    mk("b", "color:#f59e0b;font-size:22px;", bal, "💎 " + cur);
-
-    mk("div", "font-size:15px;color:#94a3b8;margin-bottom:6px;", modBox, L.pkg);
-
-    const sel = mk("select", "", modBox);
+    if (screenEl) screenEl.style.display = "block";
+    if (!box) return;
+    box.dir = lng === "ar" ? "rtl" : "ltr";
+    box.replaceChildren();
+    mk("h2", "margin:0 0 10px;font-size:22px", box, L.wt);
+    mk("div", "font-size:19px;color:#f59e0b;margin-bottom:12px", box, L.bal + " 💎 " + readGems());
+    const curSel = mk("select", "", box);
+    curSel.className = "inp";
+    CUR.forEach(c => curSel.add(new Option(c, c)));
+    curSel.value = myCurrency();
+    const sel = mk("select", "", box);
     sel.id = "pay-pkg";
     sel.className = "inp";
-    L.p.forEach((label, i) => {
-      const opt = mk("option", "", sel, label);
-      opt.value = String(i);
-    });
-
-    const payWrap = mk("div", "display:flex;flex-direction:column;gap:10px;margin-top:8px;", modBox);
-    const methods = [
-      ["stars", L.b1, "#f59e0b"],
-      ["crypto", L.b2, "#38bdf8"],
-      ["card", L.b3, "#22c55e"]
-    ];
-    methods.forEach(([mode, label, bg]) => {
-      const b = mk("button", "background:" + bg + ";", payWrap, label);
+    PACKS.forEach((_, i) => sel.add(new Option("", String(i))));
+    const note = mk("div", "font-size:13px;color:#f59e0b", box);
+    const link = mk("a", "display:block;font-size:12px;color:#94a3b8;margin-bottom:10px", box, "Rates By Exchange Rate API");
+    link.href = "https://www.exchangerate-api.com";
+    curSel.onchange = () => {
+      try { localStorage.setItem("aura_cur", curSel.value); } catch (_) {}
+      showPrices(sel, curSel.value, note);
+    };
+    showPrices(sel, curSel.value, note);
+    const wrap = mk("div", "display:flex;flex-direction:column;gap:10px", box);
+    [["stars", L.b1, "#f59e0b"], ["crypto", L.b2, "#38bdf8"], ["card", L.b3, "#22c55e"]].forEach(([mode, label, bg]) => {
+      const b = mk("button", "background:" + bg, wrap, label);
       b.type = "button";
       b.className = "cbtn";
-      b.addEventListener("click", () => window.goBotPay(mode));
+      b.onclick = () => window.goBotPay(mode);
     });
-
-    const promoRow = mk("div", "margin-top:18px;padding-top:14px;border-top:1px solid #334155;display:flex;gap:8px;", modBox);
-    const promoIn = mk("input", "margin:0;text-transform:uppercase;", promoRow);
-    promoIn.id = "promo-in";
-    promoIn.className = "inp";
-    promoIn.maxLength = 32;
-    promoIn.placeholder = L.ph;
-    promoIn.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        window.applyPromo();
-      }
-    });
-
-    const promoBtn = mk("button", "width:auto;padding:0 18px;", promoRow, L.btn);
-    promoBtn.type = "button";
-    promoBtn.className = "cbtn";
-    promoBtn.addEventListener("click", () => window.applyPromo());
-
-    const msg = mk("div", "margin-top:8px;font-size:15px;", modBox);
-    msg.id = "promo-msg";
+    mk("div", "margin-top:16px;font-size:14px;color:#94a3b8", box, L.promo);
   };
 
-  window.goBotPay = function (m) {
-    const pkgEl = document.getElementById("pay-pkg");
-    const pkg = pkgEl ? pkgEl.value : "0";
-    const link = "https://t.me/" + BOT_USER + "?start=pay_" + encodeURIComponent(String(m || "stars")) + "_" + encodeURIComponent(String(pkg));
-    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openTelegramLink === "function") {
-      window.Telegram.WebApp.openTelegramLink(link);
-    } else {
-      window.location.href = link;
-    }
+  window.goBotPay = function (mode) {
+    const pkg = $("pay-pkg") ? $("pay-pkg").value : "0";
+    const link = "https://t.me/" + BOT_USER + "?start=pay_" + encodeURIComponent(mode || "stars") + "_" + encodeURIComponent(pkg);
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && typeof tg.openTelegramLink === "function") tg.openTelegramLink(link);
+    else window.location.href = link;
   };
 
-  window.applyPromo = function () {
-    const curLng = normLang();
-    const inpEl = document.getElementById("promo-in");
-    const msg = document.getElementById("promo-msg");
-    if (!inpEl || !msg) return;
-
-    const code = inpEl.value.trim().toUpperCase();
-    const codes = { AURA100: 100, AURA500: 500, AURAVIP: 2000 };
-    const used = readJsonArray("aura_used_codes");
-
-    const T = {
-      en: { invalid: "Invalid code", used: "Code already used", ok: "Activated! +" },
-      ru: { invalid: "Неверный код", used: "Код уже использован", ok: "Активировано! +" },
-      ar: { invalid: "رمز غير صالح", used: "تم استخدام الرمز مسبقًا", ok: "تم التفعيل! +" }
-    }[curLng];
-
-    msg.replaceChildren();
-    if (!Object.prototype.hasOwnProperty.call(codes, code)) {
-      mk("span", "color:#ef4444;font-weight:700;", msg, T.invalid);
-      return;
-    }
-    if (used.includes(code)) {
-      mk("span", "color:#f59e0b;font-weight:700;", msg, T.used);
-      return;
-    }
-
-    const reward = codes[code];
-    used.push(code);
-    writeJsonSafe("aura_used_codes", used.slice(-200));
-    const nextGems = writeGems(readGems() + reward);
-
-    const badge = document.getElementById("wallet-btn");
-    if (badge) badge.textContent = "💎 " + nextGems;
-
-    window.openWalletModal(curLng);
-    const freshMsg = document.getElementById("promo-msg");
-    if (freshMsg) {
-      mk("span", "color:#22c55e;font-weight:700;", freshMsg, T.ok + reward + " 💎");
-    }
-  };
+  // Коды в открытом файле давали бесплатные кристаллы любому — проверку нужно делать на сервере
+  window.applyPromo = function () {};
 })();
