@@ -7,13 +7,9 @@
 
   let qiblaAngle = 0;
   let currentLang = "ru";
-  let compassActive = false;
-  let compassHandler = null;
   let visibilityHandler = null;
   let renderSeq = 0;
   let activeIslCard = 0;
-  let smoothHeading = null;
-  let qiblaAlignedVibrated = false;
 
   function normLang(lng) {
     let saved = "";
@@ -72,12 +68,7 @@
   }
 
   function stopLiveCompass() {
-    if (compassHandler) {
-      window.removeEventListener("deviceorientationabsolute", compassHandler, true);
-      window.removeEventListener("deviceorientation", compassHandler, true);
-      compassHandler = null;
-    }
-    compassActive = false;
+    if (window.AuraCompass) window.AuraCompass.stop();
   }
 
   function ensureVisibilityGuard() {
@@ -195,37 +186,7 @@
 
     const c2 = mk("div", "display:none;text-align:center;", wrap);
     c2.id = "isl-2";
-    const compBtn = mk("button", "background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;margin-bottom:14px;box-shadow:0 4px 14px rgba(245,158,11,0.35);", c2, L.compassBtn);
-    compBtn.className = "cbtn";
-    compBtn.type = "button";
-    compBtn.setAttribute("translate", "no");
-    compBtn.setAttribute("onclick", "startLiveCompass()");
-    const degEl = mk("div", "font-size:20px;font-weight:800;color:#38bdf8;margin-bottom:14px;", c2, "\u{1F54B} " + qiblaAngle + "°");
-    degEl.id = "qibla-deg";
-
-    const dial = mk("div", "width:260px;height:260px;margin:0 auto;border-radius:50%;border:4px solid #38bdf8;background:radial-gradient(circle at center,#1e293b 0%,#090d16 75%);box-shadow:0 0 28px rgba(56,189,248,0.25),inset 0 0 20px rgba(0,0,0,0.8);position:relative;display:flex;align-items:center;justify-content:center;transition:border-color 0.25s,box-shadow 0.25s;", c2);
-    dial.innerHTML =
-      "<svg viewBox='0 0 200 200' style='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;'>" +
-        "<circle cx='100' cy='100' r='92' fill='none' stroke='#334155' stroke-width='1' stroke-dasharray='2 4'/>" +
-        "<circle cx='100' cy='100' r='74' fill='none' stroke='#1e293b' stroke-width='1'/>" +
-        "<polygon points='100,6 95,16 105,16' fill='#ef4444'/>" +
-        "<text x='100' y='30' text-anchor='middle' fill='#ef4444' font-size='14' font-weight='900'>N</text>" +
-        "<text x='100' y='182' text-anchor='middle' fill='#94a3b8' font-size='13' font-weight='800'>S</text>" +
-        "<text x='178' y='105' text-anchor='middle' fill='#94a3b8' font-size='13' font-weight='800'>E</text>" +
-        "<text x='22' y='105' text-anchor='middle' fill='#94a3b8' font-size='13' font-weight='800'>W</text>" +
-      "</svg>" +
-      "<div id='qibla-arrow' style='position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transition:transform 0.1s ease-out;'>" +
-        "<svg viewBox='0 0 200 200' style='width:100%;height:100%;'>" +
-          "<polygon points='100,22 91,100 109,100' fill='url(#qGold)'/>" +
-          "<polygon points='100,178 93,100 107,100' fill='#475569'/>" +
-          "<circle cx='100' cy='100' r='10' fill='#f8fafc' stroke='#0f172a' stroke-width='3'/>" +
-          "<defs><linearGradient id='qGold' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fde047'/><stop offset='100%' stop-color='#d97706'/></linearGradient></defs>" +
-        "</svg>" +
-        "<div style='position:absolute;top:14px;font-size:28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.8));'>\u{1F54B}</div>" +
-      "</div>";
-
-    const hint = mk("div", "margin-top:14px;font-size:16px;color:#94a3b8;min-height:24px;", c2);
-    hint.id = "compass-hint";
+    if (window.AuraCompass) c2.innerHTML = window.AuraCompass.html(lng);
 
     const c3 = mk("div", "display:none;", wrap);
     c3.id = "isl-3";
@@ -319,6 +280,8 @@
     }
     const pBox = document.getElementById("isl-p-res");
     if (idx === 1 && pBox && !pBox.childNodes.length) window.loadPrayerCity("Mecca");
+    if (idx === 2 && window.AuraCompass) window.AuraCompass.refresh();
+    else stopLiveCompass();
     if (idx === 3 && typeof window.initMushafUI === "function") window.initMushafUI(currentLang);
     if (idx === 4 && typeof window.renderHijriCal === "function") window.renderHijriCal(currentLang);
     if (idx === 6 && typeof window.renderAzkar === "function") window.renderAzkar(currentLang);
@@ -447,119 +410,7 @@
     }
   }
   window.startLiveCompass = function () {
-    currentLang = normLang();
-    const hint = document.getElementById("compass-hint");
-    const degEl = document.getElementById("qibla-deg");
-    const arr = document.getElementById("qibla-arrow");
-    const dial = arr ? arr.parentElement : null;
-
-    if (hint) {
-      hint.style.color = "#38bdf8";
-      hint.textContent = currentLang === "ru"
-        ? "\u{1F4E1} Определяем точный GPS и магнитный север..."
-        : (currentLang === "ar" ? "\u{1F4E1} جاري تحديد الموقع بدقة والشمال المغناطيسي..." : "\u{1F4E1} Acquiring GPS & magnetic north...");
-    }
-
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        function (pos) {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          qiblaAngle = calcQiblaBearing(lat, lon);
-          const dist = calcDistanceKm(lat, lon, KAABA_LAT, KAABA_LON);
-          if (degEl) {
-            degEl.textContent = "\u{1F54B} " + qiblaAngle + "° • " + dist + (currentLang === "ru" ? " км до Мекки" : (currentLang === "ar" ? " كم إلى مكة" : " km to Mecca"));
-          }
-        },
-        function () {},
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-      );
-    }
-
-    if (compassActive) return;
-    smoothHeading = null;
-    qiblaAlignedVibrated = false;
-
-    const handler = function (e) {
-      let rawHeading = null;
-      if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
-        rawHeading = e.webkitCompassHeading;
-      } else if (e.absolute === true && typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        rawHeading = 360 - e.alpha;
-      } else if (typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        rawHeading = 360 - e.alpha;
-      }
-      if (rawHeading === null) return;
-
-      const screenAngle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number")
-        ? window.screen.orientation.angle
-        : (typeof window.orientation === "number" ? window.orientation : 0);
-      rawHeading = (rawHeading + screenAngle + 360) % 360;
-
-      if (smoothHeading === null) {
-        smoothHeading = rawHeading;
-      } else {
-        let diff = rawHeading - smoothHeading;
-        if (diff > 180) diff -= 360;
-        if (diff < -180) diff += 360;
-        smoothHeading = (smoothHeading + diff * 0.22 + 360) % 360;
-      }
-
-      const rot = ((qiblaAngle - smoothHeading) % 360 + 360) % 360;
-      const delta = rot > 180 ? 360 - rot : rot;
-      const isAligned = delta <= 4;
-
-      if (arr && arr.isConnected) {
-        arr.style.transform = "rotate(" + rot.toFixed(1) + "deg)";
-        arr.style.filter = isAligned ? "drop-shadow(0 0 14px #22c55e)" : "none";
-      }
-      if (dial && dial.isConnected) {
-        dial.style.borderColor = isAligned ? "#22c55e" : "#38bdf8";
-        dial.style.boxShadow = isAligned ? "0 0 28px rgba(34,197,94,0.5)" : "0 0 28px rgba(56,189,248,0.25)";
-      }
-      if (hint && hint.isConnected) {
-        if (isAligned) {
-          hint.style.color = "#22c55e";
-          hint.style.fontWeight = "800";
-          hint.textContent = currentLang === "ru"
-            ? "\u{2705} Вы направлены точно на Киблу!"
-            : (currentLang === "ar" ? "\u{2705} أنت متجه نحو القبلة تماماً!" : "\u{2705} Aligned with Qibla!");
-          if (!qiblaAlignedVibrated && navigator.vibrate) {
-            try { navigator.vibrate(45); } catch (err) {}
-            qiblaAlignedVibrated = true;
-          }
-        } else {
-          qiblaAlignedVibrated = false;
-          hint.style.color = "#94a3b8";
-          hint.style.fontWeight = "400";
-          const turnDir = rot <= 180
-            ? (currentLang === "ru" ? "Повернитесь правее \u{21BB}" : (currentLang === "ar" ? "اتجه يميناً \u{21BB}" : "Turn right \u{21BB}"))
-            : (currentLang === "ru" ? "Повернитесь левее \u{21BA}" : (currentLang === "ar" ? "اتجه يساراً \u{21BA}" : "Turn left \u{21BA}"));
-          hint.textContent = turnDir + " (" + Math.round(delta) + "°)";
-        }
-      }
-    };
-
-    const bind = function () {
-      stopLiveCompass();
-      compassHandler = handler;
-      compassActive = true;
-      window.addEventListener("deviceorientationabsolute", handler, true);
-      window.addEventListener("deviceorientation", handler, true);
-    };
-
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      DeviceOrientationEvent.requestPermission()
-        .then(function (res) {
-          if (res === "granted") bind();
-          else if (hint) hint.textContent = currentLang === "ru" ? "Разрешите доступ к датчикам движения." : "Compass permission denied.";
-        })
-        .catch(function () {
-          if (hint) hint.textContent = currentLang === "ru" ? "Ошибка доступа к компасу." : "Compass permission error.";
-        });
-    } else {
-      bind();
-    }
+    if (window.AuraCompass) window.AuraCompass.start();
   };
    function findGregorianForHijri(hMonth, hDay, lang) {
     try {

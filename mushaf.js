@@ -314,7 +314,7 @@
 
     const book = mk("div", "flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;", rdr);
     book.id = "ms-book";
-    const head = mk("div", "display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top, 0px)) 22px 6px 10px;font-size:15px;font-weight:400;z-index:5;", book);
+    const head = mk("div", "display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top, 0px)) 22px 6px 10px;font-size:13.5px;font-weight:400;z-index:5;", book);
     head.id = "ms-head";
     const vp = mk("div", "flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;", book);
     vp.id = "ms-viewport";
@@ -329,7 +329,7 @@
     deco.id = "ms-deco";
     const hl = mk("div", "position:absolute;inset:0;pointer-events:none;", page);
     hl.id = "ms-hl-layer";
-    const foot = mk("div", "text-align:center;padding:4px;font-size:15px;font-weight:400;z-index:5;", book);
+    const foot = mk("div", "text-align:center;padding:4px;font-size:13.5px;font-weight:400;z-index:5;", book);
     foot.id = "ms-foot";
 
     const np = mk("div", "background:#0f172a;padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));border-top:1px solid #334155;display:none;z-index:10;", rdr);

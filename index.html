@@ -70,7 +70,7 @@
         if (e.target && e.target.tagName === "SCRIPT") {
           if (e.target.src.indexOf(location.origin) !== 0) return;
           logErr("Не загружен файл: " + e.target.src);
-        } else {
+        } else if (e.message) {
           logErr("Ошибка JS: " + (e.message || "") + " (" + (e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")");
         }
       }, true);
@@ -117,20 +117,21 @@
 
   <script src="finance.js?v=40"></script>
   <script src="build.js?v=17"></script>
-  <script src="fitness.js?v=28"></script>
+  <script src="fitness.js?v=29"></script>
   <script src="biz.js?v=17"></script>
   <script src="ai_ext.js?v=28"></script>
   <script src="ai.js?v=78"></script>
   <script src="scan.js?v=27"></script>
-  <script src="edu.js?v=17"></script>
+  <script src="edu.js?v=18"></script>
   <script src="food.js?v=23"></script>
   <script src="auto.js?v=17"></script>
-  <script src="eid_cards.js?v=22"></script>
-  <script src="mushaf.js?v=97"></script>
-  <script src="mushaf_pages.js?v=4"></script>
+  <script src="eid_cards.js?v=23"></script>
+  <script src="mushaf.js?v=98"></script>
+  <script src="mushaf_pages.js?v=5"></script>
   <script src="islamic_extra.js?v=22"></script>
-  <script src="qibla.js?v=37"></script>
-  <script src="club.js?v=34"></script>
-  <script src="app.js?v=71"></script>
+  <script src="compass.js?v=1"></script>
+  <script src="qibla.js?v=38"></script>
+  <script src="club.js?v=35"></script>
+  <script src="app.js?v=72"></script>
 </body>
 </html>

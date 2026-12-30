@@ -256,8 +256,8 @@
   new MutationObserver(extras).observe(document.body, { childList: true });
 
   // крупные арабские подписи
-  css.textContent += "#ms-head{font-size:30px!important;line-height:1.5;white-space:nowrap;font-family:'MadaniMushaf1440',serif;padding-left:14px!important;padding-right:14px!important}" +
-    "#ms-head span{font-family:'MadaniMushaf1440',serif}#ms-foot::after{font-size:36px!important;line-height:1.2}";
+  css.textContent += "#ms-head{font-size:26px!important;line-height:1.5;white-space:nowrap;font-family:'MadaniMushaf1440',serif;padding-left:14px!important;padding-right:14px!important}" +
+    "#ms-head span{font-family:'MadaniMushaf1440',serif}#ms-foot::after{font-size:30px!important;line-height:1.2}";
 
   // Коран не поворачивается по наклону телефона (только системный автоповорот)
   var so = window.screen && window.screen.orientation;

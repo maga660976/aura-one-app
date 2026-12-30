@@ -2,7 +2,24 @@
 (function () {
   "use strict";
 
-  const MUSHAF_FONT = "'MadaniMushaf1440', serif";
+  // Amiri правильно рисует огласовки обычного арабского текста
+  const CARD_FONT = "'Amiri', 'Noto Naskh Arabic', serif";
+  let cardFontReady = null;
+  function loadCardFont() {
+    if (!cardFontReady) {
+      cardFontReady = new Promise(function (done) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap";
+        link.onload = link.onerror = done;
+        document.head.appendChild(link);
+      }).then(function () {
+        if (!document.fonts || !document.fonts.load) return null;
+        return Promise.all([document.fonts.load("44px Amiri", "بِسْمِ"), document.fonts.load("bold 78px Amiri", "عِيدُ")]);
+      });
+    }
+    return cardFontReady;
+  }
 
   const OCCASIONS = [
     {
@@ -213,11 +230,8 @@
     const stlOpts = STYLES.map(function (s, i) { return "<option value='" + i + "'>" + (s.name[lng] || s.name.en) + "</option>"; }).join("");
 
     setTimeout(function () {
-      if (document.fonts && document.fonts.load) {
-        document.fonts.load("60px 'MadaniMushaf1440'").then(function () { window.drawIslamicCard(lng); }).catch(function () { window.drawIslamicCard(lng); });
-      } else {
-        window.drawIslamicCard(lng);
-      }
+      window.drawIslamicCard(lng);
+      loadCardFont().then(function () { window.drawIslamicCard(lng); }).catch(function () {});
     }, 30);
 
     return "<div dir='" + (lng === "ar" ? "rtl" : "ltr") + "'>" +
@@ -280,27 +294,27 @@
 
     ctx.textAlign = "center";
     ctx.fillStyle = st.gold;
-    ctx.font = "44px " + MUSHAF_FONT;
+    ctx.font = "44px " + CARD_FONT;
     ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", W / 2, 165);
 
-    ctx.font = "bold 78px " + MUSHAF_FONT;
+    ctx.font = "bold 78px " + CARD_FONT;
     const arLines = wrapLines(ctx, occ.arTitle, W - 180);
     let y = 510;
     for (let i = 0; i < arLines.length; i++) {
       ctx.fillText(arLines[i], W / 2, y);
-      y += 105;
+      y += 125;
     }
 
     ctx.fillStyle = st.txt;
     if (recName) {
-      ctx.font = "bold 54px " + MUSHAF_FONT + ", system-ui, sans-serif";
+      ctx.font = "bold 54px " + CARD_FONT + ", system-ui, sans-serif";
       ctx.fillText(recName, W / 2, y + 30);
       y += 95;
     }
 
     const mainSub = extraNote || (occ.sub[lng] || occ.sub.en);
     const isSubAr = /[\u0600-\u06FF]/.test(mainSub);
-    ctx.font = isSubAr ? ("46px " + MUSHAF_FONT) : "600 40px system-ui, -apple-system, sans-serif";
+    ctx.font = isSubAr ? ("46px " + CARD_FONT) : "600 40px system-ui, -apple-system, sans-serif";
     const subLines = wrapLines(ctx, mainSub, W - 200);
     y += 30;
     for (let j = 0; j < subLines.length; j++) {
