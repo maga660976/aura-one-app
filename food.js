@@ -287,4 +287,48 @@
     }
   };
 })();
+/* Значки для меню «Еда и кухня» */
+(function () {
+  "use strict";
+  const render = window.renderFood;
+  const ICONS = ["🍳", "🛒", "🧮", "🔍", "📅", "💧"];
+
+  window.renderFood = function (lang) {
+    return render(lang)
+      .replace(/<option value='([1-6])'>\d\. /g,
+        (m, n) => "<option value='" + n + "'>" + ICONS[n - 1] + " ")
+      .replace("Калькулятор КБЖУ порции",
+        "Калькулятор КБЖУ порции (калории, белки, жиры, углеводы)");
+  };
+
+  /* Рисунок калькулятора вместо 🧮 */
+  const keys = [0, 1, 2].map(r => [0, 1, 2].map(c =>
+    `<rect x='${15 + c * 12}' y='${30 + r * 9}' width='9' height='7' rx='2' fill='${c === 2 ? "#f59e0b" : "#f8fafc"}'/>`
+  ).join("")).join("");
+  const SVG = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
+    "<rect x='9' y='3' width='46' height='58' rx='9' fill='#2563eb'/>" +
+    "<rect x='15' y='10' width='34' height='15' rx='3' fill='#bbf7d0'/>" +
+    "<path d='M36 17h9' stroke='#14532d' stroke-width='3'/>" +
+    keys + "</svg>");
+
+  function drawIcon() {
+    if (!document.getElementById("fd-preset")) return;
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walk.nextNode()) {
+      const n = walk.currentNode;
+      if (n.nodeValue.includes("🧮") && n.parentNode.nodeName !== "OPTION") nodes.push(n);
+    }
+    nodes.forEach(n => {
+      const img = document.createElement("img");
+      img.src = SVG;
+      img.alt = "";
+      img.style.cssText = "width:1.3em;height:1.3em;vertical-align:middle;";
+      const parts = n.nodeValue.split("🧮");
+      n.replaceWith(parts[0], img, parts.slice(1).join(""));
+    });
+  }
+  new MutationObserver(drawIcon).observe(document.documentElement, { childList: true, subtree: true });
+})();
 
