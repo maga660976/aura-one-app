@@ -134,6 +134,9 @@
       "</div>" +
       "<button type='button' class='cbtn' style='background:#22c55e;' onclick='shareIslamicCard()'>" + L.dl + "</button>" +
       "<button type='button' class='cbtn' style='margin-top:10px;background:#334155;color:#f59e0b;' onclick='randomIslamicStyle()'>\u{1F3B2} " + L.rnd + "</button>" +
+      "<label style='display:block;text-align:center;margin-top:10px;padding:12px;border-radius:10px;background:#334155;'>\u{1F4F7} " + ({ ru: "Моё фото", en: "My photo", ar: "صورتي" })[lng] + "<input type='file' accept='image/*' onchange='ownIslamicPhoto(this)' style='display:none;'></label>" +
+      "<div id='ec-themes' style='display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;'></div>" +
+      "<div id='ec-status' style='font-size:15px;color:#f59e0b;margin-top:8px;'></div>" +
       "<div id='ec-gal' style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;'></div>" +
       "<button type='button' class='cbtn' onclick='moreIslamicCards()'>" + ({ ru: "Показать ещё", en: "Show more", ar: "عرض المزيد" })[lng] + "</button>" +
     "</div>";
@@ -228,26 +231,128 @@
     c.shadowColor = cfg.st.bg1; c.shadowBlur = 12; c.fillText("AURA ONE", 540, 1282); c.shadowBlur = 0;
   }
 
-  function fillGallery(lng) {
-    const gal = document.getElementById("ec-gal");
-    if (!gal) return;
-    const occI = parseInt((document.getElementById("ec-occ") || {}).value, 10) || 0;
-    const key = occI + lng + document.fonts.status;
-    if (gal.dataset.key !== key) { gal.innerHTML = ""; gal.dataset.key = key; }
-    for (let i = gal.children.length; i < shown; i++) {
-      const t = document.createElement("canvas");
-      t.width = 216; t.height = 270;
-      t.style.cssText = "width:100%;height:auto;border-radius:8px;cursor:pointer;border:3px solid transparent;";
-      paint(t, cardAt(i + occI * 17), OCCASIONS[occI], lng, "", "");
-      t.onclick = function () { picked = i; window.drawIslamicCard(); document.getElementById("ec-canvas").scrollIntoView({ behavior: "smooth", block: "center" }); };
-      gal.appendChild(t);
-    }
-    Array.from(gal.children).forEach((t, i) => { t.style.borderColor = i === picked ? "#38bdf8" : "transparent"; });
+  /* ---------- Настоящие фотографии из Wikimedia Commons (свободные лицензии) ---------- */
+  const THEMES = [
+    ["mosque", "Мечети", "Mosques", "مساجد"], ["Kaaba Mecca", "Мекка", "Mecca", "مكة"],
+    ["flowers garden", "Цветы", "Flowers", "زهور"], ["forest trees", "Деревья", "Trees", "أشجار"],
+    ["mountain lake landscape", "Природа", "Nature", "طبيعة"], ["sea sunset", "Море", "Sea", "بحر"],
+    ["desert dunes", "Пустыня", "Desert", "صحراء"], ["night sky stars", "Ночное небо", "Night sky", "سماء"],
+    ["lantern ramadan", "Фонари", "Lanterns", "فوانيس"]
+  ];
+  let theme = 0, photos = [], offset = 0, photo = null, loading = false, req = 0, photoSeq = 0;
+
+  const strip = h => String(h || "").replace(/<[^>]*>/g, "").trim();
+  function apiUrl(q, off, best) {
+    const s = q + " filetype:bitmap" + (best ? " haswbstatement:P6731=Q63348049|P6731=Q63348069" : "");
+    return "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24&gsroffset=" + off +
+      "&gsrsearch=" + encodeURIComponent(s) + "&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960";
   }
 
-  window.moreIslamicCards = function () { shown += PAGE; fillGallery(getCurLang()); };
+  function status(text) { const el = document.getElementById("ec-status"); if (el) el.textContent = text; }
 
-  window.randomIslamicStyle = function () { picked = Math.floor(Math.random() * TOTAL); window.drawIslamicCard(); };
+  function loadPhotos(reset, best) {
+    if (reset) { photos = []; offset = 0; loading = false; const g = document.getElementById("ec-gal"); if (g) g.innerHTML = ""; }
+    if (loading) return;
+    loading = true;
+    const my = ++req, lng = getCurLang(), strict = best !== false;
+    status(lng === "ru" ? "Загружаю фото…" : lng === "ar" ? "جار التحميل…" : "Loading photos…");
+    fetch(apiUrl(THEMES[theme][0], offset, strict)).then(r => r.json()).then(d => {
+      if (my !== req) return;
+      loading = false;
+      const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index);
+      if (!pages.length && strict && !offset) return loadPhotos(false, false);
+      offset += 24;
+      status(pages.length ? "" : (lng === "ru" ? "Больше фото нет" : lng === "ar" ? "لا مزيد" : "No more photos"));
+      pages.forEach(p => {
+        const i = p.imageinfo && p.imageinfo[0];
+        if (!i || !i.thumburl) return;
+        const m = i.extmetadata || {};
+        const lic = strip(m.LicenseShortName && m.LicenseShortName.value);
+        if (!/^(CC0|Public domain|CC BY)/i.test(lic)) return;
+        const item = { url: i.thumburl, credit: (strip(m.Artist && m.Artist.value).slice(0, 40) || "Wikimedia") + " · " + lic };
+        photos.push(item);
+        addThumb(item);
+      });
+    }).catch(() => {
+      if (my !== req) return;
+      loading = false;
+      status(lng === "ru" ? "Фото не загрузились. Проверьте интернет и нажмите «Показать ещё»." : lng === "ar" ? "تعذر تحميل الصور" : "Photos did not load. Check your connection.");
+    });
+  }
+
+  function choose(item) {
+    const my = ++photoSeq, img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (my !== photoSeq) return;
+      photo = { img, credit: item.credit };
+      window.drawIslamicCard();
+      const cv = document.getElementById("ec-canvas");
+      if (cv) cv.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    img.onerror = () => status("⚠️");
+    img.src = item.url;
+  }
+
+  function addThumb(item) {
+    const g = document.getElementById("ec-gal");
+    if (!g) return;
+    const t = document.createElement("img");
+    t.loading = "lazy"; t.alt = "";
+    t.src = item.url.replace("/960px-", "/330px-");
+    t.style.cssText = "width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer;";
+    t.onclick = () => choose(item);
+    g.appendChild(t);
+    if (!photo && g.children.length === 1) choose(item);
+  }
+
+  function fillGallery(lng) {
+    const bar = document.getElementById("ec-themes");
+    if (!bar || bar.children.length) return;
+    THEMES.forEach((th, k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = th[lng === "ru" ? 1 : lng === "ar" ? 3 : 2];
+      const mark = () => Array.from(bar.children).forEach((x, j) => { x.style.background = j === theme ? "#38bdf8" : "#334155"; x.style.color = j === theme ? "#0f172a" : "#fff"; });
+      b.style.cssText = "border:none;border-radius:10px;padding:8px 10px;font-weight:700;";
+      b.onclick = () => { theme = k; mark(); photo = null; loadPhotos(true); };
+      bar.appendChild(b);
+      mark();
+    });
+    photo = null;
+    loadPhotos(true);
+  }
+
+  window.moreIslamicCards = function () { loadPhotos(false); };
+  window.randomIslamicStyle = function () { if (photos.length) choose(photos[Math.floor(Math.random() * photos.length)]); };
+  window.ownIslamicPhoto = function (input) {
+    const f = input.files && input.files[0];
+    if (f) choose({ url: URL.createObjectURL(f), credit: "" });
+  };
+
+  function paintPhoto(cv, occ, lng, name, note) {
+    const c = cv.getContext("2d"), img = photo.img;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    const k = Math.max(1080 / img.width, 1350 / img.height);
+    c.drawImage(img, (1080 - img.width * k) / 2, (1350 - img.height * k) / 2, img.width * k, img.height * k);
+    const shade = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, "rgba(0,0,0,.72)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, Math.min(y0, y1), 1080, Math.abs(y1 - y0)); };
+    shade(0, 520); shade(1350, 750);
+    c.textAlign = "center"; c.shadowColor = "rgba(0,0,0,.9)"; c.shadowBlur = 14;
+    c.fillStyle = "#ffe9a8";
+    c.font = "bold 76px " + CARD_FONT;
+    let y = 150;
+    wrapLines(c, occ.arTitle, 960).forEach(t => { c.fillText(t, 540, y); y += 115; });
+    c.fillStyle = "#fff";
+    c.font = "bold 44px system-ui, sans-serif";
+    let lines = [];
+    if (name) lines.push(name);
+    lines = lines.concat(wrapLines(c, note || occ.sub[lng] || occ.sub.en, 940));
+    y = 1270 - (lines.length - 1) * 58;
+    lines.forEach(t => { c.fillText(t, 540, y); y += 58; });
+    c.font = "22px system-ui, sans-serif";
+    if (photo.credit) c.fillText(photo.credit, 540, 1325);
+    c.shadowBlur = 0;
+  }
 
   window.drawIslamicCard = function (lang) {
     const cv = document.getElementById("ec-canvas");
@@ -256,7 +361,8 @@
     const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
     const occI = parseInt(val("ec-occ"), 10) || 0;
     if (galKey !== String(occI)) { galKey = String(occI); picked = 0; shown = PAGE; }
-    paint(cv, cardAt(picked + occI * 17), OCCASIONS[occI], lng, val("ec-name"), val("ec-note"));
+    if (photo) paintPhoto(cv, OCCASIONS[occI], lng, val("ec-name"), val("ec-note"));
+    else paint(cv, cardAt(picked + occI * 17), OCCASIONS[occI], lng, val("ec-name"), val("ec-note"));
     fillGallery(lng);
   };
 
