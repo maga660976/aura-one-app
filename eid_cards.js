@@ -600,7 +600,7 @@
     $("ec-gal").addEventListener("click", reset, true);
     $("ec-occ").addEventListener("change", function () { reset(); window.drawIslamicCard(); });
     ["ec-name", "ec-note"].forEach(function (id) { $(id).addEventListener("input", function () { clip = null; $("ec-vid").textContent = "🎬 Видеооткрытка"; }); });
-    var ready = function () { grid(); window.drawIslamicCard(); };
+    var ready = function () { if (!$("ec-ready")) return; grid(); window.drawIslamicCard(); };
     ready();
     if (document.fonts) setTimeout(function () { Promise.all([document.fonts.load("bold 80px Amiri", "عِيدُ"), document.fonts.load("80px 'Marck Script'", "Джума")]).then(ready); }, 800);
   }

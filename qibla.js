@@ -105,6 +105,7 @@
 
   function hideCards() {
     stopCompass();
+    pauseNasheed();
     for (var i = 1; i <= 9; i++) {
       var c = $("isl-" + i);
       if (!c) continue;
@@ -119,11 +120,23 @@
     if (box && !box.children.length && !box.textContent.trim())
       box.textContent = tr("Этот раздел пока не подключён.", "This section is not connected yet.", "هذا القسم غير متوفر بعد.");
   }
-  function findQuran() {
-    var names = ["renderMushaf", "openMushaf", "renderQuran", "openQuran", "showMushaf", "showQuran"];
-    Object.keys(window).forEach(function (k) { if (/^(render|open|show)\w*(mushaf|quran)/i.test(k)) names.push(k); });
-    for (var i = 0; i < names.length; i++) if (typeof window[names[i]] === "function") return window[names[i]];
-    return null;
+  /* Нашид «99 имён Аллаха»: две копии записи на archive.org, вторая запасная */
+  var NASHEED = ["AsmaUlHusna99NamDownloadFromYTPak.com", "AsmaUlHusna99NamesofALLAH_201808"].map(function (id) {
+    return "https://archive.org/download/" + id + "/Asma-ul-Husna-99Nam-Download-From-YTPak.com.mp3";
+  });
+  function pauseNasheed() { var a = $("asma-audio"); if (a) a.pause(); }
+  function mountNasheed(card) {
+    if ($("asma-bar")) return;
+    var bar = mk("div", "border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:12px;text-align:center;background:#0f172a;");
+    bar.id = "asma-bar";
+    mk("div", "font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;", bar, tr("🎵 Нашид: 99 имён Аллаха", "🎵 Nasheed: 99 Names of Allah", "🎵 أنشودة أسماء الله الحسنى"));
+    var a = mk("audio", "width:100%;", bar);
+    a.id = "asma-audio"; a.controls = true; a.preload = "none";
+    NASHEED.forEach(function (u) { var src = mk("source", "", a); src.src = u; src.type = "audio/mpeg"; });
+    a.lastChild.addEventListener("error", function () {
+      mk("div", "font-size:15px;color:#f87171;margin-top:8px;", bar, tr("Запись не загрузилась. Проверьте интернет.", "Could not load the recording. Check your connection.", "تعذر تحميل التسجيل."));
+    });
+    card.insertBefore(bar, card.firstChild);
   }
 
   window.openIslCard = function (n) {
@@ -135,11 +148,12 @@
     if (back) back.style.display = "block";
     card.style.display = "block";
     try {
+      if (n === 1 && !$("isl-p-res").childNodes.length) window.loadPrayerCity();
       if (n === 2) { if (window.AuraCompass) window.startLiveCompass(); else notReady(card); }
-      if (n === 3) { var q = findQuran(); if (q) mount(card, q(l)); else notReady(card); }
+      if (n === 3) { if (window.initMushafUI) window.initMushafUI(l); else notReady(card); }
       if (n === 4) window.renderHijriCal(l);
       if (n === 6) { if (window.renderAzkar) window.renderAzkar(l); notReady($("azkar-box")); }
-      if (n === 7) { if (window.renderNames99) window.renderNames99(l); notReady($("names-box")); }
+      if (n === 7) { if (window.renderNames99) window.renderNames99(l); notReady($("names-box")); mountNasheed(card); }
       if (n === 8) renderHadith();
       if (n === 9) { if (window.renderEidCards) mount(card, window.renderEidCards(l)); else notReady(card); }
     } catch (e) {
@@ -155,7 +169,7 @@
     if ($("isl-back-btn")) $("isl-back-btn").style.display = "none";
   };
   window.cleanupQibla = function () {
-    seq++; active = 0; stopCompass();
+    seq++; active = 0; stopCompass(); pauseNasheed();
     if (visHandler) { document.removeEventListener("visibilitychange", visHandler); visHandler = null; }
   };
   window.startLiveCompass = function () { if (window.AuraCompass) window.AuraCompass.start(); };
