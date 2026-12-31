@@ -241,6 +241,7 @@
     return wrap.outerHTML;
   };
    function mountAsmaNasheedPlayer(lng) {
+      function mountAsmaNasheedPlayer(lng) {
     const c7 = document.getElementById("isl-7");
     if (!c7) return;
     let bar = document.getElementById("asma-nasheed-bar");
@@ -253,11 +254,15 @@
     const title = lng === "ru"
       ? "\u{1F3B5} Нашид: 99 Прекрасных Имён Аллаха"
       : (lng === "ar" ? "\u{1F3B5} أنشودة أسماء الله الحسنى" : "\u{1F3B5} Nasheed: 99 Names of Allah");
+
+    const src1 = "https://archive.org";
+    const src2 = "https://archive.org";
+
     bar.innerHTML =
       "<div style='font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;'>" + title + "</div>" +
-      "<audio id='asma-nasheed-audio' controls preload='none' style='width:100%;height:42px;border-radius:10px;'>" +
-        "<source src='https://tvquran.com' type='audio/mpeg'>" +
-        "<source src='https://archive.org' type='audio/mpeg'>" +
+      "<audio id='asma-nasheed-audio' controls preload='metadata' style='width:100%;height:42px;border-radius:10px;'>" +
+        "<source src='" + src1 + "' type='audio/mpeg'>" +
+        "<source src='" + src2 + "' type='audio/mpeg'>" +
       "</audio>";
   }
 
