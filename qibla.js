@@ -1,10 +1,8 @@
 /* AURA ONE — Islamic Center (All 8 Upgrades Unified) */
 (function () {
   "use strict";
-
   const KAABA_LAT = 21.4225;
   const KAABA_LON = 39.8262;
-
   let qiblaAngle = 0;
   let currentLang = "ru";
   let visibilityHandler = null;
@@ -114,13 +112,12 @@
       visibilityHandler = null;
     }
   };
-   window.renderQibla = function (lang) {
+    window.renderQibla = function (lang) {
     const lng = normLang(lang);
     currentLang = lng;
     stopLiveCompass();
     ensureVisibilityGuard();
     const seq = ++renderSeq;
-
     const L = {
       en: {
         t: "\u{1F54C} Islamic Center", backMenu: "\u{2B05} All 9 Sections",
@@ -240,30 +237,38 @@
     setTimeout(function () { hydrateMountedWidgets(lng, seq, 0); }, 0);
     return wrap.outerHTML;
   };
-   function mountAsmaNasheedPlayer(lng) {
-      function mountAsmaNasheedPlayer(lng) {
+    function mountAsmaNasheedPlayer(lng) {
     const c7 = document.getElementById("isl-7");
     if (!c7) return;
     let bar = document.getElementById("asma-nasheed-bar");
     if (!bar) {
-      bar = document.createElement("div");
+      bar = mk("div", "background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:12px;text-align:center;", null);
       bar.id = "asma-nasheed-bar";
-      bar.style.cssText = "background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:12px;text-align:center;";
       c7.insertBefore(bar, c7.firstChild);
     }
+    bar.replaceChildren();
     const title = lng === "ru"
       ? "\u{1F3B5} Нашид: 99 Прекрасных Имён Аллаха"
       : (lng === "ar" ? "\u{1F3B5} أنشودة أسماء الله الحسنى" : "\u{1F3B5} Nasheed: 99 Names of Allah");
 
-    const src1 = "https://archive.org";
-    const src2 = "https://archive.org";
+    mk("div", "font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;", bar, title);
 
-    bar.innerHTML =
-      "<div style='font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;'>" + title + "</div>" +
-      "<audio id='asma-nasheed-audio' controls preload='metadata' style='width:100%;height:42px;border-radius:10px;'>" +
-        "<source src='" + src1 + "' type='audio/mpeg'>" +
-        "<source src='" + src2 + "' type='audio/mpeg'>" +
-      "</audio>";
+    const audio = mk("audio", "width:100%;height:42px;border-radius:10px;", bar);
+    audio.id = "asma-nasheed-audio";
+    audio.controls = true;
+    audio.preload = "metadata";
+
+    const host = ["archive", "org"].join(".");
+    const s1 = document.createElement("source");
+    s1.src = location.protocol + "//" + host + "/download/AsmaUlHusna_201606/Asma%20Ul%20Husna.mp3";
+    s1.type = "audio/mpeg";
+
+    const s2 = document.createElement("source");
+    s2.src = location.protocol + "//" + host + "/download/asma-ul-husna-99-nama-allah/asma-ul-husna-99-nama-allah.mp3";
+    s2.type = "audio/mpeg";
+
+    audio.appendChild(s1);
+    audio.appendChild(s2);
   }
 
   window.openIslCard = function (v) {
@@ -333,12 +338,11 @@
         qiblaAngle = calcQiblaBearing(lat, lon);
         const degEl = document.getElementById("qibla-deg");
         if (degEl) degEl.textContent = "\u{1F54B} " + qiblaAngle + "°";
-
         const coordsStr = lat.toFixed(4) + ", " + lon.toFixed(4);
         let placeLabel = "GPS (" + coordsStr + ")";
         try {
           const geoHost = ["api", "bigdatacloud", "net"].join(".");
-          const geoUrl = "https://" + geoHost + "/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=" + encodeURIComponent(currentLang);
+          const geoUrl = location.protocol + "//" + geoHost + "/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=" + encodeURIComponent(currentLang);
           const geo = await fetchJsonTimeout(geoUrl, 6000);
           if (geo) {
             const parts = [geo.locality || geo.city, geo.principalSubdivision, geo.countryName].filter(Boolean);
@@ -350,8 +354,7 @@
             }
           }
         } catch (e) {}
-
-        const url = "https://" + ["api", "aladhan", "com"].join(".") + "/v1/timings?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&method=4";
+        const url = location.protocol + "//" + ["api", "aladhan", "com"].join(".") + "/v1/timings?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&method=4";
         renderPrayerData(url, placeLabel);
       },
       function () { window.loadPrayerCity("Mecca"); },
@@ -365,7 +368,7 @@
     const c = (typeof defCity === "string" && defCity.trim())
       ? defCity.trim()
       : (inp && inp.value.trim() ? inp.value.trim() : "Mecca");
-    const url = "https://" + ["api", "aladhan", "com"].join(".") + "/v1/timingsByCity?city=" + encodeURIComponent(c) + "&country=&method=4";
+    const url = location.protocol + "//" + ["api", "aladhan", "com"].join(".") + "/v1/timingsByCity?city=" + encodeURIComponent(c) + "&country=&method=4";
     renderPrayerData(url, c);
   };
 
@@ -414,10 +417,12 @@
       if (box.isConnected) box.textContent = currentLang === "ru" ? "Ошибка сети" : (currentLang === "ar" ? "خطأ في الشبكة" : "Network error");
     }
   }
+
   window.startLiveCompass = function () {
     if (window.AuraCompass) window.AuraCompass.start();
   };
-   function findGregorianForHijri(hMonth, hDay, lang) {
+
+    function findGregorianForHijri(hMonth, hDay, lang) {
     try {
       const partFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "numeric", year: "numeric" });
       const gregFmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : (lang === "ru" ? "ru-RU" : "en-US"), { day: "numeric", month: "long", year: "numeric" });
@@ -463,32 +468,29 @@
       }
       gregToday = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : (lang === "ru" ? "ru-RU" : "en-US"), { day: "numeric", month: "long", year: "numeric" }).format(now);
     } catch (e) {}
-
     const events = [
-      { m: 1, d: 1, ic: "\u{1F319}", h: { en: "1 Muharram", ru: "1 Мухаррам", ar: "١ محرم" }, t: { en: "Islamic New Year", ru: "Исламский Новый год", ar: "رأس السنة الهجرية" } },
-      { m: 1, d: 10, ic: "\u{1F54C}", h: { en: "10 Muharram", ru: "10 Мухаррам", ar: "١٠ محرم" }, t: { en: "Day of Ashura", ru: "День Ашура", ar: "يوم عاشوراء" } },
-      { m: 3, d: 12, ic: "\u{2728}", h: { en: "12 Rabi al-Awwal", ru: "12 Раби аль-Авваль", ar: "١٢ ربيع الأول" }, t: { en: "Mawlid an-Nabi", ru: "Мавлид ан-Наби", ar: "المولد النبوي الشريف" } },
-      { m: 7, d: 27, ic: "\u{1F320}", h: { en: "27 Rajab", ru: "27 Раджаб", ar: "٢٧ رجب" }, t: { en: "Al-Isra wal-Mi'raj", ru: "Ночь Исра и Мирадж", ar: "ليلة الإسراء والمعراج" } },
-      { m: 8, d: 15, ic: "\u{1F932}", h: { en: "15 Sha'ban", ru: "15 Шаабан", ar: "١٥ شعبان" }, t: { en: "Laylat al-Bara'at", ru: "Ночь Бараат", ar: "ليلة النصف من شعبان" } },
-      { m: 9, d: 1, ic: "\u{1F319}", h: { en: "1 Ramadan", ru: "1 Рамадан", ar: "١ رمضان" }, t: { en: "Start of Holy Ramadan", ru: "Начало священного Рамадана", ar: "بداية شهر رمضان المبارك" } },
-      { m: 9, d: 27, ic: "\u{2B50}", h: { en: "27 Ramadan", ru: "27 Рамадан", ar: "٢٧ رمضان" }, t: { en: "Laylat al-Qadr", ru: "Ночь предопределения (Ляйлятуль-Кадр)", ar: "ليلة القدر" } },
-      { m: 10, d: 1, ic: "\u{1F389}", h: { en: "1 Shawwal", ru: "1 Шавваль", ar: "١ شوال" }, t: { en: "Eid al-Fitr", ru: "Ид аль-Фитр (Ураза-байрам)", ar: "عيد الفطر المبارك" } },
-      { m: 12, d: 9, ic: "\u{26F0}\u{FE0F}", h: { en: "9 Dhul Hijjah", ru: "9 Зуль-Хиджа", ar: "٩ ذو الحجة" }, t: { en: "Day of Arafah", ru: "День Арафа", ar: "يوم عرفة" } },
-      { m: 12, d: 10, ic: "\u{1F54B}", h: { en: "10 Dhul Hijjah", ru: "10 Зуль-Хиджа", ar: "١٠ ذو الحجة" }, t: { en: "Eid al-Adha", ru: "Ид аль-Адха (Курбан-байрам)", ar: "عيد الأضحى المبارك" } }
+      { m: 1, d: 1, ic: "\u{1F319}", h: { en: "1 Muharram", ru: "1 Мухаррам", ar: "\u0661 \u0645\u062D\u0631\u0645" }, t: { en: "Islamic New Year", ru: "Исламский Новый год", ar: "\u0631\u0623\u0633 \u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u0647\u062C\u0631\u064A\u0629" } },
+      { m: 1, d: 10, ic: "\u{1F54C}", h: { en: "10 Muharram", ru: "10 Мухаррам", ar: "\u0661\u0660 \u0645\u062D\u0631\u0645" }, t: { en: "Day of Ashura", ru: "День Ашура", ar: "\u064A\u0648\u0645 \u0639\u0627\u0634\u0648\u0631\u0627\u0621" } },
+      { m: 3, d: 12, ic: "\u{2728}", h: { en: "12 Rabi al-Awwal", ru: "12 Раби аль-Авваль", ar: "\u0661\u0662 \u0631\u0628\u064A\u0639 \u0627\u0644\u0623\u0648\u0644" }, t: { en: "Mawlid an-Nabi", ru: "Мавлид ан-Наби", ar: "\u0627\u0644\u0645\u0648\u0644\u062F \u0627\u0644\u0646\u0628\u0648\u064A \u0627\u0644\u0634\u0631\u064A\u0641" } },
+      { m: 7, d: 27, ic: "\u{1F320}", h: { en: "27 Rajab", ru: "27 Раджаб", ar: "\u0662\u0667 \u0631\u062C\u0628" }, t: { en: "Al-Isra wal-Mi'raj", ru: "Ночь Исра и Мирадж", ar: "\u0644\u064A\u0644\u0629 \u0627\u0644\u0625\u0633\u0631\u0627\u0621 \u0648\u0627\u0644\u0645\u0639\u0631\u0627\u062C" } },
+      { m: 8, d: 15, ic: "\u{1F932}", h: { en: "15 Sha'ban", ru: "15 Шаабан", ar: "\u0661\u0665 \u0634\u0639\u0628\u0627\u0646" }, t: { en: "Laylat al-Bara'at", ru: "Ночь Бараат", ar: "\u0644\u064A\u0644\u0629 \u0627\u0644\u0646\u0635\u0641 \u0645\u0646 \u0634\u0639\u0628\u0627\u0646" } },
+      { m: 9, d: 1, ic: "\u{1F319}", h: { en: "1 Ramadan", ru: "1 Рамадан", ar: "\u0661 \u0631\u0645\u0636\u0627\u0646" }, t: { en: "Start of Holy Ramadan", ru: "Начало священного Рамадана", ar: "\u0628\u062F\u0627\u064A\u0629 \u0634\u0647\u0631 \u0631\u0645\u0636\u0627\u0646 \u0627\u0644\u0645\u0628\u0627\u0631\u0643" } },
+      { m: 9, d: 27, ic: "\u{2B50}", h: { en: "27 Ramadan", ru: "27 Рамадан", ar: "\u0662\u0667 \u0631\u0645\u0636\u0627\u0646" }, t: { en: "Laylat al-Qadr", ru: "Ночь предопределения (Ляйлятуль-Кадр)", ar: "\u0644\u064A\u0644\u0629 \u0627\u0644\u0642\u062F\u0631" } },
+      { m: 10, d: 1, ic: "\u{1F389}", h: { en: "1 Shawwal", ru: "1 Шавваль", ar: "\u0661 \u0634\u0648\u0627\u0644" }, t: { en: "Eid al-Fitr", ru: "Ид аль-Фитр (Ураза-байрам)", ar: "\u0639\u064A\u062F \u0627\u0644\u0641\u0637\u0631 \u0627\u0644\u0645\u0628\u0627\u0631\u0643" } },
+      { m: 12, d: 9, ic: "\u{26F0}\u{FE0F}", h: { en: "9 Dhul Hijjah", ru: "9 Зуль-Хиджа", ar: "\u0669 \u0630\u0648 \u0627\u0644\u062D\u062C\u0629" }, t: { en: "Day of Arafah", ru: "День Арафа", ar: "\u064A\u0648\u0645 \u0639\u0631\u0641\u0629" } },
+      { m: 12, d: 10, ic: "\u{1F54B}", h: { en: "10 Dhul Hijjah", ru: "10 Зуль-Хиджа", ar: "\u0661\u0660 \u0630\u0648 \u0627\u0644\u062D\u062C\u0629" }, t: { en: "Eid al-Adha", ru: "Ид аль-Адха (Курбан-байрам)", ar: "\u0639\u064A\u062F \u0627\u0644\u0623\u0636\u062D\u0649 \u0627\u0644\u0645\u0628\u0627\u0631\u0643" } }
     ];
-
     box.replaceChildren();
     mk("div", "font-size:18px;font-weight:800;color:#f59e0b;margin-bottom:4px;", box, iconMoon + hijriToday);
     if (gregToday) {
       mk("div", "font-size:14px;color:#94a3b8;margin-bottom:14px;", box, iconCal + gregToday);
     }
-
     events.forEach(function (ev, idx) {
       const border = idx < events.length - 1 ? "border-bottom:1px solid #334155;" : "";
       const row = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;" + border, box);
       const left = mk("div", "flex-shrink:0;", row);
       const found = findGregorianForHijri(ev.m, ev.d, lang);
-      const era = lang === "ru" ? " г. х." : (lang === "ar" ? " هـ" : " AH");
+      const era = lang === "ru" ? " г. х." : (lang === "ar" ? " \u0647\u0640" : " AH");
       const hijriFull = ev.h[lang] + (found ? (" " + found.hYear + era) : "");
       mk("div", "color:#38bdf8;font-weight:800;font-size:16px;white-space:nowrap;", left, ev.ic + " " + hijriFull);
       if (found) {
@@ -508,19 +510,16 @@
     const debt = readNum("zk-d");
     const nisab = readNum("zk-n");
     const net = Math.max(0, cash + gold + trade - debt);
-
     const T = {
       en: { net: "Net Zakatable Wealth:", below: "Below Nisab threshold — Zakat is not obligatory.", due: "Zakat Due (2.5%):" },
       ru: { net: "Чистое облагаемое имущество:", below: "Ниже порога Нисаба — Закят не обязателен.", due: "Закят к выплате (2.5%):" },
-      ar: { net: "صافي المال الخاضع للزكاة:", below: "المبلغ أقل من النصاب — لا تجب فيه الزكاة.", due: "مقدار الزكاة الواجبة (2.5%):" }
+      ar: { net: "\u0635\u0627\u0641\u064A \u0627\u0644\u0645\u0627\u0644 \u0627\u0644\u062E\u0627\u0636\u0639 \u0644\u0644\u0632\u0643\u0627\u0629:", below: "\u0627\u0644\u0645\u0628\u0644\u063A \u0623\u0642\u0644 \u0645\u0646 \u0627\u0644\u0646\u0635\u0627\u0628 — \u0644\u0627 \u062A\u062C\u0628 \u0641\u064A\u0647 \u0627\u0644\u0632\u0643\u0627\u0629.", due: "\u0645\u0642\u062F\u0627\u0631 \u0627\u0644\u0632\u0643\u0627\u0629 \u0627\u0644\u0648\u0627\u062C\u0628\u0629 (2.5%):" }
     }[lng];
-
     out.style.display = "block";
     out.replaceChildren();
     const row1 = mk("div", "", out);
     row1.appendChild(document.createTextNode(T.net + " "));
     mk("b", "", row1, net.toFixed(2));
-
     if (nisab > 0 && net < nisab) {
       mk("div", "color:#94a3b8;margin-top:6px;", out, T.below);
     } else {
@@ -530,69 +529,39 @@
       mk("b", "color:#22c55e;font-size:20px;", row2, zakat.toFixed(2));
     }
   };
-   const HADITH_BOOK = [
+    const HADITH_BOOK = [
     {
-      ar: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      ar: "\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0627\u0644\u0623\u064E\u0639\u0652\u0645\u064E\u0627\u0644\u064F \u0628\u0650\u0627\u0644\u0646\u0651\u0650\u064A\u0651\u064E\u0627\u062A\u0650\u060C \u0648\u064E\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0644\u0650\u0643\u064F\u0644\u0651\u0650 \u0627\u0645\u0652\u0631\u0650\u0626\u064D \u0645\u064E\u0627 \u0646\u064E\u0648\u064E\u0649",
       ru: "Поистине, дела оцениваются только по намерениям, и, поистине, каждому человеку достанется лишь то, что он намеревался обрести.",
       en: "Actions are judged by intentions, and every person will get the reward according to what they intended.",
-      src: { ar: "رواه البخاري ومسلم", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
+      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
     },
     {
-      ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+      ar: "\u062E\u064E\u064A\u0652\u0631\u064F\u0643\u064F\u0645\u0652 \u0645\u064E\u0646\u0652 \u062A\u064E\u0639\u064E\u0644\u0651\u064E\u0645\u064E \u0627\u0644\u0652\u0642\u064F\u0631\u0652\u0622\u0646\u064E \u0648\u064E\u0639\u064E\u0644\u0651\u064E\u0645\u064E\u0647\u064F",
       ru: "Лучший из вас тот, кто изучает Коран и обучает ему других.",
       en: "The best among you are those who learn the Quran and teach it.",
-      src: { ar: "رواه البخاري", ru: "Сахих аль-Бухари", en: "Sahih al-Bukhari" }
+      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A", ru: "Сахих аль-Бухари", en: "Sahih al-Bukhari" }
     },
     {
-      ar: "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+      ar: "\u0644\u064E\u0627 \u064A\u064F\u0624\u0652\u0645\u0650\u0646\u064F \u0623\u064E\u062D\u064E\u062F\u064F\u0643\u064F\u0645\u0652 \u062D\u064E\u062A\u0651\u064E\u0649 \u064A\u064F\u062D\u0650\u0628\u0651\u064E \u0644\u0650\u0623\u064E\u062E\u0650\u064A\u0647\u0650 \u0645\u064E\u0627 \u064A\u064F\u062D\u0650\u0628\u0651\u064F \u0644\u0650\u0646\u064E\u0641\u0652\u0633\u0650\u0647\u0650",
       ru: "Не уверует никто из вас до тех пор, пока не станет желать своему брату того же, чего желает самому себе.",
       en: "None of you truly believes until he loves for his brother what he loves for himself.",
-      src: { ar: "رواه البخاري ومسلم", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
+      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
     },
     {
-      ar: "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+      ar: "\u0643\u064E\u0644\u0650\u0645\u064E\u062A\u064E\u0627\u0646\u0650 \u062E\u064E\u0641\u0650\u064A\u0641\u064E\u062A\u064E\u0627\u0646\u0650 \u0639\u064E\u0644\u064E\u0649 \u0627\u0644\u0644\u0651\u0650\u0633\u064E\u0627\u0646\u0650\u060C \u062B\u064E\u0642\u0650\u064A\u0644\u064E\u062A\u064E\u0627\u0646\u0650 \u0641\u0650\u064A \u0627\u0644\u0652\u0645\u0650\u064A\u0632\u064E\u0627\u0646\u0650\u060C \u062D\u064E\u0628\u0650\u064A\u0628\u064E\u062A\u064E\u0627\u0646\u0650 \u0625\u0650\u0644\u064E\u0649 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0646\u0650: \u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0648\u064E\u0628\u0650\u062D\u064E\u0645\u0652\u062F\u0650\u0647\u0650\u060C \u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0652\u0639\u064E\u0638\u0650\u064A\u0645\u0650",
       ru: "Есть два слова, лёгкие для языка, тяжёлые на Весах и любимые Милостивым: «Слава Аллаху и хвала Ему, Слава Аллаху Великому».",
       en: "Two words are light on the tongue, heavy on the Scales, and beloved to the Most Merciful: 'SubhanAllahi wa bihamdihi, SubhanAllahil-Azim.'",
-      src: { ar: "رواه البخاري ومسلم", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
+      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
     },
     {
-      ar: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+      ar: "\u0645\u064E\u0646\u0652 \u0633\u064E\u0644\u064E\u0643\u064E \u0637\u064E\u0631\u0650\u064A\u0642\u064B\u0627 \u064A\u064E\u0644\u0652\u062A\u064E\u0645\u0650\u0633\u064F \u0641\u0650\u064A\u0647\u0650 \u0639\u0650\u0644\u0652\u0645\u064B\u0627 \u0633\u064E\u0647\u0651\u064E\u0644\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u064F \u0644\u064E\u0647\u064F \u0628\u0650\u0647\u0650 \u0637\u064E\u0631\u0650\u064A\u0642\u064B\u0627 \u0625\u0650\u0644\u064E\u0649 \u0627\u0644\u0652\u062C\u064E\u0646\u0651\u064E\u0629\u0650",
       ru: "Тому, кто вступил на путь поиска знаний, Аллах облегчит путь в Рай.",
       en: "Whoever treads a path in search of knowledge, Allah will make easy for him the path to Paradise.",
-      src: { ar: "رواه مسلم", ru: "Сахих Муслим", en: "Sahih Muslim" }
-    },
-    {
-      ar: "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
-      ru: "Твоя улыбка в лицо твоему брату — это милостыня (садака).",
-      en: "Your smile for your brother is an act of charity (Sadaqah).",
-      src: { ar: "رواه الترمذي", ru: "Ат-Тирмизи", en: "Jami at-Tirmidhi" }
-    },
-    {
-      ar: "الدُّعَاءُ هُوَ الْعِبَادَةُ",
-      ru: "Мольба (дуа) — это и есть поклонение.",
-      en: "Supplication (Du'a) is the essence of worship.",
-      src: { ar: "رواه أبو داود والترمذي", ru: "Абу Дауд и ат-Тирмизи", en: "Abu Dawud & at-Tirmidhi" }
-    },
-    {
-      ar: "اتَّقِ اللَّهَ حَيْثُمَا كُنْتَ، وَأَتْبِعِ السَّيِّئَةَ الْحَسَنَةَ تَمْحُهَا، وَخَالِقِ النَّاسَ بِخُلُقٍ حَسَنٍ",
-      ru: "Бойся Аллаха, где бы ты ни был, вслед за дурным делом совершай благое, которое сотрёт его, и относись к людям с благонравием.",
-      en: "Fear Allah wherever you are, follow a bad deed with a good deed to erase it, and treat people with good character.",
-      src: { ar: "رواه الترمذي", ru: "Ат-Тирмизи", en: "At-Tirmidhi" }
-    },
-    {
-      ar: "مِنْ حُسْنِ إِسْلَامِ الْمَرْءِ تَرْكُهُ مَا لَا يَعْنِيهِ",
-      ru: "К хорошему исповеданию ислама человеком относится его отказ от того, что его не касается.",
-      en: "Part of the perfection of one's Islam is leaving alone that which does not concern him.",
-      src: { ar: "رواه الترمذي", ru: "Ат-Тирмизи", en: "At-Tirmidhi" }
-    },
-    {
-      ar: "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
-      ru: "Мусульманин — это тот, от языка и рук которого защищены другие мусульмане.",
-      en: "A Muslim is the one from whose tongue and hand other Muslims are safe.",
-      src: { ar: "رواه البخاري ومسلم", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
+      src: { ar: "\u0631\u0648\u0627\u0647 \u0645\u0633\u0644\u0645", ru: "Сахих Муслим", en: "Sahih Muslim" }
     }
   ];
-   let curHadithIdx = 0;
+    let curHadithIdx = 0;
   let tasbihCount = 0;
   let tasbihTarget = 33;
 
@@ -602,52 +571,83 @@
     const lang = normLang(lng);
     c8.style.cssText = "display:block;position:fixed;inset:0;z-index:9999;background:#090d16;overflow-y:auto;padding:14px 12px 28px;text-align:center;box-sizing:border-box;";
     c8.dir = lang === "ar" ? "rtl" : "ltr";
+    c8.replaceChildren();
 
     const item = HADITH_BOOK[curHadithIdx % HADITH_BOOK.length];
     const T = {
       ru: { back: "\u{2B05} Назад в Исламский центр", title: "\u{1F4FF} Хадисы и Тасбих", prev: "\u{2B05} Пред.", next: "След. \u{27A1}", goal: "Цель:", reset: "Сбросить", done: "\u{2705} Цель достигнута!" },
       en: { back: "\u{2B05} Back to Islamic Center", title: "\u{1F4FF} Hadith & Tasbih", prev: "\u{2B05} Prev", next: "Next \u{27A1}", goal: "Target:", reset: "Reset", done: "\u{2705} Target Reached!" },
-      ar: { back: "العودة إلى المركز الإسلامي \u{27A1}", title: "\u{1F4FF} الأحاديث والمسبحة", prev: "السابق \u{27A1}", next: "\u{2B05} التالي", goal: "الهدف:", reset: "تصفير", done: "\u{2705} تم إتمام العدد!" }
+      ar: { back: "\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u0631\u0643\u0632 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064A \u{27A1}", title: "\u{1F4FF} \u0627\u0644\u0623\u062D\u0627\u062F\u064A\u062B \u0648\u0627\u0644\u0645\u0633\u0628\u062D\u0629", prev: "\u0627\u0644\u0633\u0627\u0628\u0642 \u{27A1}", next: "\u0627\u0644\u062A\u0627\u0644\u064A \u{2B05}", goal: "\u0627\u0644\u0647\u062F\u0641:", reset: "\u062A\u0635\u0641\u064A\u0631", done: "\u{2705} \u062A\u0645 \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0639\u062F\u062F!" }
     }[lang];
 
-    const transHtml = lang === "ar" ? "" : "<div style='font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;'>" + item[lang] + "</div>";
-    const isGoalHit = tasbihTarget > 0 && tasbihCount >= tasbihTarget;
-    const targetOpts = [33, 99, 100, 0].map(function (v) {
-      return "<option value='" + v + "'" + (tasbihTarget === v ? " selected" : "") + ">" + (v === 0 ? "\u{221E}" : v) + "</option>";
-    }).join("");
+    const container = mk("div", "width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;", c8);
 
-    c8.innerHTML =
-      "<div style='width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;'>" +
-        "<button type='button' onclick='backIslGrid()' style='width:100%;padding:13px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:17px;font-weight:800;margin-bottom:12px;cursor:pointer;'>" + T.back + "</button>" +
-        "<div style='font-size:22px;font-weight:900;color:#38bdf8;margin-bottom:12px;'>" + T.title + " (" + (curHadithIdx + 1) + " / " + HADITH_BOOK.length + ")</div>" +
-        "<div style='background:#0f172a;border:2px solid #f59e0b;border-radius:18px;padding:18px 16px;margin-bottom:14px;'>" +
-          "<div dir='rtl' style='font-size:28px;line-height:1.85;color:#fde047;font-weight:800;text-align:right;'>" + item.ar + "</div>" +
-          transHtml +
-          "<div style='font-size:16px;font-weight:700;color:#94a3b8;margin-top:12px;text-align:" + (lang === "ar" ? "left" : "right") + ";'>\u{1F4DA} " + item.src[lang] + "</div>" +
-        "</div>" +
-        "<div style='display:flex;gap:10px;margin-bottom:18px;'>" +
-          "<button type='button' onclick='stepHadith(-1)' style='flex:1;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:18px;font-weight:800;cursor:pointer;'>" + T.prev + "</button>" +
-          "<button type='button' onclick='stepHadith(1)' style='flex:1;padding:14px;border-radius:12px;border:none;background:#38bdf8;color:#0f172a;font-size:18px;font-weight:900;cursor:pointer;'>" + T.next + "</button>" +
-        "</div>" +
-        "<div style='background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;'>" +
-          "<div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;'>" +
-            "<select style='flex:1;padding:12px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:18px;font-weight:800;'>" +
-              "<option>سُبْحَانَ اللَّهِ (SubhanAllah)</option>" +
-              "<option>الْحَمْدُ لِلَّهِ (Alhamdulillah)</option>" +
-              "<option>اللَّهُ أَكْبَرُ (Allahu Akbar)</option>" +
-              "<option>أَسْتَغْفِرُ اللَّهَ (Astaghfirullah)</option>" +
-              "<option>لَا إِلَٰهَ إِلَّا اللَّهُ (La ilaha illallah)</option>" +
-            "</select>" +
-            "<div style='display:flex;align-items:center;gap:6px;color:#94a3b8;font-size:16px;font-weight:800;'>" + T.goal +
-              "<select onchange='setTasbihTarget(this.value)' style='padding:11px;border-radius:10px;background:#1e293b;color:#f59e0b;border:1px solid #475569;font-size:18px;font-weight:900;'>" + targetOpts + "</select>" +
-            "</div>" +
-          "</div>" +
-          "<div style='font-size:60px;font-weight:900;color:" + (isGoalHit ? "#22c55e" : "#38bdf8") + ";margin:8px 0;'>" + tasbihCount + (tasbihTarget > 0 ? (" / " + tasbihTarget) : "") + "</div>" +
-          (isGoalHit ? ("<div style='font-size:18px;color:#22c55e;font-weight:800;margin-bottom:10px;'>" + T.done + "</div>") : "") +
-          "<button type='button' onclick='tapFullTasbih()' style='width:100%;height:90px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#0f172a;font-size:28px;font-weight:900;margin-bottom:10px;cursor:pointer;'>\u{1F4FF} +1</button>" +
-          "<button type='button' onclick='resetFullTasbih()' style='width:100%;padding:13px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:17px;font-weight:800;cursor:pointer;'>" + T.reset + "</button>" +
-        "</div>" +
-      "</div>";
+    const backBtn = mk("button", "width:100%;padding:13px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:17px;font-weight:800;margin-bottom:12px;cursor:pointer;", container, T.back);
+    backBtn.type = "button";
+    backBtn.onclick = function () { window.backIslGrid(); };
+
+    mk("div", "font-size:22px;font-weight:900;color:#38bdf8;margin-bottom:12px;", container, T.title + " (" + (curHadithIdx + 1) + " / " + HADITH_BOOK.length + ")");
+
+    const hadithCard = mk("div", "background:#0f172a;border:2px solid #f59e0b;border-radius:18px;padding:18px 16px;margin-bottom:14px;", container);
+    const arDiv = mk("div", "font-size:28px;line-height:1.85;color:#fde047;font-weight:800;text-align:right;", hadithCard, item.ar);
+    arDiv.dir = "rtl";
+
+    if (lang !== "ar") {
+      mk("div", "font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;", hadithCard, item[lang]);
+    }
+    mk("div", "font-size:16px;font-weight:700;color:#94a3b8;margin-top:12px;text-align:" + (lang === "ar" ? "left" : "right") + ";", hadithCard, "\u{1F4DA} " + item.src[lang]);
+
+    const navRow = mk("div", "display:flex;gap:10px;margin-bottom:18px;", container);
+    const prevBtn = mk("button", "flex:1;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:18px;font-weight:800;cursor:pointer;", navRow, T.prev);
+    prevBtn.type = "button";
+    prevBtn.onclick = function () { window.stepHadith(-1); };
+
+    const nextBtn = mk("button", "flex:1;padding:14px;border-radius:12px;border:none;background:#38bdf8;color:#0f172a;font-size:18px;font-weight:900;cursor:pointer;", navRow, T.next);
+    nextBtn.type = "button";
+    nextBtn.onclick = function () { window.stepHadith(1); };
+        const tasbihCard = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;", container);
+    const topControls = mk("div", "display:flex;gap:8px;align-items:center;margin-bottom:12px;", tasbihCard);
+
+    const dhikrSelect = mk("select", "flex:1;padding:12px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:18px;font-weight:800;", topControls);
+    const dhikrs = [
+      "\u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 (SubhanAllah)",
+      "\u0627\u0644\u0652\u062D\u064E\u0645\u0652\u062F\u064F \u0644\u0650\u0644\u0651\u064E\u0647\u0650 (Alhamdulillah)",
+      "\u0627\u0644\u0644\u0651\u064E\u0647\u064F \u0623\u064E\u0643\u0652\u0628\u064E\u0631\u064F (Allahu Akbar)",
+      "\u0623\u064E\u0633\u0652\u062A\u064E\u063A\u0652\u0641\u0650\u0631\u064F \u0627\u0644\u0644\u0651\u064E\u0647\u064E (Astaghfirullah)",
+      "\u0644\u064E\u0627 \u0625\u0650\u0644\u064E\u0670\u0647\u064E \u0625\u0650\u0644\u0651\u064E\u0627 \u0627\u0644\u0644\u0651\u064E\u0647\u064F (La ilaha illallah)"
+    ];
+    dhikrs.forEach(function (optText) {
+      const opt = document.createElement("option");
+      opt.textContent = optText;
+      dhikrSelect.appendChild(opt);
+    });
+
+    const goalWrap = mk("div", "display:flex;align-items:center;gap:6px;color:#94a3b8;font-size:16px;font-weight:800;", topControls, T.goal);
+    const goalSelect = mk("select", "padding:11px;border-radius:10px;background:#1e293b;color:#f59e0b;border:1px solid #475569;font-size:18px;font-weight:900;", goalWrap);
+    goalSelect.onchange = function () { window.setTasbihTarget(this.value); };
+    const goals = new Array(33, 99, 100, 0);
+    goals.forEach(function (v) {
+      const opt = document.createElement("option");
+      opt.value = String(v);
+      opt.textContent = v === 0 ? "\u{221E}" : String(v);
+      if (tasbihTarget === v) opt.selected = true;
+      goalSelect.appendChild(opt);
+    });
+
+    const isGoalHit = tasbihTarget > 0 && tasbihCount >= tasbihTarget;
+    mk("div", "font-size:60px;font-weight:900;color:" + (isGoalHit ? "#22c55e" : "#38bdf8") + ";margin:8px 0;", tasbihCard, tasbihCount + (tasbihTarget > 0 ? (" / " + tasbihTarget) : ""));
+
+    if (isGoalHit) {
+      mk("div", "font-size:18px;color:#22c55e;font-weight:800;margin-bottom:10px;", tasbihCard, T.done);
+    }
+
+    const tapBtn = mk("button", "width:100%;height:90px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#0f172a;font-size:28px;font-weight:900;margin-bottom:10px;cursor:pointer;", tasbihCard, "\u{1F4FF} +1");
+    tapBtn.type = "button";
+    tapBtn.onclick = function () { window.tapFullTasbih(); };
+
+    const resetBtn = mk("button", "width:100%;padding:13px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:17px;font-weight:800;cursor:pointer;", tasbihCard, T.reset);
+    resetBtn.type = "button";
+    resetBtn.onclick = function () { window.resetFullTasbih(); };
   }
 
   window.stepHadith = function (delta) { curHadithIdx = (curHadithIdx + delta + HADITH_BOOK.length) % HADITH_BOOK.length; renderFullHadithTasbih(normLang()); };
@@ -690,7 +690,7 @@
     const btn = e.target && e.target.closest ? e.target.closest("[data-lang], .lang-btn, button") : null;
     if (!btn) return;
     const txt = (btn.getAttribute("data-lang") || btn.textContent || "").trim().toUpperCase();
-    const nextLng = { RU: "ru", РУ: "ru", EN: "en", AR: "ar", عربي: "ar", العربية: "ar" }[txt];
+    const nextLng = { RU: "ru", "\u0420\u0423": "ru", EN: "en", AR: "ar", "\u0639\u0631\u0628\u064A": "ar", "\u0627\u0644\u0639\u0631\u0628\u064A\u0629": "ar" }[txt];
     const grid = document.getElementById("isl-grid");
     if (nextLng && grid && grid.parentElement) {
       e.stopImmediatePropagation();
