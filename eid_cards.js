@@ -108,116 +108,6 @@
     return lines;
   }
 
-  function drawArtLayer(ctx, w, h, st) {
-    ctx.save();
-    ctx.strokeStyle = st.gold;
-    ctx.fillStyle = st.gold;
-
-    if (st.art === "mosque") {
-      ctx.globalAlpha = 0.22;
-      ctx.beginPath();
-      ctx.arc(w / 2, h - 240, 210, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(w / 2 - 210, h - 240, 420, 240);
-      ctx.fillRect(150, h - 430, 42, 430);
-      ctx.fillRect(w - 192, h - 430, 42, 430);
-      ctx.beginPath();
-      ctx.moveTo(w / 2, h - 490);
-      ctx.lineTo(w / 2 - 16, h - 445);
-      ctx.lineTo(w / 2 + 16, h - 445);
-      ctx.closePath();
-      ctx.fill();
-    } else if (st.art === "kaaba") {
-      ctx.globalAlpha = 0.28;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(110, 250, w - 220, 75);
-      ctx.strokeRect(110, 338, w - 220, 18);
-      for (let x = 150; x < w - 150; x += 95) {
-        ctx.beginPath();
-        ctx.arc(x, 287, 22, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else if (st.art === "lanterns") {
-      ctx.globalAlpha = 0.30;
-      ctx.lineWidth = 4;
-      const xs = new Array(220, w / 2, w - 220);
-      const ys = new Array(230, 190, 230);
-      for (let i = 0; i < xs.length; i++) {
-        ctx.beginPath();
-        ctx.moveTo(xs[i], 60);
-        ctx.lineTo(xs[i], ys[i]);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(xs[i], ys[i]);
-        ctx.lineTo(xs[i] + 28, ys[i] + 45);
-        ctx.lineTo(xs[i] + 18, ys[i] + 105);
-        ctx.lineTo(xs[i] - 18, ys[i] + 105);
-        ctx.lineTo(xs[i] - 28, ys[i] + 45);
-        ctx.closePath();
-        ctx.fill();
-      }
-    } else if (st.art === "desert") {
-      ctx.globalAlpha = 0.24;
-      ctx.beginPath();
-      ctx.arc(w / 2, h - 320, 150, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.32;
-      ctx.beginPath();
-      ctx.moveTo(0, h - 220);
-      ctx.quadraticCurveTo(w * 0.35, h - 340, w, h - 180);
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
-      ctx.fill();
-    } else if (st.art === "mandala") {
-      ctx.globalAlpha = 0.16;
-      ctx.lineWidth = 3;
-      for (let r = 120; r <= 380; r += 65) {
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI) / 6;
-        ctx.beginPath();
-        ctx.moveTo(w / 2 + Math.cos(ang) * 120, h / 2 + Math.sin(ang) * 120);
-        ctx.lineTo(w / 2 + Math.cos(ang) * 380, h / 2 + Math.sin(ang) * 380);
-        ctx.stroke();
-      }
-    } else if (st.art === "arch") {
-      ctx.globalAlpha = 0.25;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(130, h - 110);
-      ctx.lineTo(130, 390);
-      ctx.quadraticCurveTo(130, 160, w / 2, 120);
-      ctx.quadraticCurveTo(w - 130, 160, w - 130, 390);
-      ctx.lineTo(w - 130, h - 110);
-      ctx.stroke();
-    } else if (st.art === "crescent") {
-      ctx.globalAlpha = 0.25;
-      ctx.beginPath();
-      ctx.arc(w / 2, 260, 105, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.beginPath();
-      ctx.arc(w / 2 + 38, 240, 92, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-    } else {
-      ctx.globalAlpha = 0.35;
-      const pts = new Array(
-        new Array(180, 200), new Array(890, 230), new Array(230, 420), new Array(840, 460),
-        new Array(160, 940), new Array(910, 910), new Array(300, 1120), new Array(780, 1140)
-      );
-      for (let k = 0; k < pts.length; k++) {
-        ctx.beginPath();
-        ctx.arc(pts[k][0], pts[k][1], (k % 2 === 0 ? 6 : 4), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
     window.renderEidCards = function (lang) {
     const lng = getCurLang(lang);
     const L = {
@@ -237,96 +127,137 @@
     return "<div dir='" + (lng === "ar" ? "rtl" : "ltr") + "'>" +
       "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.occ + "</div>" +
       "<select id='ec-occ' class='inp' onchange='drawIslamicCard()'>" + occOpts + "</select>" +
-      "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.stl + "</div>" +
-      "<div style='display:flex;flex-direction:column;gap:8px;margin-bottom:10px;'>" +
-        "<select id='ec-stl' class='inp' style='margin-bottom:0;flex:1;' onchange='drawIslamicCard()'>" + stlOpts + "</select>" +
-        "<button type='button' class='cbtn' style='width:100%;padding:13px;background:#334155;color:#f59e0b;font-size:15px !important;' onclick='randomIslamicStyle()'>" + L.rnd + "</button>" +
-      "</div>" +
       "<input id='ec-name' class='inp' maxlength='40' placeholder='" + L.namePh + "' oninput='drawIslamicCard()'>" +
       "<input id='ec-note' class='inp' maxlength='90' placeholder='" + L.notePh + "' oninput='drawIslamicCard()'>" +
       "<div style='text-align:center;margin:10px 0;'>" +
         "<canvas id='ec-canvas' width='1080' height='1350' style='width:100%;max-width:360px;height:auto;border-radius:16px;border:2px solid #334155;box-shadow:0 10px 25px rgba(0,0,0,0.45);'></canvas>" +
       "</div>" +
       "<button type='button' class='cbtn' style='background:#22c55e;' onclick='shareIslamicCard()'>" + L.dl + "</button>" +
+      "<button type='button' class='cbtn' style='margin-top:10px;background:#334155;color:#f59e0b;' onclick='randomIslamicStyle()'>\u{1F3B2} " + L.rnd + "</button>" +
+      "<div id='ec-gal' style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;'></div>" +
+      "<button type='button' class='cbtn' onclick='moreIslamicCards()'>" + ({ ru: "Показать ещё", en: "Show more", ar: "عرض المزيد" })[lng] + "</button>" +
     "</div>";
   };
 
-  window.randomIslamicStyle = function () {
-    const sel = document.getElementById("ec-stl");
-    if (!sel) return;
-    const cur = parseInt(sel.value, 10) || 0;
-    let next = Math.floor(Math.random() * STYLES.length);
-    if (next === cur) next = (cur + 1) % STYLES.length;
-    sel.value = String(next);
-    window.drawIslamicCard();
-  };
+  /* ---------- Галерея: сюжеты × цвета × рамки × пожелания ---------- */
+  const SCENES = 12;
+  const WISHES = [
+    { ru: "Пусть в вашем доме всегда будут мир и достаток", en: "May your home always have peace and plenty", ar: "أَدَامَ اللَّهُ السَّلَامَ وَالْبَرَكَةَ فِي بَيْتِكُمْ" },
+    { ru: "Здоровья вам и вашим близким, радости в каждом дне", en: "Health to you and your family, joy every day", ar: "مَتَّعَكُمُ اللَّهُ بِالصِّحَّةِ وَالْعَافِيَةِ" },
+    { ru: "Пусть Всевышний примет ваши молитвы", en: "May the Almighty accept your prayers", ar: "تَقَبَّلَ اللَّهُ دُعَاءَكُمْ" },
+    { ru: "Света в сердце, тепла в семье и успеха в делах", en: "Light in your heart, warmth at home, success in work", ar: "أَنَارَ اللَّهُ قُلُوبَكُمْ وَوَفَّقَكُمْ" }
+  ];
+  const PAGE = 24;
+  let picked = 0, shown = PAGE, galKey = "";
+
+  function config(n) {
+    return { scene: n % SCENES, st: STYLES[(n + Math.floor(n / SCENES)) % STYLES.length], frame: Math.floor(n / 144) % 4, wish: Math.floor(n / 576) % (WISHES.length + 1), seed: n + 1 };
+  }
+  const TOTAL = SCENES * STYLES.length * 4 * (WISHES.length + 1);
+  /* порядок перемешан, чтобы соседние карточки заметно различались */
+  const cardAt = i => config((i * 727) % TOTAL);
+
+  function rng(a) { return function () { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; }; }
+  function disc(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+  function poly(c, p) { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); }
+  function star(c, x, y, r, n, k) { const p = []; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, d = i % 2 ? r * k : r; p.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } poly(c, p); }
+  function moon(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0.35 * Math.PI, 1.75 * Math.PI); c.quadraticCurveTo(x - r * 0.5, y, x + r * Math.cos(0.35 * Math.PI), y + r * Math.sin(0.35 * Math.PI)); c.fill(); }
+  function dome(c, x, y, r) { c.beginPath(); c.moveTo(x - r, y); c.bezierCurveTo(x - r * 1.25, y - r, x - r * 0.1, y - r * 1.15, x, y - r * 1.6); c.bezierCurveTo(x + r * 0.1, y - r * 1.15, x + r * 1.25, y - r, x + r, y); c.fill(); c.fillRect(x - r, y, r * 2, 1350 - y); }
+  function tower(c, x, top) { c.fillRect(x - 17, top, 34, 1350 - top); c.fillRect(x - 28, top + 70, 56, 14); dome(c, x, top, 22); }
+  function lamp(c, x, y, s) { c.fillRect(x - 2, 60, 4, y - 60); poly(c, [[x, y], [x + 38 * s, y + 34 * s], [x + 25 * s, y + 105 * s], [x - 25 * s, y + 105 * s], [x - 38 * s, y + 34 * s]]); c.fillRect(x - 16 * s, y + 105 * s, 32 * s, 12 * s); }
+  function flowerAt(c, x, y, r) { for (let i = 0; i < 6; i++) disc(c, x + Math.cos(i * 1.047) * r, y + Math.sin(i * 1.047) * r, r * 0.62); c.save(); c.globalAlpha = 1; c.fillStyle = "#fff"; disc(c, x, y, r * 0.45); c.restore(); }
+  function palm(c, x, y, s) { c.lineWidth = 16 * s; c.beginPath(); c.moveTo(x, 1350); c.quadraticCurveTo(x + 30 * s, y + 150, x, y); c.stroke(); c.lineWidth = 9 * s; [-130, -85, -30, 40, 95, 135].forEach(d => { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + d * s * 0.6, y - 80 * s, x + d * s * 1.3, y + 25 * s); c.stroke(); }); }
+
+  function drawScene(c, cfg) {
+    const R = rng(cfg.seed * 7919 + 13), W = 1080, H = 1350;
+    c.save(); c.fillStyle = c.strokeStyle = cfg.st.gold;
+    c.globalAlpha = 0.55;
+    for (let i = 0; i < 35; i++) disc(c, 90 + R() * 900, 190 + R() * 220, 1.5 + R() * 3);
+    c.globalAlpha = 0.8;
+    const s = cfg.scene;
+    if (s === 0) { dome(c, 540, 1140, 170); dome(c, 310, 1210, 85); dome(c, 770, 1210, 85); tower(c, 160, 970); tower(c, 920, 970); moon(c, 870, 290, 70); }
+    else if (s === 1) { [150, 310, 770, 930].forEach((x, i) => lamp(c, x, 200 + R() * 90 + (i % 3 ? 60 : 0), 0.9 + R() * 0.3)); lamp(c, 540, 225, 1); for (let x = 100; x < 1000; x += 70) star(c, x, 1150 + Math.sin(x / 90) * 40, 18, 8, 0.45); }
+    else if (s === 2) { disc(c, 250 + R() * 580, 1030, 110); c.globalAlpha = 0.9; c.beginPath(); c.moveTo(0, 1110); c.quadraticCurveTo(380, 990, 1080, 1180); c.lineTo(1080, H); c.lineTo(0, H); c.fill(); palm(c, 170, 960, 1); palm(c, 920, 1020, 0.8); moon(c, 220, 290, 55); }
+    else if (s === 3) { for (let i = 0; i < 26; i++) { const left = i % 2; flowerAt(c, left ? 90 + R() * 260 : 730 + R() * 260, 1020 + R() * 220, 16 + R() * 24); } for (let i = 0; i < 8; i++) flowerAt(c, i < 4 ? 110 + R() * 190 : 780 + R() * 190, 180 + R() * 180, 12 + R() * 16); }
+    else if (s === 4) { c.lineWidth = 3; for (let x = 108; x <= 980; x += 108) for (let y = 1010; y <= 1230; y += 108) { star(c, x, y, 48, 8, 0.6); c.strokeRect(x - 54, y - 54, 108, 108); } for (let x = 160; x < 960; x += 152) star(c, x, 260, 30, 8, 0.5); }
+    else if (s === 5) { c.lineWidth = 4; const n = 10 + (cfg.seed % 7); for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n; c.beginPath(); c.ellipse(540 + Math.cos(a) * 75, 1055 + Math.sin(a) * 75, 98, 38, a, 0, Math.PI * 2); c.stroke(); } star(c, 540, 1055, 65, n, 0.55); star(c, 540, 270, 55, n, 0.55); }
+    else if (s === 6) { moon(c, 540, 300, 120); star(c, 600, 300, 38, 5, 0.45); for (let i = 0; i < 14; i++) star(c, 100 + R() * 880, 970 + R() * 260, 12 + R() * 24, 5, 0.45); }
+    else if (s === 7) { c.globalAlpha = 0.45; poly(c, [[0, 1200], [270, 960], [520, 1200]]); poly(c, [[300, 1220], [700, 930], [1080, 1220]]); c.globalAlpha = 0.8; disc(c, 250, 930, 65); dome(c, 560, 1180, 90); tower(c, 430, 1040); tower(c, 690, 1040); c.fillRect(0, 1210, W, H); }
+    else if (s === 8) { c.lineWidth = 5; for (let y = 1120; y < 1270; y += 38) { c.beginPath(); for (let x = 70; x <= 1010; x += 20) c.lineTo(x, y + Math.sin(x / 45 + y) * 9); c.stroke(); } dome(c, 540, 1050, 100); c.clearRect(0, 0, 0, 0); c.fillRect(380, 1090, 320, 14); moon(c, 210, 300, 75); }
+    else if (s === 9) { for (let i = 0; i < 12; i++) { const x = 110 + R() * 860, y = i < 8 ? 990 + R() * 140 : 210 + R() * 90, r = 28 + R() * 20; c.beginPath(); c.ellipse(x, y, r, r * 1.3, 0, 0, Math.PI * 2); c.fill(); c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + r * 1.3); c.quadraticCurveTo(x + 25, y + r * 2.2, x, y + r * 3); c.stroke(); } }
+    else if (s === 10) { c.lineWidth = 16; [0, 1].forEach(i => { c.beginPath(); c.arc(485 + i * 110, 1080, 90, 0, Math.PI * 2); c.stroke(); }); star(c, 485, 975, 28, 4, 0.4); for (let i = 0; i < 16; i++) flowerAt(c, i % 2 ? 100 + R() * 220 : 760 + R() * 220, 990 + R() * 240, 9 + R() * 14); }
+    else { c.lineWidth = 6; for (let x = 100; x < 980; x += 176) { c.beginPath(); c.moveTo(x, 1270); c.lineTo(x, 1080); c.quadraticCurveTo(x + 10, 1010, x + 88, 970); c.quadraticCurveTo(x + 166, 1010, x + 176, 1080); c.lineTo(x + 176, 1270); c.stroke(); lamp(c, x + 88, 1040, 0.55); } moon(c, 540, 270, 60); }
+    c.restore();
+  }
+
+  function drawFrame(c, cfg) {
+    c.strokeStyle = c.fillStyle = cfg.st.gold;
+    const box = (m, w) => { c.lineWidth = w; c.strokeRect(m, m, 1080 - 2 * m, 1350 - 2 * m); };
+    if (cfg.frame === 0) { box(48, 6); box(68, 2); }
+    else if (cfg.frame === 1) { box(52, 3); [[52, 52], [1028, 52], [52, 1298], [1028, 1298]].forEach(p => star(c, p[0], p[1], 36, 8, 0.6)); }
+    else if (cfg.frame === 2) { for (let x = 48; x <= 1032; x += 41) { disc(c, x, 48, 7); disc(c, x, 1302, 7); } for (let y = 89; y < 1300; y += 41.8) { disc(c, 48, y, 7); disc(c, 1032, y, 7); } }
+    else { box(40, 14); box(72, 3); }
+  }
+
+  function textsFor(cfg, occ, lng, note) {
+    const w = cfg.wish ? WISHES[cfg.wish - 1] : occ.sub;
+    return note || w[lng] || w.en;
+  }
+
+  function paint(cv, cfg, occ, lng, name, note) {
+    const c = cv.getContext("2d");
+    c.setTransform(cv.width / 1080, 0, 0, cv.height / 1350, 0, 0);
+    const g = c.createLinearGradient(0, 0, 1080, 1350);
+    g.addColorStop(0, cfg.st.bg1); g.addColorStop(1, cfg.st.bg2);
+    c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    drawScene(c, cfg.scene === 10 && occ.id !== "nikah" ? Object.assign({}, cfg, { scene: 5 }) : cfg);
+    drawFrame(c, cfg);
+    c.textAlign = "center"; c.fillStyle = cfg.st.gold;
+    c.font = "44px " + CARD_FONT;
+    c.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", 540, 150);
+    c.font = "bold 78px " + CARD_FONT;
+    let y = 500;
+    wrapLines(c, occ.arTitle, 900).forEach(t => { c.fillText(t, 540, y); y += 120; });
+    c.fillStyle = cfg.st.txt;
+    if (name) { c.font = "bold 54px " + CARD_FONT + ", system-ui, sans-serif"; c.fillText(name, 540, y + 10); y += 85; }
+    const sub = textsFor(cfg, occ, lng, note);
+    c.font = /[\u0600-\u06FF]/.test(sub) ? "46px " + CARD_FONT : "600 40px system-ui, -apple-system, sans-serif";
+    y += 20;
+    wrapLines(c, sub, 860).forEach(t => { c.fillText(t, 540, y); y += 56; });
+    c.fillStyle = cfg.st.gold; c.font = "bold 26px system-ui, sans-serif";
+    c.shadowColor = cfg.st.bg1; c.shadowBlur = 12; c.fillText("AURA ONE", 540, 1282); c.shadowBlur = 0;
+  }
+
+  function fillGallery(lng) {
+    const gal = document.getElementById("ec-gal");
+    if (!gal) return;
+    const occI = parseInt((document.getElementById("ec-occ") || {}).value, 10) || 0;
+    const key = occI + lng + document.fonts.status;
+    if (gal.dataset.key !== key) { gal.innerHTML = ""; gal.dataset.key = key; }
+    for (let i = gal.children.length; i < shown; i++) {
+      const t = document.createElement("canvas");
+      t.width = 216; t.height = 270;
+      t.style.cssText = "width:100%;height:auto;border-radius:8px;cursor:pointer;border:3px solid transparent;";
+      paint(t, cardAt(i + occI * 17), OCCASIONS[occI], lng, "", "");
+      t.onclick = function () { picked = i; window.drawIslamicCard(); document.getElementById("ec-canvas").scrollIntoView({ behavior: "smooth", block: "center" }); };
+      gal.appendChild(t);
+    }
+    Array.from(gal.children).forEach((t, i) => { t.style.borderColor = i === picked ? "#38bdf8" : "transparent"; });
+  }
+
+  window.moreIslamicCards = function () { shown += PAGE; fillGallery(getCurLang()); };
+
+  window.randomIslamicStyle = function () { picked = Math.floor(Math.random() * TOTAL); window.drawIslamicCard(); };
 
   window.drawIslamicCard = function (lang) {
     const cv = document.getElementById("ec-canvas");
     if (!cv || !cv.getContext) return;
     const lng = getCurLang(lang);
-    const occEl = document.getElementById("ec-occ");
-    const stlEl = document.getElementById("ec-stl");
-    const nameEl = document.getElementById("ec-name");
-    const noteEl = document.getElementById("ec-note");
-
-    const occ = OCCASIONS[occEl ? (parseInt(occEl.value, 10) || 0) : 0] || OCCASIONS[0];
-    const st = STYLES[stlEl ? (parseInt(stlEl.value, 10) || 0) : 0] || STYLES[0];
-    const recName = nameEl ? nameEl.value.trim() : "";
-    const extraNote = noteEl ? noteEl.value.trim() : "";
-
-    const ctx = cv.getContext("2d");
-    const W = cv.width, H = cv.height;
-
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, st.bg1);
-    grad.addColorStop(1, st.bg2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    drawArtLayer(ctx, W, H, st);
-
-    ctx.strokeStyle = st.gold;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(68, 68, W - 136, H - 136);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = st.gold;
-    ctx.font = "44px " + CARD_FONT;
-    ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", W / 2, 165);
-
-    ctx.font = "bold 78px " + CARD_FONT;
-    const arLines = wrapLines(ctx, occ.arTitle, W - 180);
-    let y = 510;
-    for (let i = 0; i < arLines.length; i++) {
-      ctx.fillText(arLines[i], W / 2, y);
-      y += 125;
-    }
-
-    ctx.fillStyle = st.txt;
-    if (recName) {
-      ctx.font = "bold 54px " + CARD_FONT + ", system-ui, sans-serif";
-      ctx.fillText(recName, W / 2, y + 30);
-      y += 95;
-    }
-
-    const mainSub = extraNote || (occ.sub[lng] || occ.sub.en);
-    const isSubAr = /[\u0600-\u06FF]/.test(mainSub);
-    ctx.font = isSubAr ? ("46px " + CARD_FONT) : "600 40px system-ui, -apple-system, sans-serif";
-    const subLines = wrapLines(ctx, mainSub, W - 200);
-    y += 30;
-    for (let j = 0; j < subLines.length; j++) {
-      ctx.fillText(subLines[j], W / 2, y);
-      y += 64;
-    }
-
-    ctx.fillStyle = st.gold;
-    ctx.globalAlpha = 0.85;
-    ctx.font = "bold 28px system-ui, sans-serif";
-    ctx.fillText("AURA ONE", W / 2, H - 95);
-    ctx.globalAlpha = 1;
+    const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+    const occI = parseInt(val("ec-occ"), 10) || 0;
+    if (galKey !== String(occI)) { galKey = String(occI); picked = 0; shown = PAGE; }
+    paint(cv, cardAt(picked + occI * 17), OCCASIONS[occI], lng, val("ec-name"), val("ec-note"));
+    fillGallery(lng);
   };
 
   window.shareIslamicCard = function () {
