@@ -418,6 +418,7 @@
   };
 })();
 
+
 /* ===== AURA ONE: готовые открытки и видеооткрытки ===== */
 (function () {
   "use strict";
@@ -467,20 +468,60 @@
       c.beginPath(); c.moveTo(0, 1180); c.quadraticCurveTo(300, 1030, 640, 1190); c.quadraticCurveTo(870, 1290, 1080, 1120); c.lineTo(1080, 1350); c.lineTo(0, 1350); c.fill();
     }
   }
+  var Q = ["red roses bouquet","mosque night lights","ramadan lantern","pink roses dew","Sheikh Zayed Mosque","Kaaba Mecca","white flowers blossom","sunset sky clouds","crescent moon night","tulips field","prayer beads","dates food ramadan","waterfall forest","Blue Mosque Istanbul","orchid flower","Masjid an-Nabawi","peony flower","mountain lake sunrise"];
+  var SETS = [[0,1,3,4,7,6],[2,8,11,10,1,4],[4,13,0,2,15,6],[5,4,13,15,7,1],[8,7,17,2,4,6],[0,3,16,6,14,9],[6,3,16,14,9,0],[0,16,9,3,14,6],[6,17,12,14,3,7],[7,17,8,6,12,10],[17,9,3,7,16,12],[0,16,3,9,14,6],[5,15,4,13,10,7]];
+  var END = ["Мир вашему дому!","Баракат в каждом дне!","С любовью и дуа за вас.","Амин!","Да будет доволен вами Аллах.","Радости вашим близким!"];
+  var cache = {}, page = 0;
+
+  function photos(k, done) {
+    if (cache[k]) return done(cache[k]);
+    fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(Q[k] + " filetype:bitmap") + "&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960")
+      .then(function (r) { return r.json(); }).then(function (d) {
+        var out = [];
+        Object.values((d.query && d.query.pages) || {}).forEach(function (p) {
+          var i = p.imageinfo && p.imageinfo[0], m = i && i.extmetadata || {};
+          var lic = m.LicenseShortName ? m.LicenseShortName.value : "";
+          if (i && i.thumburl && /^(CC0|Public domain|CC BY)/i.test(lic))
+            out.push({ url: i.thumburl, credit: String(m.Artist ? m.Artist.value : "Wikimedia").replace(/<[^>]*>/g, "").trim().slice(0, 30) + " · " + lic });
+        });
+        cache[k] = out; done(out);
+      }).catch(function () { done([]); });
+  }
+  function gold(c, text, y, size, font, edge) {
+    var g = c.createLinearGradient(0, y - size, 0, y + 10);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.55, "#f2c14e"); g.addColorStop(1, "#b57914");
+    c.font = "bold " + size + "px " + font;
+    c.lineJoin = "round"; c.lineWidth = 12; c.strokeStyle = edge; c.strokeText(text, 540, y, 980);
+    c.fillStyle = g; c.fillText(text, 540, y, 980);
+  }
   function paint(cv, card) {
-    var c = cv.getContext("2d"), t = T[card[0]], p = P[(card[1] + card[0]) % 6];
-    var name = $("ec-name"), note = $("ec-note");
+    var c = cv.getContext("2d"), t = T[card[0]], n = card[1], look = n % 4;
+    var name = $("ec-name"), note = $("ec-note"), img = card.img;
     c.setTransform(cv.width / 1080, 0, 0, cv.height / 1350, 0, 0);
+    var p = P[[0, 2, 4][n % 3]];
     var g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, p[0]); g.addColorStop(1, p[1]);
     c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
-    art(c, card[1] % 6, p[2]);
-    c.fillStyle = p[2]; c.beginPath(); c.arc(540, 200, 90, 0.5, 5.2); c.bezierCurveTo(460, 120, 460, 280, 619, 243); c.fill();
-    c.textAlign = "center"; c.shadowColor = p[0]; c.shadowBlur = 14;
-    c.font = "bold 80px " + FONT; c.fillText(t[1], 540, 440, 940);
-    c.font = "bold 72px " + FONT; c.fillText(t[2], 540, 580, 940);
-    c.font = "52px " + FONT;
-    var y = lines(c, (note && note.value.trim()) || t[3][card[2]], 700, 68);
-    if (name && name.value.trim()) c.fillText(name.value.trim(), 540, y + 20, 900);
+    if (img) {
+      var k = Math.max(1080 / img.width, 1350 / img.height);
+      c.drawImage(img, (1080 - img.width * k) / 2, (1350 - img.height * k) / 2, img.width * k, img.height * k);
+    } else art(c, n % 6, p[2]);
+    var sh = c.createLinearGradient(0, 0, 0, 1350);
+    sh.addColorStop(0, "rgba(0,0,0,.7)"); sh.addColorStop(0.5, "rgba(0,0,0,.3)"); sh.addColorStop(1, "rgba(0,0,0,.6)");
+    c.fillStyle = sh; c.fillRect(0, 0, 1080, 1350);
+    c.strokeStyle = "#f2c14e"; c.lineWidth = 6;
+    if (look === 1) { c.beginPath(); c.moveTo(60, 1290); c.lineTo(60, 420); c.quadraticCurveTo(100, 90, 540, 40); c.quadraticCurveTo(980, 90, 1020, 420); c.lineTo(1020, 1290); c.closePath(); c.stroke(); }
+    if (look === 2) art(c, 1, "#f2c14e");
+    if (look === 3) { c.strokeRect(35, 35, 1010, 1280); c.strokeRect(55, 55, 970, 1240); }
+    c.textAlign = "center"; c.shadowColor = "rgba(0,0,0,.9)"; c.shadowBlur = 16;
+    var serif = "Georgia,serif", script = "'Marck Script',cursive", edge = ["#7a1010", "#0b3d2e", "#152a63", "#4a1540"][look];
+    gold(c, t[1], 300, 100, FONT, edge);
+    gold(c, t[2], 500, look % 2 ? 120 : 96, look % 2 ? script : serif, edge);
+    c.fillStyle = "#fff"; c.font = "italic bold 56px " + serif;
+    var y = lines(c, (note && note.value.trim()) || t[3][n % 4] + ".", 670, 76);
+    if (card[0] !== 9) gold(c, END[(n + Math.floor(n / 4)) % 6], y + 90, 68, script, edge);
+    if (name && name.value.trim()) gold(c, name.value.trim(), 1210, 58, script, edge);
+    c.fillStyle = "#fff"; c.font = "20px sans-serif";
+    if (img) c.fillText(card.credit, 540, 1335, 1000);
     c.shadowBlur = 0;
   }
 
@@ -491,14 +532,23 @@
     if (sel && cv && !busy) paint(cv, sel);
   };
 
-  function grid() {
-    var g = $("ec-ready"); g.innerHTML = "";
-    for (var i = 0; i < 24; i++) (function (card) {
-      var cv = document.createElement("canvas");
-      cv.width = 270; cv.height = 338; cv.style.cssText = "width:100%;border-radius:8px;";
+  function grid(more) {
+    var g = $("ec-ready");
+    if (more !== true) { g.innerHTML = ""; page = 0; } else page++;
+    var mine = theme, start = page * 12;
+    for (var i = start; i < start + 12; i++) (function (i) {
+      var card = [mine, i], cv = document.createElement("canvas");
+      cv.width = 432; cv.height = 540; cv.style.cssText = "width:100%;border-radius:10px;";
       cv.onclick = function () { sel = card; clip = null; $("ec-vid").textContent = "🎬 Видеооткрытка"; window.drawIslamicCard(); $("ec-canvas").scrollIntoView({ block: "center" }); };
       g.appendChild(cv); paint(cv, card);
-    })([theme, i % 6, Math.floor(i / 6)]);
+      photos(SETS[mine][i % 6], function (list) {
+        var item = list[Math.floor(i / 6) % (list.length || 1)];
+        if (!item) return;
+        var img = new Image(); img.crossOrigin = "anonymous";
+        img.onload = function () { card.img = img; card.credit = item.credit; paint(cv, card); if (sel === card) window.drawIslamicCard(); };
+        img.src = item.url;
+      });
+    })(i);
   }
 
   function send(file) {
@@ -538,20 +588,23 @@
     var box = document.createElement("div");
     box.innerHTML = "<button type='button' id='ec-vid' class='cbtn' style='margin-top:10px;'>🎬 Видеооткрытка</button>" +
       "<select id='ec-theme' class='inp' style='margin-top:12px;'>" + T.map(function (t, i) { return "<option value='" + i + "'>" + t[0] + "</option>"; }).join("") + "</select>" +
-      "<div id='ec-ready' style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;'></div>";
+      "<div id='ec-ready' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;'></div><button type='button' id='ec-more' class='cbtn'>Ещё открытки</button>";
     before.parentNode.insertBefore(box, before);
-    clip = null; sel = [theme, 0, 0];
+    clip = null; sel = [theme, 0];
     $("ec-vid").onclick = video;
+    $("ec-more").onclick = function () { grid(true); };
+    if (!$("ec-script")) { var f = document.createElement("link"); f.id = "ec-script"; f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Marck+Script&display=swap"; document.head.appendChild(f); }
     $("ec-theme").value = theme;
-    $("ec-theme").onchange = function () { theme = +this.value; sel = [theme, 0, 0]; clip = null; grid(); window.drawIslamicCard(); };
+    $("ec-theme").onchange = function () { theme = +this.value; sel = [theme, 0]; clip = null; grid(); window.drawIslamicCard(); };
     var reset = function () { sel = null; clip = null; };
     $("ec-gal").addEventListener("click", reset, true);
     $("ec-occ").addEventListener("change", function () { reset(); window.drawIslamicCard(); });
     ["ec-name", "ec-note"].forEach(function (id) { $(id).addEventListener("input", function () { clip = null; $("ec-vid").textContent = "🎬 Видеооткрытка"; }); });
     var ready = function () { grid(); window.drawIslamicCard(); };
     ready();
-    if (document.fonts) setTimeout(function () { document.fonts.load("bold 80px Amiri", "عِيدُ").then(ready); }, 800);
+    if (document.fonts) setTimeout(function () { Promise.all([document.fonts.load("bold 80px Amiri", "عِيدُ"), document.fonts.load("80px 'Marck Script'", "Джума")]).then(ready); }, 800);
   }
   var baseRender = window.renderEidCards;
   window.renderEidCards = function (lang) { setTimeout(mount, 0); return baseRender(lang); };
 })();
+
