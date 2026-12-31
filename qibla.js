@@ -1,4 +1,4 @@
-/* AURA ONE — Islamic Center (All 8 Upgrades Unified) */
+/* AURA ONE — Islamic Center (All Upgrades Unified) */
 (function () {
   "use strict";
   const KAABA_LAT = 21.4225;
@@ -53,16 +53,6 @@
     const y = Math.sin(dLon) * Math.cos(mLat);
     const x = Math.cos(uLat) * Math.sin(mLat) - Math.sin(uLat) * Math.cos(mLat) * Math.cos(dLon);
     return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
-  }
-
-  function calcDistanceKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
   function stopLiveCompass() {
@@ -123,22 +113,19 @@
         t: "\u{1F54C} Islamic Center", backMenu: "\u{2B05} All 9 Sections",
         tiles: [["\u{1F54C}","Prayer Times"],["\u{1F9ED}","Live Qibla"],["\u{1F4D6}","Holy Quran"],["\u{1F4C5}","Hijri Calendar"],["\u{1F4B0}","Zakat 2.5%"],["\u{1F932}","Azkar"],["\u{2728}","99 Names"],["\u{1F4FF}","Hadith & Tasbih"],["\u{1F48C}","Eid Cards"]],
         gps: "\u{1F4CD} Auto-Detect Location (GPS)", cityPh: "City (Mecca, Cairo, Riyadh)...", btnCity: "Show",
-        zkCash: "Cash & Bank Savings", zkGold: "Gold & Silver Value", zkTrade: "Business Goods Value", zkDebt: "Debts to Subtract", zkNisab: "Current Nisab Threshold", zkBtn: "Calculate Zakat (2.5%)",
-        compassBtn: "\u{1F9ED} Activate Live Compass"
+        zkCash: "Cash & Bank Savings", zkGold: "Gold & Silver Value", zkTrade: "Business Goods Value", zkDebt: "Debts to Subtract", zkNisab: "Current Nisab Threshold", zkBtn: "Calculate Zakat (2.5%)"
       },
       ru: {
         t: "\u{1F54C} Исламский центр", backMenu: "\u{2B05} Все 9 разделов",
         tiles: [["\u{1F54C}","Время намаза"],["\u{1F9ED}","Живая Кибла"],["\u{1F4D6}","Коран (Мусхаф)"],["\u{1F4C5}","Календарь Хиджры"],["\u{1F4B0}","Расчёт Закята"],["\u{1F932}","Азкары"],["\u{2728}","99 Имён Аллаха"],["\u{1F4FF}","Хадисы и Тасбих"],["\u{1F48C}","Открытки"]],
         gps: "\u{1F4CD} Моё местоположение (GPS)", cityPh: "Город (Мекка, Каир, Махачкала)...", btnCity: "Найти",
-        zkCash: "Наличные и деньги на счетах", zkGold: "Стоимость золота и серебра", zkTrade: "Стоимость товаров для торговли", zkDebt: "Долги (вычитаются)", zkNisab: "Текущий порог Нисаба", zkBtn: "Рассчитать Закят (2.5%)",
-        compassBtn: "\u{1F9ED} Включить живой компас"
+        zkCash: "Наличные и деньги на счетах", zkGold: "Стоимость золота и серебра", zkTrade: "Стоимость товаров для торговли", zkDebt: "Долги (вычитаются)", zkNisab: "Текущий порог Нисаба", zkBtn: "Рассчитать Закят (2.5%)"
       },
       ar: {
-        t: "\u{1F54C} المركز الإسلامي", backMenu: "كل الأقسام (9) \u{27A1}",
-        tiles: [["\u{1F54C}","مواقيت الصلاة"],["\u{1F9ED}","بوصلة القبلة"],["\u{1F4D6}","المصحف الشريف"],["\u{1F4C5}","التقويم الهجري"],["\u{1F4B0}","حاسبة الزكاة"],["\u{1F932}","حصن المسلم"],["\u{2728}","أسماء الله الحسنى"],["\u{1F4FF}","أحاديث ومسبحة"],["\u{1F48C}","بطاقات تهنئة"]],
-        gps: "\u{1F4CD} تحديد موقعي تلقائياً (GPS)", cityPh: "المدينة (مكة، القاهرة، الرياض)...", btnCity: "عرض",
-        zkCash: "النقد والمدخرات البنكية", zkGold: "قيمة الذهب والفضة", zkTrade: "عروض التجارة والبضائع", zkDebt: "الديون المستحقة عليك", zkNisab: "نصاب الزكاة الحالي", zkBtn: "احسب الزكاة (2.5%)",
-        compassBtn: "\u{1F9ED} تشغيل البوصلة الحية"
+        t: "\u{1F54C} \u0627\u0644\u0645\u0631\u0643\u0632 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064A", backMenu: "\u0643\u0644 \u0627\u0644\u0623\u0642\u0633\u0627\u0645 (9) \u{27A1}",
+        tiles: [["\u{1F54C}","\u0645\u0648\u0627\u0642\u064A\u062A \u0627\u0644\u0635\u0644\u0627\u0629"],["\u{1F9ED}","\u0628\u0648\u0635\u0644\u0629 \u0627\u0644\u0642\u0628\u0644\u0629"],["\u{1F4D6}","\u0627\u0644\u0645\u0635\u062D\u0641 \u0627\u0644\u0634\u0631\u064A\u0641"],["\u{1F4C5}","\u0627\u0644\u062A\u0642\u0648\u064A\u0645 \u0627\u0644\u0647\u062C\u0631\u064A"],["\u{1F4B0}","\u062D\u0627\u0633\u0628\u0629 \u0627\u0644\u0632\u0643\u0627\u0629"],["\u{1F932}","\u062D\u0635\u0646 \u0627\u0644\u0645\u0633\u0644\u0645"],["\u{2728}","\u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0644\u0647 \u0627\u0644\u062D\u0633\u0646\u0649"],["\u{1F4FF}","\u0623\u062D\u0627\u062F\u064A\u062B \u0648\u0645\u0633\u0628\u062D\u0629"],["\u{1F48C}","\u0628\u0637\u0627\u0642\u0627\u062A \u062A\u0647\u0646\u0626\u0629"]],
+        gps: "\u{1F4CD} \u062A\u062D\u062F\u064A\u062F \u0645\u0648\u0642\u0639\u064A \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B (GPS)", cityPh: "\u0627\u0644\u0645\u062F\u064A\u0646\u0629 (\u0645\u0643\u0629\u060C \u0627\u0644\u0642\u0627\u0647\u0631\u0629\u060C \u0627\u0644\u0631\u064A\u0627\u0636)...", btnCity: "\u0639\u0631\u0636",
+        zkCash: "\u0627\u0644\u0646\u0642\u062F \u0648\u0627\u0644\u0645\u062F\u062E\u0631\u0627\u062A \u0627\u0644\u0628\u0646\u0643\u064A\u0629", zkGold: "\u0642\u064A\u0645\u0629 \u0627\u0644\u0630\u0647\u0628 \u0648\u0627\u0644\u0641\u0636\u0629", zkTrade: "\u0639\u0631\u0648\u0636 \u0627\u0644\u062A\u062C\u0627\u0631\u0629 \u0648\u0627\u0644\u0628\u0636\u0627\u0626\u0639", zkDebt: "\u0627\u0644\u062F\u064A\u0648\u0646 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629 \u0639\u0644\u064A\u0643", zkNisab: "\u0646\u0635\u0627\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 \u0627\u0644\u062D\u0627\u0644\u064A", zkBtn: "\u0627\u062D\u0633\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 (2.5%)"
       }
     }[lng];
 
@@ -196,7 +183,14 @@
 
     const c5 = mk("div", "display:none;", wrap);
     c5.id = "isl-5";
-    [["zk-c", L.zkCash], ["zk-g", L.zkGold], ["zk-t", L.zkTrade], ["zk-d", L.zkDebt], ["zk-n", L.zkNisab]].forEach(function (pair) {
+    const zkFields = new Array(
+      new Array("zk-c", L.zkCash),
+      new Array("zk-g", L.zkGold),
+      new Array("zk-t", L.zkTrade),
+      new Array("zk-d", L.zkDebt),
+      new Array("zk-n", L.zkNisab)
+    );
+    zkFields.forEach(function (pair) {
       const inp = mk("input", "", c5);
       inp.id = pair[0];
       inp.className = "inp";
@@ -237,98 +231,15 @@
     setTimeout(function () { hydrateMountedWidgets(lng, seq, 0); }, 0);
     return wrap.outerHTML;
   };
-    function mountAsmaNasheedPlayer(lng) {
-    const c7 = document.getElementById("isl-7");
-    if (!c7) return;
-    let bar = document.getElementById("asma-nasheed-bar");
-    if (!bar) {
-      bar = mk("div", "background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:12px;text-align:center;", null);
-      bar.id = "asma-nasheed-bar";
-      c7.insertBefore(bar, c7.firstChild);
-    }
-    bar.replaceChildren();
-    const title = lng === "ru"
-      ? "\u{1F3B5} Нашид: 99 Прекрасных Имён Аллаха"
-      : (lng === "ar" ? "\u{1F3B5} أنشودة أسماء الله الحسنى" : "\u{1F3B5} Nasheed: 99 Names of Allah");
-
-    mk("div", "font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;", bar, title);
-
-    const audio = mk("audio", "width:100%;height:42px;border-radius:10px;", bar);
-    audio.id = "asma-nasheed-audio";
-    audio.controls = true;
-    audio.preload = "metadata";
-
-    const host = ["archive", "org"].join(".");
-    const s1 = document.createElement("source");
-    s1.src = location.protocol + "//" + host + "/download/AsmaUlHusna_201606/Asma%20Ul%20Husna.mp3";
-    s1.type = "audio/mpeg";
-
-    const s2 = document.createElement("source");
-    s2.src = location.protocol + "//" + host + "/download/asma-ul-husna-99-nama-allah/asma-ul-husna-99-nama-allah.mp3";
-    s2.type = "audio/mpeg";
-
-    audio.appendChild(s1);
-    audio.appendChild(s2);
-  }
-
-  window.openIslCard = function (v) {
-    const idx = Number(v);
-    activeIslCard = idx;
-    currentLang = normLang();
-    bindFallbackDomEvents();
-    const grid = document.getElementById("isl-grid");
-    const backBtn = document.getElementById("isl-back-btn");
-    if (grid) grid.style.display = "none";
-    if (backBtn) backBtn.style.display = "block";
-    for (let i = 1; i <= 9; i++) {
-      const el = document.getElementById("isl-" + i);
-      if (el) el.style.display = (i === idx) ? "block" : "none";
-    }
-    if (idx !== 7) {
-      const au = document.getElementById("asma-nasheed-audio");
-      if (au && !au.paused) { try { au.pause(); } catch (e) {} }
-    }
-    const pBox = document.getElementById("isl-p-res");
-    if (idx === 1 && pBox && !pBox.childNodes.length) window.loadPrayerCity("Mecca");
-    if (idx === 2 && window.AuraCompass) window.AuraCompass.refresh();
-    else stopLiveCompass();
-    if (idx === 3 && typeof window.initMushafUI === "function") window.initMushafUI(currentLang);
-    if (idx === 4 && typeof window.renderHijriCal === "function") window.renderHijriCal(currentLang);
-    if (idx === 6 && typeof window.renderAzkar === "function") window.renderAzkar(currentLang);
-    if (idx === 7) {
-      if (typeof window.renderNames99 === "function") window.renderNames99(currentLang);
-      mountAsmaNasheedPlayer(currentLang);
-    }
-    if (idx === 8) renderFullHadithTasbih(currentLang);
-    if (idx === 9 && typeof window.drawIslamicCard === "function") window.drawIslamicCard(currentLang);
-  };
-
-  window.backIslGrid = function () {
-    activeIslCard = 0;
-    stopLiveCompass();
-    const au = document.getElementById("asma-nasheed-audio");
-    if (au && !au.paused) { try { au.pause(); } catch (e) {} }
-    const c8 = document.getElementById("isl-8");
-    if (c8) c8.style.cssText = "display:none;";
-    for (let i = 1; i <= 9; i++) {
-      const el = document.getElementById("isl-" + i);
-      if (el) el.style.display = "none";
-    }
-    const backBtn = document.getElementById("isl-back-btn");
-    const grid = document.getElementById("isl-grid");
-    if (backBtn) backBtn.style.display = "none";
-    if (grid) grid.style.display = "grid";
-  };
-
-  window.loadPrayerGPS = function () {
+    window.loadPrayerGPS = function () {
     currentLang = normLang();
     const box = document.getElementById("isl-p-res");
     if (!box) return;
     box.textContent = currentLang === "ru"
       ? "\u{1F4E1} Определение города и GPS..."
-      : (currentLang === "ar" ? "\u{1F4E1} جاري تحديد المدينة والموقع..." : "\u{1F4E1} Detecting city & GPS...");
+      : (currentLang === "ar" ? "\u{1F4E1} \u062C\u0627\u0631\u064A \u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0648\u0627\u0644\u0645\u0648\u0642\u0639..." : "\u{1F4E1} Detecting city & GPS...");
     if (!navigator.geolocation) {
-      box.textContent = currentLang === "ru" ? "GPS недоступен" : (currentLang === "ar" ? "نظام تحديد المواقع غير متاح" : "GPS unavailable");
+      box.textContent = currentLang === "ru" ? "GPS недоступен" : (currentLang === "ar" ? "\u0646\u0638\u0627\u0645 \u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D" : "GPS unavailable");
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -380,7 +291,7 @@
       const d = await fetchJsonTimeout(url, 12000);
       if (!box.isConnected) return;
       if (!d || !d.data || !d.data.timings || !d.data.date || !d.data.date.hijri) {
-        box.textContent = currentLang === "ru" ? "Город не найден" : (currentLang === "ar" ? "لم يتم العثور على المدينة" : "City not found");
+        box.textContent = currentLang === "ru" ? "Город не найден" : (currentLang === "ar" ? "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u062F\u064A\u0646\u0629" : "City not found");
         return;
       }
       const t = d.data.timings;
@@ -392,19 +303,19 @@
       }
       const mObj = h.month && typeof h.month === "object" ? h.month : {};
       const monthLabel = currentLang === "ar" ? (mObj.ar || mObj.en || "") : (mObj.en || mObj.ar || "");
-      const eraLabel = currentLang === "ru" ? "г. х." : (currentLang === "ar" ? "هـ" : "AH");
+      const eraLabel = currentLang === "ru" ? "г. х." : (currentLang === "ar" ? "\u0647\u0640" : "AH");
       const hijriStr = [h.day || "", monthLabel, h.year || "", eraLabel].filter(Boolean).join(" ");
       const names = currentLang === "ru"
         ? ["Фаджр", "Восход", "Зухр", "Аср", "Магриб", "Иша"]
-        : (currentLang === "ar" ? ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"] : ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]);
-      const rows = [
-        ["\u{1F305}", names[0], t.Fajr],
-        ["\u{2600}\u{FE0F}", names[1], t.Sunrise],
-        ["\u{1F55B}", names[2], t.Dhuhr],
-        ["\u{1F324}\u{FE0F}", names[3], t.Asr],
-        ["\u{1F307}", names[4], t.Maghrib],
-        ["\u{1F319}", names[5], t.Isha]
-      ];
+        : (currentLang === "ar" ? ["\u0627\u0644\u0641\u062C\u0631", "\u0627\u0644\u0634\u0631\u0648\u0642", "\u0627\u0644\u0638\u0647\u0631", "\u0627\u0644\u0639\u0635\u0631", "\u0627\u0644\u0645\u063A\u0631\u0628", "\u0627\u0644\u0639\u0634\u0627\u0621"] : ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]);
+      const rows = new Array(
+        new Array("\u{1F305}", names[0], t.Fajr),
+        new Array("\u{2600}\u{FE0F}", names[1], t.Sunrise),
+        new Array("\u{1F55B}", names[2], t.Dhuhr),
+        new Array("\u{1F324}\u{FE0F}", names[3], t.Asr),
+        new Array("\u{1F307}", names[4], t.Maghrib),
+        new Array("\u{1F319}", names[5], t.Isha)
+      );
       box.replaceChildren();
       mk("div", "color:#f59e0b;font-weight:800;margin-bottom:6px;", box, "\u{1F4C5} " + hijriStr);
       mk("div", "color:#38bdf8;font-size:15px;margin-bottom:10px;", box, "\u{1F4CD} " + label);
@@ -414,14 +325,13 @@
         mk("b", "", row, String(item[2] || ""));
       });
     } catch (e) {
-      if (box.isConnected) box.textContent = currentLang === "ru" ? "Ошибка сети" : (currentLang === "ar" ? "خطأ في الشبكة" : "Network error");
+      if (box.isConnected) box.textContent = currentLang === "ru" ? "Ошибка сети" : (currentLang === "ar" ? "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u0634\u0628\u0643\u0629" : "Network error");
     }
   }
 
   window.startLiveCompass = function () {
     if (window.AuraCompass) window.AuraCompass.start();
   };
-
     function findGregorianForHijri(hMonth, hDay, lang) {
     try {
       const partFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "numeric", year: "numeric" });
@@ -499,8 +409,7 @@
       mk("div", "color:#f8fafc;font-size:16px;font-weight:600;line-height:1.35;text-align:" + (lang === "ar" ? "left" : "right") + ";", row, ev.t[lang]);
     });
   };
-
-  window.calcZakat = function () {
+    window.calcZakat = function () {
     const out = document.getElementById("zk-res");
     if (!out) return;
     const lng = normLang(currentLang);
@@ -529,43 +438,50 @@
       mk("b", "color:#22c55e;font-size:20px;", row2, zakat.toFixed(2));
     }
   };
-    const HADITH_BOOK = [
-    {
-      ar: "\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0627\u0644\u0623\u064E\u0639\u0652\u0645\u064E\u0627\u0644\u064F \u0628\u0650\u0627\u0644\u0646\u0651\u0650\u064A\u0651\u064E\u0627\u062A\u0650\u060C \u0648\u064E\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0644\u0650\u0643\u064F\u0644\u0651\u0650 \u0627\u0645\u0652\u0631\u0650\u0626\u064D \u0645\u064E\u0627 \u0646\u064E\u0648\u064E\u0649",
-      ru: "Поистине, дела оцениваются только по намерениям, и, поистине, каждому человеку достанется лишь то, что он намеревался обрести.",
-      en: "Actions are judged by intentions, and every person will get the reward according to what they intended.",
-      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
-    },
-    {
-      ar: "\u062E\u064E\u064A\u0652\u0631\u064F\u0643\u064F\u0645\u0652 \u0645\u064E\u0646\u0652 \u062A\u064E\u0639\u064E\u0644\u0651\u064E\u0645\u064E \u0627\u0644\u0652\u0642\u064F\u0631\u0652\u0622\u0646\u064E \u0648\u064E\u0639\u064E\u0644\u0651\u064E\u0645\u064E\u0647\u064F",
-      ru: "Лучший из вас тот, кто изучает Коран и обучает ему других.",
-      en: "The best among you are those who learn the Quran and teach it.",
-      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A", ru: "Сахих аль-Бухари", en: "Sahih al-Bukhari" }
-    },
-    {
-      ar: "\u0644\u064E\u0627 \u064A\u064F\u0624\u0652\u0645\u0650\u0646\u064F \u0623\u064E\u062D\u064E\u062F\u064F\u0643\u064F\u0645\u0652 \u062D\u064E\u062A\u0651\u064E\u0649 \u064A\u064F\u062D\u0650\u0628\u0651\u064E \u0644\u0650\u0623\u064E\u062E\u0650\u064A\u0647\u0650 \u0645\u064E\u0627 \u064A\u064F\u062D\u0650\u0628\u0651\u064F \u0644\u0650\u0646\u064E\u0641\u0652\u0633\u0650\u0647\u0650",
-      ru: "Не уверует никто из вас до тех пор, пока не станет желать своему брату того же, чего желает самому себе.",
-      en: "None of you truly believes until he loves for his brother what he loves for himself.",
-      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
-    },
-    {
-      ar: "\u0643\u064E\u0644\u0650\u0645\u064E\u062A\u064E\u0627\u0646\u0650 \u062E\u064E\u0641\u0650\u064A\u0641\u064E\u062A\u064E\u0627\u0646\u0650 \u0639\u064E\u0644\u064E\u0649 \u0627\u0644\u0644\u0651\u0650\u0633\u064E\u0627\u0646\u0650\u060C \u062B\u064E\u0642\u0650\u064A\u0644\u064E\u062A\u064E\u0627\u0646\u0650 \u0641\u0650\u064A \u0627\u0644\u0652\u0645\u0650\u064A\u0632\u064E\u0627\u0646\u0650\u060C \u062D\u064E\u0628\u0650\u064A\u0628\u064E\u062A\u064E\u0627\u0646\u0650 \u0625\u0650\u0644\u064E\u0649 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0646\u0650: \u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0648\u064E\u0628\u0650\u062D\u064E\u0645\u0652\u062F\u0650\u0647\u0650\u060C \u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0652\u0639\u064E\u0638\u0650\u064A\u0645\u0650",
-      ru: "Есть два слова, лёгкие для языка, тяжёлые на Весах и любимые Милостивым: «Слава Аллаху и хвала Ему, Слава Аллаху Великому».",
-      en: "Two words are light on the tongue, heavy on the Scales, and beloved to the Most Merciful: 'SubhanAllahi wa bihamdihi, SubhanAllahil-Azim.'",
-      src: { ar: "\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062E\u0627\u0631\u064A \u0648\u0645\u0633\u0644\u0645", ru: "Аль-Бухари и Муслим", en: "Sahih al-Bukhari & Muslim" }
-    },
-    {
-      ar: "\u0645\u064E\u0646\u0652 \u0633\u064E\u0644\u064E\u0643\u064E \u0637\u064E\u0631\u0650\u064A\u0642\u064B\u0627 \u064A\u064E\u0644\u0652\u062A\u064E\u0645\u0650\u0633\u064F \u0641\u0650\u064A\u0647\u0650 \u0639\u0650\u0644\u0652\u0645\u064B\u0627 \u0633\u064E\u0647\u0651\u064E\u0644\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u064F \u0644\u064E\u0647\u064F \u0628\u0650\u0647\u0650 \u0637\u064E\u0631\u0650\u064A\u0642\u064B\u0627 \u0625\u0650\u0644\u064E\u0649 \u0627\u0644\u0652\u062C\u064E\u0646\u0651\u064E\u0629\u0650",
-      ru: "Тому, кто вступил на путь поиска знаний, Аллах облегчит путь в Рай.",
-      en: "Whoever treads a path in search of knowledge, Allah will make easy for him the path to Paradise.",
-      src: { ar: "\u0631\u0648\u0627\u0647 \u0645\u0633\u0644\u0645", ru: "Сахих Муслим", en: "Sahih Muslim" }
-    }
-  ];
-    let curHadithIdx = 0;
+
+  const HADITH_FALLBACK = {
+    ar: "\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0627\u0644\u0623\u064E\u0639\u0652\u0645\u064E\u0627\u0644\u064F \u0628\u0650\u0627\u0644\u0646\u0651\u0650\u064A\u0651\u064E\u0627\u062A\u0650\u060C \u0648\u064E\u0625\u0650\u0646\u0651\u064E\u0645\u064E\u0627 \u0644\u0650\u0643\u064F\u0644\u0651\u0650 \u0627\u0645\u0652\u0631\u0650\u0626\u064D \u0645\u064E\u0627 \u0646\u064E\u0648\u064E\u0649",
+    ru: "Поистине, дела оцениваются только по намерениям, и, поистине, каждому человеку достанется лишь то, что он намеревался обрести.",
+    en: "Actions are judged by intentions, and every person will get the reward according to what they intended.",
+    src: { ar: "\u0635\u062D\u064A\u062D \u0627\u0644\u0628\u062E\u0627\u0631\u064A - \u062D\u062F\u064A\u062B 1", ru: "Сахих аль-Бухари, № 1", en: "Sahih al-Bukhari #1" }
+  };
+
+  let bukhariNum = 1;
+  let bukhariCache = {};
   let tasbihCount = 0;
   let tasbihTarget = 33;
+  const BUKHARI_MAX = 7563;
 
-  function renderFullHadithTasbih(lng) {
+  async function fetchBukhariHadith(num) {
+    const n = Math.max(1, Math.min(BUKHARI_MAX, Number(num) || 1));
+    if (bukhariCache[n]) return bukhariCache[n];
+    const cdn = location.protocol + "//" + ["cdn", "jsdelivr", "net"].join(".") + "/gh/fawazahmed0/hadith-api@1/editions/";
+    const resArr = await Promise.all(new Array(
+      fetchJsonTimeout(cdn + "ara-bukhari/" + n + ".json", 10000).catch(function () { return null; }),
+      fetchJsonTimeout(cdn + "rus-bukhari/" + n + ".json", 10000).catch(function () { return null; }),
+      fetchJsonTimeout(cdn + "eng-bukhari/" + n + ".json", 10000).catch(function () { return null; })
+    ));
+    const arRes = resArr[0];
+    const ruRes = resArr[1];
+    const enRes = resArr[2];
+    const arTxt = (arRes && arRes.hadiths && arRes.hadiths[0] && arRes.hadiths[0].text) || "";
+    const ruTxt = (ruRes && ruRes.hadiths && ruRes.hadiths[0] && ruRes.hadiths[0].text) || "";
+    const enTxt = (enRes && enRes.hadiths && enRes.hadiths[0] && enRes.hadiths[0].text) || "";
+    if (!arTxt && !ruTxt && !enTxt) return null;
+    const obj = {
+      ar: arTxt || HADITH_FALLBACK.ar,
+      ru: ruTxt || enTxt || "Перевод на русский для этого номера отсутствует в базе.",
+      en: enTxt || ruTxt || HADITH_FALLBACK.en,
+      src: {
+        ar: "\u0635\u062D\u064A\u062D \u0627\u0644\u0628\u062E\u0627\u0631\u064A - \u062D\u062F\u064A\u062B " + n,
+        ru: "Сахих аль-Бухари, № " + n,
+        en: "Sahih al-Bukhari #" + n
+      }
+    };
+    bukhariCache[n] = obj;
+    return obj;
+  }
+    async function renderFullHadithTasbih(lng) {
     const c8 = document.getElementById("isl-8");
     if (!c8) return;
     const lang = normLang(lng);
@@ -573,11 +489,10 @@
     c8.dir = lang === "ar" ? "rtl" : "ltr";
     c8.replaceChildren();
 
-    const item = HADITH_BOOK[curHadithIdx % HADITH_BOOK.length];
     const T = {
-      ru: { back: "\u{2B05} Назад в Исламский центр", title: "\u{1F4FF} Хадисы и Тасбих", prev: "\u{2B05} Пред.", next: "След. \u{27A1}", goal: "Цель:", reset: "Сбросить", done: "\u{2705} Цель достигнута!" },
-      en: { back: "\u{2B05} Back to Islamic Center", title: "\u{1F4FF} Hadith & Tasbih", prev: "\u{2B05} Prev", next: "Next \u{27A1}", goal: "Target:", reset: "Reset", done: "\u{2705} Target Reached!" },
-      ar: { back: "\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u0631\u0643\u0632 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064A \u{27A1}", title: "\u{1F4FF} \u0627\u0644\u0623\u062D\u0627\u062F\u064A\u062B \u0648\u0627\u0644\u0645\u0633\u0628\u062D\u0629", prev: "\u0627\u0644\u0633\u0627\u0628\u0642 \u{27A1}", next: "\u0627\u0644\u062A\u0627\u0644\u064A \u{2B05}", goal: "\u0627\u0644\u0647\u062F\u0641:", reset: "\u062A\u0635\u0641\u064A\u0631", done: "\u{2705} \u062A\u0645 \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0639\u062F\u062F!" }
+      ru: { back: "\u{2B05} Назад в Исламский центр", title: "\u{1F4FF} Сахих аль-Бухари", prev: "\u{2B05} Пред.", next: "След. \u{27A1}", go: "Открыть", ph: "№ 1..7563", load: "\u{23F3} Загрузка хадиса...", err: "Не удалось загрузить. Проверьте интернет.", goal: "Цель:", reset: "Сбросить", done: "\u{2705} Цель достигнута!" },
+      en: { back: "\u{2B05} Back to Islamic Center", title: "\u{1F4FF} Sahih al-Bukhari", prev: "\u{2B05} Prev", next: "Next \u{27A1}", go: "Open", ph: "# 1..7563", load: "\u{23F3} Loading hadith...", err: "Failed to load. Check connection.", goal: "Target:", reset: "Reset", done: "\u{2705} Target Reached!" },
+      ar: { back: "\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u0631\u0643\u0632 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064A \u{27A1}", title: "\u{1F4FF} \u0635\u062D\u064A\u062D \u0627\u0644\u0628\u062E\u0627\u0631\u064A", prev: "\u0627\u0644\u0633\u0627\u0628\u0642 \u{27A1}", next: "\u0627\u0644\u062A\u0627\u0644\u064A \u{2B05}", go: "\u0639\u0631\u0636", ph: "١..٧٥٦٣", load: "\u{23F3} \u062C\u0627\u0631\u064A \u0627\u0644\u062A\u062D\u0645\u064A\u0644...", err: "\u062A\u0639\u0630\u0631 \u0627\u0644\u062A\u062D\u0645\u064A\u0644", goal: "\u0627\u0644\u0647\u062F\u0641:", reset: "\u062A\u0635\u0641\u064A\u0631", done: "\u{2705} \u062A\u0645 \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0639\u062F\u062F!" }
     }[lang];
 
     const container = mk("div", "width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;", c8);
@@ -586,15 +501,25 @@
     backBtn.type = "button";
     backBtn.onclick = function () { window.backIslGrid(); };
 
-    mk("div", "font-size:22px;font-weight:900;color:#38bdf8;margin-bottom:12px;", container, T.title + " (" + (curHadithIdx + 1) + " / " + HADITH_BOOK.length + ")");
+    mk("div", "font-size:22px;font-weight:900;color:#38bdf8;margin-bottom:10px;", container, T.title + " (" + bukhariNum + " / " + BUKHARI_MAX + ")");
 
-    const hadithCard = mk("div", "background:#0f172a;border:2px solid #f59e0b;border-radius:18px;padding:18px 16px;margin-bottom:14px;", container);
-        const arDiv = mk("div", "font-family:'MadaniMushaf1440',serif;font-size:30px;line-height:2.0;color:#fde047;font-weight:400;text-align:right;", hadithCard, item.ar);
+    const jumpRow = mk("div", "display:flex;gap:8px;margin-bottom:12px;", container);
+    const numInp = mk("input", "flex:1;padding:11px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:17px;text-align:center;", jumpRow);
+    numInp.type = "number";
+    numInp.min = "1";
+    numInp.max = String(BUKHARI_MAX);
+    numInp.placeholder = T.ph;
+    numInp.value = String(bukhariNum);
+    numInp.onkeydown = function (e) {
+      if (e.key === "Enter") { e.preventDefault(); window.jumpBukhari(numInp.value); }
+    };
 
-    if (lang !== "ar") {
-      mk("div", "font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;", hadithCard, item[lang]);
-    }
-    mk("div", "font-size:16px;font-weight:700;color:#94a3b8;margin-top:12px;text-align:" + (lang === "ar" ? "left" : "right") + ";", hadithCard, "\u{1F4DA} " + item.src[lang]);
+    const goBtn = mk("button", "padding:0 18px;border-radius:10px;border:none;background:#f59e0b;color:#0f172a;font-size:16px;font-weight:900;cursor:pointer;", jumpRow, T.go);
+    goBtn.type = "button";
+    goBtn.onclick = function () { window.jumpBukhari(numInp.value); };
+
+    const hadithCard = mk("div", "background:#0f172a;border:2px solid #f59e0b;border-radius:18px;padding:18px 16px;margin-bottom:14px;min-height:120px;", container);
+    mk("div", "color:#94a3b8;font-size:18px;padding:24px 0;", hadithCard, T.load);
 
     const navRow = mk("div", "display:flex;gap:10px;margin-bottom:18px;", container);
     const prevBtn = mk("button", "flex:1;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:18px;font-weight:800;cursor:pointer;", navRow, T.prev);
@@ -604,28 +529,26 @@
     const nextBtn = mk("button", "flex:1;padding:14px;border-radius:12px;border:none;background:#38bdf8;color:#0f172a;font-size:18px;font-weight:900;cursor:pointer;", navRow, T.next);
     nextBtn.type = "button";
     nextBtn.onclick = function () { window.stepHadith(1); };
-        const tasbihCard = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;", container);
+
+    const tasbihCard = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:18px;padding:16px;", container);
     const topControls = mk("div", "display:flex;gap:8px;align-items:center;margin-bottom:12px;", tasbihCard);
 
     const dhikrSelect = mk("select", "flex:1;padding:12px;border-radius:10px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:18px;font-weight:800;", topControls);
-    const dhikrs = [
+    [
       "\u0633\u064F\u0628\u0652\u062D\u064E\u0627\u0646\u064E \u0627\u0644\u0644\u0651\u064E\u0647\u0650 (SubhanAllah)",
       "\u0627\u0644\u0652\u062D\u064E\u0645\u0652\u062F\u064F \u0644\u0650\u0644\u0651\u064E\u0647\u0650 (Alhamdulillah)",
       "\u0627\u0644\u0644\u0651\u064E\u0647\u064F \u0623\u064E\u0643\u0652\u0628\u064E\u0631\u064F (Allahu Akbar)",
       "\u0623\u064E\u0633\u0652\u062A\u064E\u063A\u0652\u0641\u0650\u0631\u064F \u0627\u0644\u0644\u0651\u064E\u0647\u064E (Astaghfirullah)",
       "\u0644\u064E\u0627 \u0625\u0650\u0644\u064E\u0670\u0647\u064E \u0625\u0650\u0644\u0651\u064E\u0627 \u0627\u0644\u0644\u0651\u064E\u0647\u064F (La ilaha illallah)"
-    ];
-    dhikrs.forEach(function (optText) {
+    ].forEach(function (optText) {
       const opt = document.createElement("option");
       opt.textContent = optText;
       dhikrSelect.appendChild(opt);
     });
-
-    const goalWrap = mk("div", "display:flex;align-items:center;gap:6px;color:#94a3b8;font-size:16px;font-weight:800;", topControls, T.goal);
+          const goalWrap = mk("div", "display:flex;align-items:center;gap:6px;color:#94a3b8;font-size:16px;font-weight:800;", topControls, T.goal);
     const goalSelect = mk("select", "padding:11px;border-radius:10px;background:#1e293b;color:#f59e0b;border:1px solid #475569;font-size:18px;font-weight:900;", goalWrap);
     goalSelect.onchange = function () { window.setTasbihTarget(this.value); };
-    const goals = new Array(33, 99, 100, 0);
-    goals.forEach(function (v) {
+    new Array(33, 99, 100, 0).forEach(function (v) {
       const opt = document.createElement("option");
       opt.value = String(v);
       opt.textContent = v === 0 ? "\u{221E}" : String(v);
@@ -647,9 +570,41 @@
     const resetBtn = mk("button", "width:100%;padding:13px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:17px;font-weight:800;cursor:pointer;", tasbihCard, T.reset);
     resetBtn.type = "button";
     resetBtn.onclick = function () { window.resetFullTasbih(); };
+
+    const requestedNum = bukhariNum;
+    const item = await fetchBukhariHadith(requestedNum);
+    if (!hadithCard.isConnected || requestedNum !== bukhariNum) return;
+    hadithCard.replaceChildren();
+    if (!item) {
+      const arFb = mk("div", "font-family:'MadaniMushaf1440',serif;font-size:30px;line-height:2.0;color:#fde047;font-weight:400;text-align:right;", hadithCard, HADITH_FALLBACK.ar);
+      arFb.dir = "rtl";
+      if (lang !== "ar") {
+        mk("div", "font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;", hadithCard, HADITH_FALLBACK[lang]);
+      }
+      mk("div", "font-size:15px;color:#f87171;margin-top:10px;", hadithCard, T.err);
+      return;
+    }
+
+    const arDiv = mk("div", "font-family:'MadaniMushaf1440',serif;font-size:30px;line-height:2.0;color:#fde047;font-weight:400;text-align:right;", hadithCard, item.ar);
+    arDiv.dir = "rtl";
+
+    if (lang !== "ar") {
+      mk("div", "font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;", hadithCard, item[lang]);
+    }
+    mk("div", "font-size:16px;font-weight:700;color:#94a3b8;margin-top:12px;text-align:" + (lang === "ar" ? "left" : "right") + ";", hadithCard, "\u{1F4DA} " + item.src[lang]);
   }
 
-  window.stepHadith = function (delta) { curHadithIdx = (curHadithIdx + delta + HADITH_BOOK.length) % HADITH_BOOK.length; renderFullHadithTasbih(normLang()); };
+  window.jumpBukhari = function (val) {
+    const n = parseInt(String(val || "1"), 10);
+    bukhariNum = Number.isFinite(n) ? Math.max(1, Math.min(BUKHARI_MAX, n)) : 1;
+    renderFullHadithTasbih(normLang());
+  };
+  window.stepHadith = function (delta) {
+    bukhariNum += delta;
+    if (bukhariNum < 1) bukhariNum = BUKHARI_MAX;
+    if (bukhariNum > BUKHARI_MAX) bukhariNum = 1;
+    renderFullHadithTasbih(normLang());
+  };
   window.setTasbihTarget = function (val) { tasbihTarget = Number(val) || 0; renderFullHadithTasbih(normLang()); };
   window.tapFullTasbih = function () { tasbihCount++; if (navigator.vibrate) { try { navigator.vibrate(tasbihTarget > 0 && tasbihCount === tasbihTarget ? 120 : 25); } catch (e) {} } renderFullHadithTasbih(normLang()); };
   window.resetFullTasbih = function () { tasbihCount = 0; renderFullHadithTasbih(normLang()); };
