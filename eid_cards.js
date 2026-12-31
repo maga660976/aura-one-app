@@ -251,7 +251,7 @@
   function status(text) { const el = document.getElementById("ec-status"); if (el) el.textContent = text; }
 
   function loadPhotos(reset, best) {
-    if (reset) { photos = []; offset = 0; loading = false; const g = document.getElementById("ec-gal"); if (g) g.innerHTML = ""; }
+    if (reset) { photos = []; offset = 0; loading = false; current = null; photoSeq++; const g = document.getElementById("ec-gal"); if (g) g.innerHTML = ""; }
     if (loading) return;
     loading = true;
     const my = ++req, lng = getCurLang(), strict = best !== false;
@@ -280,30 +280,55 @@
     });
   }
 
-  function choose(item) {
-    const my = ++photoSeq, img = new Image();
+  let current = null;
+  const word = (ru, en, ar) => { const l = getCurLang(); return l === "ru" ? ru : l === "ar" ? ar : en; };
+
+  function loadImage(url, tries, done, fail) {
+    const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (my !== photoSeq) return;
-      photo = { img, credit: item.credit };
-      window.drawIslamicCard();
+    img.onload = () => done(img);
+    img.onerror = () => tries > 0 ? setTimeout(() => loadImage(url, tries - 1, done, fail), 700) : fail();
+    img.src = url;
+  }
+
+  function show(img, item) { photo = { img, credit: item.credit }; window.drawIslamicCard(); }
+
+  /* нажатие сразу показывает готовую миниатюру, затем подменяет её крупным фото */
+  function choose(item, scroll) {
+    const my = ++photoSeq;
+    current = item;
+    const g = document.getElementById("ec-gal");
+    if (g) Array.from(g.children).forEach(x => { x.style.outline = x === item.el ? "4px solid #38bdf8" : "none"; });
+    const small = item.el && item.el.complete && item.el.naturalWidth ? item.el : null;
+    if (small) show(small, item);
+    status(word("Загружаю фото в хорошем качестве…", "Loading full quality…", "جار التحميل…"));
+    if (scroll) {
       const cv = document.getElementById("ec-canvas");
-      if (cv) cv.scrollIntoView({ behavior: "smooth", block: "center" });
-    };
-    img.onerror = () => status("⚠️");
-    img.src = item.url;
+      if (cv) cv.scrollIntoView({ block: "center" });
+    }
+    loadImage(item.url, 2,
+      img => { if (my === photoSeq) { show(img, item); status(""); } },
+      () => { if (my === photoSeq) status(small ? "" : word("Это фото не загрузилось, выберите другое.", "This photo did not load, pick another.", "تعذر تحميل الصورة")); });
   }
 
   function addThumb(item) {
     const g = document.getElementById("ec-gal");
     if (!g) return;
     const t = document.createElement("img");
-    t.loading = "lazy"; t.alt = "";
-    t.src = item.url.replace("/960px-", "/330px-");
-    t.style.cssText = "width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer;";
-    t.onclick = () => choose(item);
+    let retried = false;
+    t.crossOrigin = "anonymous";
+    t.alt = "";
+    t.style.cssText = "width:100%;height:130px;object-fit:cover;border-radius:8px;cursor:pointer;background:#334155;";
+    item.el = t;
+    t.onclick = () => choose(item, true);
+    t.onload = () => { if (!current && item.el.isConnected) choose(item, false); };
+    t.onerror = () => {
+      const src = item.url.replace("/960px-", "/330px-");
+      if (!retried) { retried = true; setTimeout(() => { t.src = src + "?r=1"; }, 1200); }
+      else t.remove(); /* неработающие фото не показываем */
+    };
     g.appendChild(t);
-    if (!photo && g.children.length === 1) choose(item);
+    t.src = item.url.replace("/960px-", "/330px-");
   }
 
   function fillGallery(lng) {
@@ -324,10 +349,15 @@
   }
 
   window.moreIslamicCards = function () { loadPhotos(false); };
-  window.randomIslamicStyle = function () { if (photos.length) choose(photos[Math.floor(Math.random() * photos.length)]); };
+  window.randomIslamicStyle = function () {
+    const list = photos.filter(p => p !== current && p.el && p.el.isConnected && p.el.naturalWidth);
+    if (list.length) choose(list[Math.floor(Math.random() * list.length)], true);
+    else status(word("Фото ещё загружаются, нажмите ещё раз через пару секунд.", "Photos are still loading.", "الصور قيد التحميل"));
+  };
   window.ownIslamicPhoto = function (input) {
     const f = input.files && input.files[0];
-    if (f) choose({ url: URL.createObjectURL(f), credit: "" });
+    if (f) choose({ url: URL.createObjectURL(f), credit: "" }, true);
+    input.value = "";
   };
 
   function paintPhoto(cv, occ, lng, name, note) {
