@@ -417,3 +417,141 @@
     }, "image/png");
   };
 })();
+
+/* ===== AURA ONE: готовые открытки и видеооткрытки ===== */
+(function () {
+  "use strict";
+  var T = [
+    ["Джума","جُمُعَةٌ مُبَارَكَةٌ","Джума мубарак!",["Пусть Аллах исцелит всё, что причиняет боль, и наполнит жизнь счастьем","Пусть сердце будет спокойным, а дуа принятыми","Приумножайте салават Пророку ﷺ","Пусть эта пятница принесёт баракат в ваш дом"]],
+    ["Рамадан","رَمَضَانُ مُبَارَكٌ","Рамадан мубарак!",["Пусть Всевышний примет ваш пост и молитвы","Мира вашей семье в этот месяц","Благословенного ифтара в кругу близких","Пусть Рамадан укрепит веру"]],
+    ["Ураза-байрам","عِيدُ فِطْرٍ مُبَارَكٌ","С Ураза-байрамом!",["Да примет Аллах от нас и от вас","Мира, добра и благоденствия","Пусть праздник подарит радость детям","Пусть Аллах вознаградит за терпение"]],
+    ["Курбан-байрам","عِيدُ أَضْحَى مُبَارَكٌ","С Курбан-байрамом!",["Да примет Аллах вашу жертву и дуа","Достатка и согласия вашему дому","Здоровья вам и вашим родителям","Пусть щедрость этого дня вернётся к вам"]],
+    ["Новый год хиджры","كُلُّ عَامٍ وَأَنْتُمْ بِخَيْرٍ","С новым годом по хиджре!",["Пусть весь год будет благословенным","Пусть год принесёт добрые дела","Мира вашей семье и всей умме","Пусть Аллах откроет двери добра"]],
+    ["Никах","بَارَكَ اللَّهُ لَكُمَا","С никахом!",["Пусть Аллах благословит ваш союз","Любви, милости и понимания","Пусть ваш дом будет полон света","Идите вместе по прямому пути"]],
+    ["Рождение ребёнка","بُورِكَ لَكُمْ فِي الْمَوْهُوبِ","С рождением малыша!",["Пусть растёт здоровым и праведным","Пусть станет радостью ваших глаз","Здоровья маме и малышу","Благословения вашей семье"]],
+    ["День рождения","بَارَكَ اللَّهُ فِي عُمْرِكَ","С днём рождения!",["Долгой жизни в благе","Крепкого здоровья и лёгкого пути","Пусть сбудутся ваши добрые дуа","Счастья в обоих мирах"]],
+    ["Выздоровление","شَفَاكَ اللَّهُ","Выздоравливайте!",["Пусть Аллах дарует полное исцеление","Пусть боль уйдёт, а силы вернутся","Мы делаем за вас дуа","Пусть терпение принесёт награду"]],
+    ["Соболезнование","إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ","Примите соболезнования",["Пусть Аллах помилует ушедшего","Да дарует вам Всевышний терпение","Пусть могила будет просторной и светлой","Мы разделяем ваше горе"]],
+    ["Доброе утро","صَبَاحُ الْخَيْرِ","Доброе утро!",["Пусть день пройдёт легко","Пусть Аллах оградит вас от зла","Альхамдулиллях за новый день","Удачи в делах и мира в сердце"]],
+    ["Родителям","رَبِّ ارْحَمْهُمَا","Мои родные!",["Пусть Аллах помилует вас","Здоровья и долгих лет","Ваше дуа — мой свет в пути","Пусть Аллах будет доволен вами"]],
+    ["Хадж и умра","حَجٌّ مَبْرُورٌ","Хадж мабрур!",["Пусть Аллах примет ваше паломничество","Лёгкой дороги и возвращения","Пусть дуа у Каабы будут приняты","Помяните нас в молитвах"]]
+  ];
+  var P = [["#04201d","#0b5a4a","#f6d57a"],["#fbf4e2","#e5cc98","#6d4610"],["#0d1238","#27418c","#ffe09a"],["#f39a42","#53160f","#fff0c0"],["#2c0618","#8a214b","#ffd99c"],["#bfe4ee","#fbf6e8","#174560"]];
+  var FONT = "'Amiri',serif", theme = 0, sel = null, busy = false, clip = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function disc(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  function lines(c, text, y, step) {
+    var line = "";
+    text.split(" ").forEach(function (w) {
+      if (line && c.measureText(line + " " + w).width > 860) { c.fillText(line, 540, y); y += step; line = w; }
+      else line = line ? line + " " + w : w;
+    });
+    c.fillText(line, 540, y); return y + step;
+  }
+  function art(c, s, col) {
+    c.fillStyle = c.strokeStyle = col; c.lineWidth = 6;
+    if (s === 0) {
+      [[540,1180,150],[320,1210,85],[760,1210,85]].forEach(function (d) { c.beginPath(); c.arc(d[0], d[1], d[2], Math.PI, 0); c.fill(); c.fillRect(d[0] - d[2], d[1], d[2] * 2, 170); });
+      [130, 950].forEach(function (x) { c.fillRect(x - 22, 1000, 44, 350); c.beginPath(); c.moveTo(x - 36, 1010); c.lineTo(x, 900); c.lineTo(x + 36, 1010); c.fill(); });
+    } else if (s === 1) {
+      [110, 250, 830, 970].forEach(function (x, i) { var y = i % 3 ? 250 : 340; c.fillStyle = col; c.fillRect(x - 2, 0, 4, y); c.fillRect(x - 34, y, 68, 110); disc(c, x, y + 55, 20, "#fff6c8"); });
+    } else if (s === 2) {
+      c.fillStyle = "#0c0c0c"; c.fillRect(370, 1020, 340, 270); c.fillStyle = "#d4a836"; c.fillRect(370, 1075, 340, 28); c.fillRect(600, 1150, 70, 140);
+    } else if (s === 3) {
+      for (var i = 0; i < 14; i++) { var x = 60 + i * 74, y = 1110 + (i * 67) % 130; c.fillStyle = "#2f7d3a"; c.fillRect(x - 5, y, 10, 250);
+        for (var k = 5; k > 0; k--) disc(c, x + Math.cos(k * 2.4) * k * 4, y + Math.sin(k * 2.4) * k * 4, k * 12, k % 2 ? "#c2185b" : "#ea4c83"); }
+    } else if (s === 4) {
+      c.beginPath(); c.moveTo(50, 1300); c.lineTo(50, 380); c.quadraticCurveTo(90, 80, 540, 40); c.quadraticCurveTo(990, 80, 1030, 380); c.lineTo(1030, 1300); c.closePath(); c.stroke();
+    } else {
+      c.beginPath(); c.moveTo(0, 1180); c.quadraticCurveTo(300, 1030, 640, 1190); c.quadraticCurveTo(870, 1290, 1080, 1120); c.lineTo(1080, 1350); c.lineTo(0, 1350); c.fill();
+    }
+  }
+  function paint(cv, card) {
+    var c = cv.getContext("2d"), t = T[card[0]], p = P[(card[1] + card[0]) % 6];
+    var name = $("ec-name"), note = $("ec-note");
+    c.setTransform(cv.width / 1080, 0, 0, cv.height / 1350, 0, 0);
+    var g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, p[0]); g.addColorStop(1, p[1]);
+    c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    art(c, card[1] % 6, p[2]);
+    c.fillStyle = p[2]; c.beginPath(); c.arc(540, 200, 90, 0.5, 5.2); c.bezierCurveTo(460, 120, 460, 280, 619, 243); c.fill();
+    c.textAlign = "center"; c.shadowColor = p[0]; c.shadowBlur = 14;
+    c.font = "bold 80px " + FONT; c.fillText(t[1], 540, 440, 940);
+    c.font = "bold 72px " + FONT; c.fillText(t[2], 540, 580, 940);
+    c.font = "52px " + FONT;
+    var y = lines(c, (note && note.value.trim()) || t[3][card[2]], 700, 68);
+    if (name && name.value.trim()) c.fillText(name.value.trim(), 540, y + 20, 900);
+    c.shadowBlur = 0;
+  }
+
+  var baseDraw = window.drawIslamicCard;
+  window.drawIslamicCard = function (lang) {
+    baseDraw(lang);
+    var cv = $("ec-canvas");
+    if (sel && cv && !busy) paint(cv, sel);
+  };
+
+  function grid() {
+    var g = $("ec-ready"); g.innerHTML = "";
+    for (var i = 0; i < 24; i++) (function (card) {
+      var cv = document.createElement("canvas");
+      cv.width = 270; cv.height = 338; cv.style.cssText = "width:100%;border-radius:8px;";
+      cv.onclick = function () { sel = card; clip = null; $("ec-vid").textContent = "🎬 Видеооткрытка"; window.drawIslamicCard(); $("ec-canvas").scrollIntoView({ block: "center" }); };
+      g.appendChild(cv); paint(cv, card);
+    })([theme, i % 6, Math.floor(i / 6)]);
+  }
+
+  function send(file) {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  }
+  function video() {
+    var cv = $("ec-canvas"), btn = $("ec-vid");
+    if (clip) { send(clip); return; }
+    if (busy) return;
+    if (!window.MediaRecorder || !cv.captureStream) { btn.textContent = "Видео не поддерживается на этом телефоне"; return; }
+    window.drawIslamicCard();
+    var base = document.createElement("canvas"); base.width = 1080; base.height = 1350; base.getContext("2d").drawImage(cv, 0, 0);
+    var type = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+    var rec = new MediaRecorder(cv.captureStream(30), { mimeType: type }), parts = [], c = cv.getContext("2d"), start = performance.now();
+    busy = true; btn.textContent = "Создаю видео…";
+    rec.ondataavailable = function (e) { parts.push(e.data); };
+    rec.onstop = function () {
+      busy = false;
+      clip = new File([new Blob(parts, { type: type })], "AURA_ONE." + type.slice(6), { type: type });
+      btn.textContent = "📤 Отправить видео";
+    };
+    rec.start();
+    (function frame(now) {
+      var s = Math.max(0, (now - start) / 1000), z = 1 + s * 0.008;
+      c.setTransform(z, 0, 0, z, 540 * (1 - z), 675 * (1 - z)); c.drawImage(base, 0, 0);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      for (var i = 0; i < 45; i++) { c.globalAlpha = 0.3 + 0.3 * Math.sin(s * 4 + i); disc(c, (i * 197) % 1080, (i * 131 + s * 90) % 1350, 3 + i % 4, "#fff3b0"); }
+      c.globalAlpha = 1;
+      if (s < 6) requestAnimationFrame(frame); else rec.stop();
+    })(start);
+  }
+
+  function mount() {
+    var before = $("ec-themes");
+    if (!before || $("ec-ready")) return;
+    var box = document.createElement("div");
+    box.innerHTML = "<button type='button' id='ec-vid' class='cbtn' style='margin-top:10px;'>🎬 Видеооткрытка</button>" +
+      "<select id='ec-theme' class='inp' style='margin-top:12px;'>" + T.map(function (t, i) { return "<option value='" + i + "'>" + t[0] + "</option>"; }).join("") + "</select>" +
+      "<div id='ec-ready' style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;'></div>";
+    before.parentNode.insertBefore(box, before);
+    clip = null; sel = [theme, 0, 0];
+    $("ec-vid").onclick = video;
+    $("ec-theme").value = theme;
+    $("ec-theme").onchange = function () { theme = +this.value; sel = [theme, 0, 0]; clip = null; grid(); window.drawIslamicCard(); };
+    var reset = function () { sel = null; clip = null; };
+    $("ec-gal").addEventListener("click", reset, true);
+    $("ec-occ").addEventListener("change", function () { reset(); window.drawIslamicCard(); });
+    ["ec-name", "ec-note"].forEach(function (id) { $(id).addEventListener("input", function () { clip = null; $("ec-vid").textContent = "🎬 Видеооткрытка"; }); });
+    var ready = function () { grid(); window.drawIslamicCard(); };
+    ready();
+    if (document.fonts) setTimeout(function () { document.fonts.load("bold 80px Amiri", "عِيدُ").then(ready); }, 800);
+  }
+  var baseRender = window.renderEidCards;
+  window.renderEidCards = function (lang) { setTimeout(mount, 0); return baseRender(lang); };
+})();
