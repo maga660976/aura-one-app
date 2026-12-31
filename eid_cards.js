@@ -73,18 +73,18 @@
   ];
 
   const STYLES = [
-    { id: "mosque", name: { en: "1. Midnight Mosque", ru: "1. Ночная мечеть", ar: "1. مسجد الليل" }, bg1: "#071324", bg2: "#123456", gold: "#f59e0b", txt: "#f8fafc", art: "mosque" },
-    { id: "kaaba", name: { en: "2. Kiswah Black & Gold", ru: "2. Кисва Каабы", ar: "2. كسوة الكعبة" }, bg1: "#09090b", bg2: "#1c1917", gold: "#eab308", txt: "#fefce8", art: "kaaba" },
-    { id: "pearl", name: { en: "3. Royal Pearl & Gold", ru: "3. Жемчуг и золото", ar: "3. لؤلؤ وذهب" }, bg1: "#fdfbf7", bg2: "#f3e8d2", gold: "#b45309", txt: "#292524", art: "arch" },
-    { id: "emerald", name: { en: "4. Medina Emerald", ru: "4. Изумруд Медины", ar: "4. زمرد المدينة" }, bg1: "#042f2e", bg2: "#065f46", gold: "#fbbf24", txt: "#ecfdf5", art: "mandala" },
-    { id: "lanterns", name: { en: "5. Velvet & Lanterns", ru: "5. Бордовый бархат", ar: "5. فوانيس رمضان" }, bg1: "#2e0814", bg2: "#581329", gold: "#fcd34d", txt: "#fff1f2", art: "lanterns" },
-    { id: "desert", name: { en: "6. Desert Sunset", ru: "6. Закат в пустыне", ar: "6. غروب الصحراء" }, bg1: "#3b1507", bg2: "#9a3412", gold: "#fde047", txt: "#fffbeb", art: "desert" },
-    { id: "turquoise", name: { en: "7. Samarkand Turquoise", ru: "7. Бирюза Самарканда", ar: "7. فيروز سمرقند" }, bg1: "#083344", bg2: "#0e7490", gold: "#facc15", txt: "#ecfeff", art: "stars" },
-    { id: "andalus", name: { en: "8. Andalusian Cream", ru: "8. Андалузский шёлк", ar: "8. حرير الأندلس" }, bg1: "#faf5eb", bg2: "#e7dcc8", gold: "#92400e", txt: "#1e293b", art: "mandala" },
-    { id: "sapphire", name: { en: "9. Sapphire Crescent", ru: "9. Сапфир", ar: "9. هلال الياقوت" }, bg1: "#0f172a", bg2: "#1e3a8a", gold: "#38bdf8", txt: "#f8fafc", art: "crescent" },
-    { id: "olive", name: { en: "10. Olive & Gold", ru: "10. Олива и золото", ar: "10. زيتون وذهب" }, bg1: "#1a2416", bg2: "#36492b", gold: "#eab308", txt: "#f7fee7", art: "arch" },
-    { id: "dawn", name: { en: "11. Morning Dawn", ru: "11. Утренний рассвет", ar: "11. إشراقة الفجر" }, bg1: "#1e1b4b", bg2: "#4c1d95", gold: "#f9a8d4", txt: "#fdf4ff", art: "crescent" },
-    { id: "silver", name: { en: "12. Moonlight Silver", ru: "12. Лунное серебро", ar: "12. فضة القمر" }, bg1: "#111827", bg2: "#374151", gold: "#e5e7eb", txt: "#f9fafb", art: "stars" }
+    { id: "mosque", name: { en: "1. 🕌 Midnight Mosque", ru: "1. 🕌 Ночная мечеть", ar: "1. 🕌 مسجد الليل" }, bg1: "#071324", bg2: "#123456", gold: "#f59e0b", txt: "#f8fafc", art: "mosque" },
+    { id: "kaaba", name: { en: "2. 🕋 Kiswah Black & Gold", ru: "2. 🕋 Кисва Каабы", ar: "2. 🕋 كسوة الكعبة" }, bg1: "#09090b", bg2: "#1c1917", gold: "#eab308", txt: "#fefce8", art: "kaaba" },
+    { id: "pearl", name: { en: "3. 🤍 Royal Pearl & Gold", ru: "3. 🤍 Жемчуг и золото", ar: "3. 🤍 لؤلؤ وذهب" }, bg1: "#fdfbf7", bg2: "#f3e8d2", gold: "#b45309", txt: "#292524", art: "arch" },
+    { id: "emerald", name: { en: "4. 💚 Medina Emerald", ru: "4. 💚 Изумруд Медины", ar: "4. 💚 زمرد المدينة" }, bg1: "#042f2e", bg2: "#065f46", gold: "#fbbf24", txt: "#ecfdf5", art: "mandala" },
+    { id: "lanterns", name: { en: "5. 🏮 Velvet & Lanterns", ru: "5. 🏮 Бордовый бархат", ar: "5. 🏮 فوانيس رمضان" }, bg1: "#2e0814", bg2: "#581329", gold: "#fcd34d", txt: "#fff1f2", art: "lanterns" },
+    { id: "desert", name: { en: "6. 🌅 Desert Sunset", ru: "6. 🌅 Закат в пустыне", ar: "6. 🌅 غروب الصحراء" }, bg1: "#3b1507", bg2: "#9a3412", gold: "#fde047", txt: "#fffbeb", art: "desert" },
+    { id: "turquoise", name: { en: "7. 🌊 Samarkand Turquoise", ru: "7. 🌊 Бирюза Самарканда", ar: "7. 🌊 فيروز سمرقند" }, bg1: "#083344", bg2: "#0e7490", gold: "#facc15", txt: "#ecfeff", art: "stars" },
+    { id: "andalus", name: { en: "8. 📜 Andalusian Cream", ru: "8. 📜 Андалузский шёлк", ar: "8. 📜 حرير الأندلس" }, bg1: "#faf5eb", bg2: "#e7dcc8", gold: "#92400e", txt: "#1e293b", art: "mandala" },
+    { id: "sapphire", name: { en: "9. 🌙 Sapphire Crescent", ru: "9. 🌙 Сапфир", ar: "9. 🌙 هلال الياقوت" }, bg1: "#0f172a", bg2: "#1e3a8a", gold: "#38bdf8", txt: "#f8fafc", art: "crescent" },
+    { id: "olive", name: { en: "10. 🌿 Olive & Gold", ru: "10. 🌿 Олива и золото", ar: "10. 🌿 زيتون وذهب" }, bg1: "#1a2416", bg2: "#36492b", gold: "#eab308", txt: "#f7fee7", art: "arch" },
+    { id: "dawn", name: { en: "11. 🌄 Morning Dawn", ru: "11. 🌄 Утренний рассвет", ar: "11. 🌄 إشراقة الفجر" }, bg1: "#1e1b4b", bg2: "#4c1d95", gold: "#f9a8d4", txt: "#fdf4ff", art: "crescent" },
+    { id: "silver", name: { en: "12. 🌕 Moonlight Silver", ru: "12. 🌕 Лунное серебро", ar: "12. 🌕 فضة القمر" }, bg1: "#111827", bg2: "#374151", gold: "#e5e7eb", txt: "#f9fafb", art: "stars" }
   ];
     function getCurLang(fallback) {
     const l = fallback || window.lang || document.documentElement.lang || "ru";
@@ -238,9 +238,9 @@
       "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.occ + "</div>" +
       "<select id='ec-occ' class='inp' onchange='drawIslamicCard()'>" + occOpts + "</select>" +
       "<div style='font-size:14px;color:#94a3b8;margin-bottom:4px;'>" + L.stl + "</div>" +
-      "<div style='display:flex;gap:8px;margin-bottom:10px;'>" +
+      "<div style='display:flex;flex-direction:column;gap:8px;margin-bottom:10px;'>" +
         "<select id='ec-stl' class='inp' style='margin-bottom:0;flex:1;' onchange='drawIslamicCard()'>" + stlOpts + "</select>" +
-        "<button type='button' class='cbtn' style='width:auto;padding:0 14px;background:#334155;color:#f59e0b;font-size:15px !important;' onclick='randomIslamicStyle()'>" + L.rnd + "</button>" +
+        "<button type='button' class='cbtn' style='width:100%;padding:13px;background:#334155;color:#f59e0b;font-size:15px !important;' onclick='randomIslamicStyle()'>" + L.rnd + "</button>" +
       "</div>" +
       "<input id='ec-name' class='inp' maxlength='40' placeholder='" + L.namePh + "' oninput='drawIslamicCard()'>" +
       "<input id='ec-note' class='inp' maxlength='90' placeholder='" + L.notePh + "' oninput='drawIslamicCard()'>" +
