@@ -589,8 +589,7 @@
     mk("div", "font-size:22px;font-weight:900;color:#38bdf8;margin-bottom:12px;", container, T.title + " (" + (curHadithIdx + 1) + " / " + HADITH_BOOK.length + ")");
 
     const hadithCard = mk("div", "background:#0f172a;border:2px solid #f59e0b;border-radius:18px;padding:18px 16px;margin-bottom:14px;", container);
-    const arDiv = mk("div", "font-size:28px;line-height:1.85;color:#fde047;font-weight:800;text-align:right;", hadithCard, item.ar);
-    arDiv.dir = "rtl";
+        const arDiv = mk("div", "font-family:'MadaniMushaf1440',serif;font-size:30px;line-height:2.0;color:#fde047;font-weight:400;text-align:right;", hadithCard, item.ar);
 
     if (lang !== "ar") {
       mk("div", "font-size:21px;line-height:1.6;color:#f1f5f9;font-weight:600;margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:left;", hadithCard, item[lang]);
