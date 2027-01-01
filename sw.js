@@ -1,5 +1,5 @@
 /* Сначала сеть (чтобы обновления приходили сразу), без интернета — сохранённая копия файлов приложения */
-var CACHE = "aura-v10";
+var CACHE = "aura-v11";
 
 self.addEventListener("install", function (e) {
   self.skipWaiting();
@@ -14,7 +14,7 @@ self.addEventListener("install", function (e) {
 
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "aura-audio"; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 

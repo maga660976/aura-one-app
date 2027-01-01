@@ -108,6 +108,7 @@
     var zr = mk("div", "", c[5]);
     zr.id = "zk-res"; zr.className = "resbox";
 
+    setTimeout(function () { if (my === seq && window.fetch) loadNasheed(); }, 1200);
     if (keep) setTimeout(function () { if (my === seq) window.openIslCard(keep); }, 30);
     return wrap.outerHTML;
   };
@@ -129,23 +130,64 @@
     if (box && !box.children.length && !box.textContent.trim())
       box.textContent = tr("Этот раздел пока не подключён.", "This section is not connected yet.", "هذا القسم غير متوفر بعد.");
   }
-  /* Нашид «99 имён Аллаха»: две копии записи на archive.org, вторая запасная */
-  var NASHEED = ["AsmaUlHusna99NamDownloadFromYTPak.com", "AsmaUlHusna99NamesofALLAH_201808"].map(function (id) {
+  /* Нашид «99 имён Аллаха»: запись загружается заранее целиком и играет из памяти без пауз.
+     Если в репозитории есть файл asma.mp3, берётся он, иначе копии на archive.org. */
+  var NASHEED = ["asma.mp3"].concat(["AsmaUlHusna99NamDownloadFromYTPak.com", "AsmaUlHusna99NamesofALLAH_201808"].map(function (id) {
     return "https://archive.org/download/" + id + "/Asma-ul-Husna-99Nam-Download-From-YTPak.com.mp3";
-  });
+  }));
+  var audioJob = null, audioPct = 0;
+  async function download(url) {
+    var r = await fetch(url);
+    if (!r.ok || /text\/html/.test(r.headers.get("content-type") || "")) throw new Error("bad");
+    var total = Number(r.headers.get("content-length")) || 3200000, got = 0, chunks = [];
+    if (r.body && r.body.getReader) {
+      var rd = r.body.getReader();
+      for (;;) {
+        var x = await rd.read();
+        if (x.done) break;
+        chunks.push(x.value); got += x.value.length;
+        audioPct = Math.min(99, Math.round(got / total * 100));
+      }
+    } else chunks.push(await r.arrayBuffer());
+    var blob = new Blob(chunks, { type: "audio/mpeg" });
+    if (blob.size < 100000) throw new Error("too small");
+    return blob;
+  }
+  function loadNasheed() {
+    if (audioJob) return audioJob;
+    audioJob = (async function () {
+      var store = null, blob = null;
+      try { store = await caches.open("aura-audio"); var hit = await store.match("nasheed"); if (hit) blob = await hit.blob(); } catch (e) {}
+      for (var i = 0; !blob && i < NASHEED.length; i++) {
+        try { blob = await download(NASHEED[i]); } catch (e) {}
+        if (blob && store) try { await store.put("nasheed", new Response(blob, { headers: { "content-type": "audio/mpeg" } })); } catch (e) {}
+      }
+      if (!blob) { audioJob = null; return null; }
+      return URL.createObjectURL(blob);
+    })();
+    return audioJob;
+  }
   function pauseNasheed() { var a = $("asma-audio"); if (a) a.pause(); }
   function mountNasheed(card) {
     if ($("asma-bar")) return;
     var bar = mk("div", "border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:12px;text-align:center;background:#0f172a;");
     bar.id = "asma-bar";
     mk("div", "font-size:17px;font-weight:800;color:#f59e0b;margin-bottom:8px;", bar, tr("🎵 Нашид: 99 имён Аллаха", "🎵 Nasheed: 99 Names of Allah", "🎵 أنشودة أسماء الله الحسنى"));
-    var a = mk("audio", "width:100%;", bar);
-    a.id = "asma-audio"; a.controls = true; a.preload = "none";
-    NASHEED.forEach(function (u) { var src = mk("source", "", a); src.src = u; src.type = "audio/mpeg"; });
-    a.lastChild.addEventListener("error", function () {
-      mk("div", "font-size:15px;color:#f87171;margin-top:8px;", bar, tr("Запись не загрузилась. Проверьте интернет.", "Could not load the recording. Check your connection.", "تعذر تحميل التسجيل."));
-    });
+    var status = mk("div", "padding:10px;font-weight:800;", bar);
+    status.id = "asma-status";
+    var a = mk("audio", "width:100%;display:none;", bar);
+    a.id = "asma-audio"; a.controls = true; a.preload = "auto";
     card.insertBefore(bar, card.firstChild);
+    var timer = setInterval(function () {
+      status.textContent = tr("⏳ Загрузка записи… ", "⏳ Loading… ", "⏳ جاري التحميل… ") + audioPct + "%";
+    }, 200);
+    loadNasheed().then(function (url) {
+      clearInterval(timer);
+      a.style.display = "block";
+      if (url) { a.src = url; status.textContent = tr("✅ Готово — нажмите ▶", "✅ Ready — press ▶", "✅ جاهز — اضغط ▶"); return; }
+      a.src = NASHEED[1];
+      status.textContent = tr("Не удалось загрузить заранее. Нажмите ▶ — запись пойдёт из интернета и может прерываться.", "Could not preload. Press ▶ to stream; it may pause.", "تعذر التحميل المسبق. اضغط ▶ للتشغيل من الإنترنت.");
+    });
   }
 
   window.openIslCard = function (n) {
@@ -315,22 +357,36 @@
     box.replaceChildren();
     mk("div", "font-size:18px;font-weight:800;color:#f59e0b;", box, "🌙 " + today.day + " " + MONTHS[l][today.month - 1] + " " + today.year + era);
     mk("div", "font-size:14px;color:#94a3b8;margin-bottom:12px;", box, "📅 " + long.format(now));
-    function block(title, sub, hl) {
+    function hadiths(parent, key) {
+      var d = window.AuraHadith && window.AuraHadith(key);
+      if (!d) return;
+      var det = mk("details", "margin-top:8px;", parent);
+      mk("summary", "cursor:pointer;color:#f59e0b;font-weight:800;padding:8px 0;", det, tr("📖 Хадисы", "📖 Hadith", "📖 الأحاديث"));
+      if (d.note && l === "ru") mk("div", "font-size:14px;color:#94a3b8;line-height:1.45;margin:4px 0;", det, d.note);
+      d.list.forEach(function (h) {
+        var x = mk("div", "border:1px solid #334155;border-radius:12px;padding:12px;margin-top:8px;background:#0f172a;", det);
+        mk("div", "font-family:'MadaniMushaf1440',serif;font-size:23px;line-height:2;color:#fde047;text-align:right;", x, h[0]).dir = "rtl";
+        if (l === "ru") mk("div", "font-size:17px;line-height:1.55;margin-top:8px;text-align:left;", x, h[1]);
+        mk("div", "font-size:13px;color:#94a3b8;margin-top:8px;", x, "📚 " + h[2]);
+      });
+    }
+    function block(title, sub, hl, key) {
       var b = mk("div", "padding:10px;border-bottom:1px solid #334155;" + (hl ? "background:#1e3a5f;border-radius:10px;" : ""), box);
       mk("div", "font-weight:800;font-size:16px;color:#f8fafc;line-height:1.35;", b, title);
       mk("div", "font-size:14px;color:#22c55e;margin-top:4px;line-height:1.4;", b, sub);
+      hadiths(b, key);
     }
     mk("h3", "margin:12px 0 4px;color:#38bdf8;", box, tr("Месяцы ", "Months of ", "أشهر ") + today.year + era);
     MONTHS[l].forEach(function (name, i) {
       var list = days.filter(function (x) { return x.y === today.year && x.m === i + 1; });
-      if (list.length) block((i + 1) + ". " + name + " — " + list.length + tr(" дн.", " days", " يوماً"), long.format(list[0].d) + " — " + long.format(list[list.length - 1].d), today.month === i + 1);
+      if (list.length) block((i + 1) + ". " + name + " — " + list.length + tr(" дн.", " days", " يوماً"), long.format(list[0].d) + " — " + long.format(list[list.length - 1].d), today.month === i + 1, i + 1);
     });
     mk("h3", "margin:16px 0 4px;color:#38bdf8;", box, tr("Ближайшие даты", "Upcoming dates", "المناسبات القادمة"));
     EVENTS.map(function (e) {
       return { e: e, x: days.find(function (x) { return x.d >= now && x.m === e[0] && x.day === e[1]; }) };
     }).filter(function (o) { return o.x; }).sort(function (a, b) { return a.x.d - b.x.d; }).forEach(function (o) {
       var e = o.e;
-      block(e[2] + " " + e[l === "ru" ? 3 : l === "en" ? 4 : 5], e[1] + " " + MONTHS[l][e[0] - 1] + " " + o.x.y + era + " · " + long.format(o.x.d));
+      block(e[2] + " " + e[l === "ru" ? 3 : l === "en" ? 4 : 5], e[1] + " " + MONTHS[l][e[0] - 1] + " " + o.x.y + era + " · " + long.format(o.x.d), false, e[0] + "-" + e[1]);
     });
     mk("div", "font-size:13px;color:#94a3b8;margin-top:10px;", box, tr("Даты расчётные и могут отличаться на 1–2 дня по наблюдению луны.", "Calculated dates; moon sighting may differ by 1–2 days.", "التواريخ حسابية وقد تختلف بيوم أو يومين حسب رؤية الهلال."));
   };
