@@ -6,6 +6,12 @@
   const CLUB_API = "";          // адрес Worker'а; пока пусто — анкеты только на этом телефоне
   const NEW_PACKS = false;      // true — только после того, как бот начнёт выдавать 1/10/50/200
   const PACKS = NEW_PACKS ? [[1, 0.25], [10, 2], [50, 7], [200, 20]] : [[100, 2], [500, 7], [2000, 20]];
+  const PAYMENTS = false;      // true — только когда приложение умеет проверять оплату и начислять кристаллы
+  const SOON = {
+    ru: "Пополнение пока недоступно: начисление кристаллов после оплаты ещё не готово. Пожалуйста, не переводите деньги.",
+    en: "Top-up is not available yet: crediting gems after payment is not ready. Please do not send money.",
+    ar: "الشحن غير متاح حالياً: إضافة الرصيد بعد الدفع ليست جاهزة بعد. يرجى عدم تحويل أي مال."
+  };
   const FREE_PHOTOS = 2;
   const CUR = "RUB,EGP,SAR,AED,KZT,UZS,KGS,TJS,AZN,BYN,UAH,TRY,QAR,KWD,JOD,MAD,DZD,EUR,GBP,USD".split(",");
   const ZONES = { "Africa/Cairo": "EGP", "Asia/Riyadh": "SAR", "Asia/Dubai": "AED", "Asia/Qatar": "QAR", "Asia/Kuwait": "KWD", "Asia/Amman": "JOD", "Africa/Casablanca": "MAD", "Africa/Algiers": "DZD", "Europe/Istanbul": "TRY", "Europe/Minsk": "BYN", "Europe/Kyiv": "UAH", "Asia/Almaty": "KZT", "Asia/Tashkent": "UZS", "Asia/Bishkek": "KGS", "Asia/Dushanbe": "TJS", "Asia/Baku": "AZN", "Europe/London": "GBP", "Europe/Berlin": "EUR", "Europe/Paris": "EUR" };
@@ -258,6 +264,10 @@
     box.replaceChildren();
     mk("h2", "margin:0 0 10px;font-size:22px", box, L.wt);
     mk("div", "font-size:19px;color:#f59e0b;margin-bottom:12px", box, L.bal + " 💎 " + readGems());
+    if (!PAYMENTS) {
+      mk("div", "padding:14px;border-radius:12px;border:1px solid #f59e0b;line-height:1.5", box, SOON[lng]);
+      return;
+    }
     const curSel = mk("select", "", box);
     curSel.className = "inp";
     CUR.forEach(c => curSel.add(new Option(c, c)));
@@ -285,6 +295,7 @@
   };
 
   window.goBotPay = function (mode) {
+    if (!PAYMENTS) return;
     const pkg = $("pay-pkg") ? $("pay-pkg").value : "0";
     const link = "https://t.me/" + BOT_USER + "?start=pay_" + encodeURIComponent(mode || "stars") + "_" + encodeURIComponent(pkg);
     const tg = window.Telegram && window.Telegram.WebApp;

@@ -9,8 +9,8 @@
   const AZKAR_DATA = [
     {
       t: { en: "Morning & Evening Dhikr", ru: "Утренний и вечерний зикр", ar: "أذكار الصباح والمساء" },
-      ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
-      tr: { en: "We have reached the morning and at this very time unto Allah belongs all sovereignty.", ru: "Мы дожили до утра, и этим утром вся власть принадлежит Аллаху, хвала Аллаху, нет божества, кроме одного лишь Аллаха.", ar: "يُقال صباحاً (أصبحنا) ومساءً (أمسينا)" }
+      ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+      tr: { en: "We have reached the morning, and all sovereignty belongs to Allah. Praise be to Allah. There is no god but Allah alone, without partner. His is the dominion and His is the praise, and He has power over all things.", ru: "Мы дожили до утра, и вся власть принадлежит Аллаху. Хвала Аллаху. Нет божества, кроме одного лишь Аллаха, у Которого нет сотоварища. Ему принадлежит власть, Ему хвала, и Он всё может.", ar: "يُقال صباحاً (أصبحنا) ومساءً (أمسينا)" }
     },
     {
       t: { en: "Protection & Safety (3 times)", ru: "Защита от всякого зла (3 раза)", ar: "الحفظ من كل سوء (٣ مرات)" },
@@ -19,13 +19,13 @@
     },
     {
       t: { en: "Ayat al-Kursi", ru: "Аят аль-Курси (после намаза и перед сном)", ar: "آية الكرسي" },
-      ar: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ",
-      tr: { en: "Allah - there is no deity except Him, the Ever-Living, the Sustainer of existence.", ru: "Аллах — нет божества, кроме Него, Живого, Поддерживающего жизнь. Им не овладевают ни дремота, ни сон.", ar: "سورة البقرة - آية ٢٥٥" }
+      ar: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+      tr: { en: "Allah, there is no god but Him, the Ever-Living, the Sustainer of all. Neither drowsiness nor sleep overtakes Him. His is all that is in the heavens and on earth. Who can intercede with Him except by His leave? He knows what is before them and what is behind them, while they grasp nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and guarding them does not tire Him. He is the Most High, the Most Great.", ru: "Аллах — нет божества, кроме Него, Живого, Вседержителя. Его не одолевают ни дремота, ни сон. Ему принадлежит всё, что на небесах и на земле. Кто станет заступаться перед Ним без Его дозволения? Он знает то, что перед ними, и то, что позади них, а они постигают из Его знания лишь то, что Он пожелает. Его Курси объемлет небеса и землю, и не тяготит Его их охранение. Он — Всевышний, Великий.", ar: "سورة البقرة - آية ٢٥٥" }
     },
     {
       t: { en: "Master Supplication for Forgiveness", ru: "Господин покаяния (Сайидуль-Истигфар)", ar: "سيد الاستغفار" },
-      ar: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ",
-      tr: { en: "O Allah, You are my Lord, there is none worthy of worship except You. You created me and I am Your servant.", ru: "О Аллах, Ты — Господь мой, нет божества, кроме Тебя. Ты создал меня, и я — Твой раб.", ar: "من قالها موقناً بها فمات دخل الجنة" }
+      ar: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+      tr: { en: "O Allah, You are my Lord, there is no god but You. You created me and I am Your servant, and I keep my covenant and promise to You as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.", ru: "О Аллах, Ты — Господь мой, нет божества, кроме Тебя. Ты создал меня, и я — Твой раб, и я храню завет и обещание, данные Тебе, насколько могу. Прибегаю к Тебе от зла того, что я совершил. Признаю милость Твою ко мне и признаю свой грех. Прости же меня, ведь никто не прощает грехи, кроме Тебя.", ar: "من قالها موقناً بها فمات دخل الجنة" }
     },
     {
       t: { en: "Leaving the Home", ru: "При выходе из дома", ar: "دعاء الخروج من المنزل" },

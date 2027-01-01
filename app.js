@@ -20,7 +20,7 @@
     { id: "finance", ic: CALC_SVG, t: { en: "Finance & Calc", ru: "Финансы и Калькулятор", ar: "المالية والحاسبة" }, d: { en: "8 Tools & Engineering Calc", ru: "8 расчётов, валюты, инженерный", ar: "8 حاسبات وعملات وعلمية" } },
     { id: "biz", ic: "💼", t: { en: "Business & Ads", ru: "Бизнес и Реклама", ar: "الأعمال والتسويق" }, d: { en: "Plans, Ads, ROI, Names", ru: "Бизнес-план, ROI, слоганы", ar: "خطط، إعلانات، أرباح" } },
     { id: "build", ic: "🏗️", t: { en: "Construction", ru: "Строительство", ar: "البناء" }, d: { en: "Area, Paint, Concrete", ru: "Площадь, краска, бетон", ar: "مساحة، طلاء، خرسانة" } },
-    { id: "scan", ic: "📄", t: { en: "Translator & OCR", ru: "Перевод и Сканер", ar: "الترجمة والمسح" }, d: { en: "8 Languages, Photo, Docs", ru: "8 языков, фото, عقود", ar: "8 لغات، صور، عقود" } },
+    { id: "scan", ic: "📄", t: { en: "Translator & OCR", ru: "Перевод и Сканер", ar: "الترجمة والمسح" }, d: { en: "8 Languages, Photo, Docs", ru: "8 языков, фото, документы", ar: "8 لغات، صور، عقود" } },
     { id: "fit", ic: "💪", t: { en: "Fitness & Health", ru: "Фитнес и Здоровье", ar: "اللياقة والصحة" }, d: { en: "Body mass index (BMI), calories, water", ru: "Индекс массы тела (ИМТ), калории, вода", ar: "الوزن، السعرات، الماء" } },
     { id: "edu", ic: "🎓", t: { en: "Study & Languages", ru: "Учёба и Языки", ar: "الدراسة واللغات" }, d: { en: "AI Tutor, Phrasebook, Math", ru: "ИИ-репетитор, словарь, счёт", ar: "معلم ذكي، محادثة، رياضيات" } },
     { id: "food", ic: "🍽️", t: { en: "Food & Kitchen", ru: "Еда и Кухня", ar: "الطعام والمطبخ" }, d: { en: "Recipes, Halal, Macros", ru: "Рецепты, халяль, КБЖУ", ar: "وصفات، حلال، سعرات" } },
