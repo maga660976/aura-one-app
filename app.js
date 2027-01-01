@@ -25,7 +25,7 @@
     { id: "edu", ic: "🎓", t: { en: "Study & Languages", ru: "Учёба и Языки", ar: "الدراسة واللغات" }, d: { en: "AI Tutor, Phrasebook, Math", ru: "ИИ-репетитор, словарь, счёт", ar: "معلم ذكي، محادثة، رياضيات" } },
     { id: "food", ic: "🍽️", t: { en: "Food & Kitchen", ru: "Еда и Кухня", ar: "الطعام والمطبخ" }, d: { en: "Recipes, Halal, Macros", ru: "Рецепты, халяль, КБЖУ", ar: "وصفات، حلال، سعرات" } },
     { id: "auto", ic: "🚗", t: { en: "Auto Helper", ru: "Авто-Помощник", ar: "مساعد السيارات" }, d: { en: "OBD Codes, Fuel, Check", ru: "Ошибки OBD, топливо, осмотр", ar: "أكواد، وقود، فحص" } },
-    { id: "club", ic: "🤝", t: { en: "Family Club", ru: "Семейный Клуб", ar: "نادي الأسرة" }, d: { en: "Respectful Profiles", ru: "Серьёзные знакомства", ar: "تعارف جاد ومحترم" } }
+    { id: "club", ic: "💕", t: { en: "Aura Nikah", ru: "Аура Никах", ar: "أورا نكاح" }, d: { en: "Respectful Profiles", ru: "Серьёзные знакомства", ar: "تعارف جاد ومحترم" } }
   ];
 
   function detectInitialLang() {
