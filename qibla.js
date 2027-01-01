@@ -78,6 +78,15 @@
     city.id = "isl-city"; city.className = "inp"; city.setAttribute("placeholder", L.city);
     city.setAttribute("onkeydown", "if(event.key==='Enter'){event.preventDefault();loadPrayerCity()}");
     button(row, L.find, "width:auto;padding:0 16px;", "cbtn").setAttribute("onclick", "loadPrayerCity()");
+    var ms = mk("select", "margin-top:8px;", c[1]);
+    ms.className = "inp"; ms.id = "isl-method";
+    ms.setAttribute("onchange", "setPrayerMethod(this.value)");
+    ms.setAttribute("aria-label", tr("Метод расчёта", "Calculation method", "طريقة الحساب"));
+    METHODS.forEach(function (m) {
+      var o = mk("option", "", ms, tr("Расчёт: ", "Method: ", "الحساب: ") + m[l === "ru" ? 1 : l === "en" ? 2 : 3]);
+      o.value = m[0];
+      if (m[0] === method()) o.setAttribute("selected", "selected");
+    });
     var res = mk("div", "display:block;margin-top:12px;", c[1]);
     res.id = "isl-p-res"; res.className = "resbox";
 
@@ -148,7 +157,7 @@
     if (back) back.style.display = "block";
     card.style.display = "block";
     try {
-      if (n === 1 && !$("isl-p-res").childNodes.length) window.loadPrayerCity();
+      if (n === 1) loadSaved();
       if (n === 2) { if (window.AuraCompass) window.startLiveCompass(); else notReady(card); }
       if (n === 3) { if (window.initMushafUI) window.initMushafUI(l); else notReady(card); }
       if (n === 4) window.renderHijriCal(l);
@@ -182,7 +191,41 @@
   }
   function showBearing(lat, lon) { if ($("qibla-deg")) $("qibla-deg").textContent = "🕋 " + bearing(lat, lon) + "°"; }
 
-  async function showPrayers(url, label) {
+  /* Муфтият России — метод 14 в Aladhan */
+  var METHODS = [[4, "Умм аль-Кура (Мекка)", "Umm al-Qura (Makkah)", "أم القرى"], [5, "Египет", "Egypt", "الهيئة المصرية"], [3, "Всемирная исламская лига", "Muslim World League", "رابطة العالم الإسلامي"], [14, "Россия", "Russia", "روسيا"], [13, "Турция", "Turkey", "تركيا"], [2, "Северная Америка (ISNA)", "North America (ISNA)", "أمريكا الشمالية"], [1, "Карачи", "Karachi", "كراتشي"]];
+  var tick = null;
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function stored(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function method() { var m = stored("aura_method"); return METHODS.some(function (x) { return x[0] === m; }) ? m : 4; }
+  function loadSaved() {
+    var p = stored("aura_place");
+    if (p && p.lat !== undefined) showPrayers(API + "timings?latitude=" + p.lat + "&longitude=" + p.lon + "&method=" + method(), p.label);
+    else window.loadPrayerCity(p && p.city);
+  }
+  window.setPrayerMethod = function (v) { store("aura_method", Number(v)); loadSaved(); };
+  function countdown(line, t, zone, names) {
+    clearInterval(tick);
+    function paint() {
+      if (!line.isConnected) { clearInterval(tick); return; }
+      var parts;
+      try { parts = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":"); }
+      catch (e) { line.textContent = ""; return; }
+      var now = parts[0] * 60 + Number(parts[1]);
+      var list = [["Fajr", 0], ["Dhuhr", 2], ["Asr", 3], ["Maghrib", 4], ["Isha", 5]].map(function (x) {
+        var h = t[x[0]].split(":");
+        return { name: names[x[1]], at: h[0] * 60 + parseInt(h[1], 10) };
+      });
+      var next = list.find(function (x) { return x.at > now; }), tomorrow = !next;
+      if (tomorrow) next = list[0];
+      var left = next.at - now + (tomorrow ? 1440 : 0);
+      line.textContent = tr("До намаза «" + next.name + "»: ", "Until " + next.name + ": ", "المتبقي على " + next.name + ": ") +
+        (tomorrow ? "≈ " : "") + Math.floor(left / 60) + tr(" ч ", " h ", " س ") + (left % 60) + tr(" мин", " min", " د");
+    }
+    paint();
+    tick = setInterval(paint, 15000);
+  }
+
+  async function showPrayers(url, label, place) {
     var box = $("isl-p-res");
     if (!box) return;
     box.textContent = "⏳...";
@@ -190,10 +233,12 @@
       var d = (await getJson(url)).data, t = d.timings, h = d.date.hijri, l = normLang();
       if (!box.isConnected) return;
       if (d.meta) showBearing(Number(d.meta.latitude), Number(d.meta.longitude));
+      if (place) store("aura_place", place);
       box.replaceChildren();
       mk("div", "color:#f59e0b;font-weight:800;margin-bottom:6px;", box, "📅 " + h.day + " " + (l === "ar" ? h.month.ar : h.month.en) + " " + h.year + tr(" г. х.", " AH", " هـ"));
       mk("div", "color:#38bdf8;margin-bottom:10px;", box, "📍 " + label);
       var names = tr(["Фаджр", "Восход", "Зухр", "Аср", "Магриб", "Иша"], ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"], ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"]);
+      countdown(mk("div", "font-size:18px;font-weight:800;color:#22c55e;margin-bottom:8px;", box), t, d.meta && d.meta.timezone, names);
       var icons = ["🌅", "☀️", "🕛", "🌤️", "🌇", "🌙"];
       ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"].forEach(function (k, i) {
         var row = mk("div", "display:flex;justify-content:space-between;padding:6px 0;", box);
@@ -206,7 +251,7 @@
   }
   window.loadPrayerCity = function (def) {
     var c = (typeof def === "string" && def) || ($("isl-city") && $("isl-city").value.trim()) || "Mecca";
-    showPrayers(API + "timingsByAddress?address=" + encodeURIComponent(c) + "&method=4", c);
+    showPrayers(API + "timingsByAddress?address=" + encodeURIComponent(c) + "&method=" + method(), c, { city: c });
   };
   window.loadPrayerGPS = function () {
     var box = $("isl-p-res");
@@ -224,7 +269,7 @@
           if ($("isl-city")) $("isl-city").value = name;
         }
       } catch (e) {}
-      showPrayers(API + "timings?latitude=" + lat + "&longitude=" + lon + "&method=4", label);
+      showPrayers(API + "timings?latitude=" + lat + "&longitude=" + lon + "&method=" + method(), label, { lat: lat, lon: lon, label: label });
     }, function () {
       box.textContent = tr("Нет доступа к GPS. Разрешите доступ или введите город.", "No GPS access. Allow it or enter a city.", "لا يمكن الوصول إلى الموقع. أدخل المدينة.");
     }, { enableHighAccuracy: true, timeout: 10000 });

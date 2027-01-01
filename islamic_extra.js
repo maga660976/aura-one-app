@@ -136,6 +136,19 @@
       card.appendChild(title);
       card.appendChild(ar);
       card.appendChild(tr);
+
+      const goal = /\b3\b/.test(item.t.en) ? 3 : 1;
+      let done = 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.style.cssText = "width:100%;margin-top:10px;padding:12px;border:none;border-radius:10px;font-size:17px;font-weight:800;color:#fff;cursor:pointer;";
+      const paint = function () {
+        btn.textContent = (done >= goal ? "✅ " : "📿 +1   ") + done + " / " + goal;
+        btn.style.background = done >= goal ? "#16a34a" : "#334155";
+      };
+      btn.onclick = function () { done = done >= goal ? 0 : done + 1; paint(); };
+      paint();
+      card.appendChild(btn);
       box.appendChild(card);
     });
   };
